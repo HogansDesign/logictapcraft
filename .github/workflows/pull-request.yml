@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 James F. Hogan, Jr.
+
+# The checks on every pull request into stage or main. A release reaches main in two hops: release/<version>
+# into stage, then stage into main; before the first release, trip/<n> branches walked the same road with a
+# change to README.md alone. The rules are .github/pull-request-check.php's; this file gathers what git holds
+# for it. A release into stage is then installed into an empty project from the pull request's own tree, as an
+# adopter installs it, and run.
+name: pull request
+
+on:
+  pull_request:
+    branches: [stage, main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: in form
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the pull request
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: the pull request check
+        env:
+          INTO: ${{ github.event.pull_request.base.ref }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --tags origin
+          git diff --name-only "$BASE...HEAD" > "$RUNNER_TEMP/changed.txt"
+          git tag -l > "$RUNNER_TEMP/tags.txt"
+          git show "$BASE:CHANGELOG.md" > "$RUNNER_TEMP/base.md" 2> /dev/null || : > "$RUNNER_TEMP/base.md"
+          php .github/pull-request-check.php "$INTO" "$BRANCH" "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
+
+  install:
+    name: installs and runs
+    needs: check
+    if: ${{ github.event.pull_request.base.ref == 'stage' && startsWith(github.event.pull_request.head.ref, 'release/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the pull request
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: package
+      # An empty project requiring the package from the pull request's tree, in Composer's own public image:
+      # composer validate, composer install, then the demo and the worked rules' cases, with PHP alone.
+      - name: install into an empty project and run
+        run: |
+          mkdir project
+          cat > project/composer.json << 'JSON'
+          {
+            "name": "example/adopter",
+            "type": "project",
+            "repositories": [{"type": "path", "url": "/package", "options": {"symlink": false, "versions": {"hogansdesign/switchcraft": "0.0.0"}}}],
+            "require": {"hogansdesign/switchcraft": "*"}
+          }
+          JSON
+          docker run --rm -v "$PWD/package:/package:ro" -v "$PWD/project:/project" -w /project composer:2 sh -c '
+            set -e
+            composer validate --no-check-publish /package/composer.json
+            composer install --no-interaction --no-progress
+            vendor/bin/switchcraft-demo
+            vendor/bin/switchcraft-cases vendor/hogansdesign/switchcraft/examples'
