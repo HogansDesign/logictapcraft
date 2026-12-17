@@ -1,0 +1,34 @@
+{
+  "today": "2026-11-08",
+  "cases": [
+    {
+      "name": "the office names a payroll webhook",
+      "rule": "READY_FOR_PAYROLL-01-notify-office-payroll",
+      "scenario": 1,
+      "data_sources": {"office": {"payroll_webhook": "https://payroll.example.com/hooks/time-off"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": ["1 on_pass call notifyOfficePayroll"]}
+    },
+    {
+      "name": "a blank webhook",
+      "rule": "READY_FOR_PAYROLL-01-notify-office-payroll",
+      "scenario": 2,
+      "data_sources": {"office": {"payroll_webhook": ""}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "no webhook in the office's data",
+      "rule": "READY_FOR_PAYROLL-01-notify-office-payroll",
+      "scenario": 2,
+      "data_sources": {"office": {}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "the office's data fails to load",
+      "rule": "READY_FOR_PAYROLL-01-notify-office-payroll",
+      "scenario": 3,
+      "data_sources": {},
+      "unavailable": {"office": "fetch_failed"},
+      "expect": {"success": true, "conclusion_by": null, "passed": [], "dropped": ["source_unavailable"], "reactions": []}
+    }
+  ]
+}

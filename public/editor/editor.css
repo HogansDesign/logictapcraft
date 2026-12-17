@@ -1,0 +1,366 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * SwitchCraft Rule Editor and Practice Lane. Scoped under .sc-editor (its modals and toasts under
+ * .sc-backdrop and .sc-toasts); every colour is a token of the theme, imported here. To fit a host, set
+ * the tokens (switchcraft-theme.css says how), never these rules. The font is the host page's.
+ */
+@import url("../css/switchcraft-theme.css");
+
+.sc-editor, .sc-backdrop, .sc-toasts {
+    font-size: .875rem;
+    color: var(--sc-text);
+}
+
+/* Keyboard focus: a ring of the accent, edged in the text colour, so it shows on any background. */
+.sc-editor :focus-visible, .sc-backdrop :focus-visible {
+    outline: 2px solid var(--sc-text);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--sc-focus);
+}
+
+/* Read by a screen reader, never seen: the announcer (dom.js's announce()). */
+.sc-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Code takes the colour of the text around it, never a host framework's own (Bootstrap's pink). */
+.sc-editor code, .sc-backdrop code, .sc-mono { color: inherit; font-family: var(--sc-font-mono); font-size: .8125rem; }
+.sc-muted, .sc-help-text { color: var(--sc-muted); }
+.sc-help-text { font-size: .75rem; }
+.sc-warning { color: var(--sc-caution); }
+
+/* header and toolbar */
+.sc-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.sc-title { margin: 0; }
+.sc-lead { margin: .25rem 0 0; }
+.sc-actions, .sc-toolbar, .sc-form-actions, .sc-row-between { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.sc-toolbar { margin: 1rem 0; }
+.sc-row-between { justify-content: space-between; }
+.sc-search { flex: 1 1 100%; }
+
+/* controls */
+.sc-input { width: 100%; box-sizing: border-box; padding: .3rem .5rem; border: 1px solid var(--sc-field-edge); border-radius: var(--sc-radius); background: var(--sc-surface); color: inherit; font: inherit; }
+.sc-input-sm { width: auto; }
+.sc-textarea { min-height: 4rem; resize: vertical; }
+.sc-textarea-tall { min-height: 18rem; }
+.sc-invalid { border-color: var(--sc-stop); }
+.sc-error { color: var(--sc-stop); font-size: .75rem; }
+.sc-btn { padding: .3rem .75rem; border: 1px solid var(--sc-border); border-radius: var(--sc-radius); background: var(--sc-surface); color: inherit; cursor: pointer; font: inherit; }
+.sc-btn-sm { padding: .15rem .5rem; font-size: .8125rem; }
+.sc-btn-primary { background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-on-accent); font-weight: 600; }
+.sc-btn:hover { border-color: var(--sc-border-strong); }
+.sc-btn-primary:hover, .sc-btn-danger:hover { filter: brightness(.94); }
+.sc-btn-outline { border-color: var(--sc-accent); color: var(--sc-accent-ink); background: var(--sc-accent-soft); font-weight: 600; }
+.sc-btn-outline:hover { border-color: var(--sc-accent-ink); }
+.sc-btn-danger { background: var(--sc-stop); border-color: var(--sc-stop); color: var(--sc-on-stop); }
+.sc-link { background: none; border: 0; padding: 0; color: var(--sc-info); cursor: pointer; font: inherit; font-size: .8125rem; }
+.sc-link-danger { color: var(--sc-stop); }
+.sc-icon-btn { background: none; border: 0; font-size: 1.125rem; line-height: 1; color: var(--sc-muted); cursor: pointer; }
+.sc-push-right { margin-left: auto; }
+/* Deploy and Re-Deploy: the theme's go ink on its soft tint, apart from Save's yellow and Delete's stop */
+.sc-btn-deploy { background: var(--sc-go-soft); border-color: var(--sc-go); color: var(--sc-go-ink); font-weight: 600; }
+.sc-btn-deploy:hover { filter: brightness(.94); }
+.sc-check { display: inline-flex; gap: .25rem; align-items: center; }
+
+/* on/off switch */
+.sc-switch { position: relative; display: inline-block; width: 32px; height: 18px; flex: none; }
+.sc-switch input { opacity: 0; width: 0; height: 0; }
+.sc-slider { position: absolute; inset: 0; background: var(--sc-field-edge); border-radius: 9px; cursor: pointer; }
+/* The input is hidden for the slider's sake: the slider wears the keyboard's focus ring in its place. */
+.sc-switch input:focus-visible + .sc-slider { outline: 2px solid var(--sc-text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--sc-focus); }
+.sc-slider::before { content: ""; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; background: var(--sc-surface); border-radius: 50%; }
+.sc-switch input:checked + .sc-slider { background: var(--sc-go); }
+.sc-switch input:checked + .sc-slider::before { transform: translateX(14px); }
+
+/* rule list */
+.sc-group { margin-bottom: 1.25rem; }
+.sc-group-title { font-size: .9375rem; margin: 0 0 .25rem; }
+.sc-count { margin-left: .5rem; color: var(--sc-muted); font-weight: normal; }
+.sc-group-title .sc-reserved { margin-left: .5rem; font-weight: normal; vertical-align: middle; }
+.sc-rules { list-style: none; margin: 0; padding: 0; border: 1px solid var(--sc-border); border-radius: var(--sc-radius); }
+.sc-rule + .sc-rule { border-top: 1px solid var(--sc-border); }
+.sc-rule-row { display: flex; gap: .75rem; align-items: center; padding: .4rem .6rem; cursor: pointer; }
+.sc-rule-row:hover { background: var(--sc-surface-soft); }
+/* Switched off: the row's text turns muted and its colours grey, still readable (muted text holds 4.5:1);
+   the switch still works. Under a rule switched off, every sub-rule turns with it. */
+.sc-inactive > .sc-rule-row, .sc-sub-row.sc-inactive, .sc-inactive .sc-sub-row { color: var(--sc-muted); }
+:is(.sc-inactive > .sc-rule-row, .sc-sub-row.sc-inactive, .sc-inactive .sc-sub-row) :is(.sc-badge, .sc-tag, .sc-rule-tag, .sc-moved) { filter: grayscale(1); }
+.sc-open > .sc-rule-row { background: var(--sc-surface-soft); }
+.sc-seq { min-width: 2rem; text-align: right; color: var(--sc-muted); font-variant-numeric: tabular-nums; }
+.sc-order-note { margin: 0 0 .4rem; font-size: .75rem; color: var(--sc-muted); }
+.sc-subs { list-style: none; margin: 0; padding: 0 0 .35rem 2.75rem; }
+.sc-sub-row { display: flex; gap: .75rem; align-items: center; min-height: 24px; padding: .15rem .6rem; font-size: .8125rem; border-left: 2px solid var(--sc-border); }
+.sc-sub-row .sc-seq { min-width: 2.5rem; }
+.sc-off { font-size: .75rem; color: var(--sc-muted); font-style: italic; white-space: nowrap; }
+.sc-moved { font-size: .75rem; padding: 0 .4rem; border-radius: 3px; background: var(--sc-accent); color: var(--sc-on-accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-seq-box { display: flex; gap: .4rem; align-items: center; }
+.sc-seq-box .sc-input { flex: 1; min-width: 0; }
+.sc-just-moved > .sc-rule-row { box-shadow: inset 3px 0 0 var(--sc-accent); }
+.sc-summary { flex: 0 1 auto; max-width: 60%; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+.sc-sentence { display: block; }
+/* A rule's description leads its row, what it checks under it, quieter. */
+.sc-desc-line { display: block; font-weight: 600; }
+.sc-described .sc-sentence { font-size: .75rem; color: var(--sc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A rule's tags: chips that filter the list, and in the form, removable ones beside the box that adds them. */
+.sc-rule-tags, .sc-tag-box { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+/* In a rule's row the tags fill the middle, between what it is and its state, kept there when it has none. */
+.sc-rule-row .sc-rule-tags { flex: 1; justify-content: center; min-width: 0; }
+.sc-rule-tag { font: inherit; font-size: .6875rem; line-height: 1.4; padding: .05rem .5rem; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-surface-soft); color: inherit; cursor: pointer; white-space: nowrap; }
+.sc-tag-box .sc-rule-tag { cursor: default; display: inline-flex; gap: .3rem; align-items: center; }
+.sc-rule-tag.sc-invalid { border-color: var(--sc-stop); }
+.sc-tag-filter { font-size: .75rem; }
+.sc-tag-remove { background: none; border: 0; padding: 0; color: var(--sc-muted); cursor: pointer; font: inherit; }
+.sc-tag-entry { flex: 1; min-width: 10rem; }
+.sc-tags { display: flex; gap: .25rem; flex: none; }
+.sc-tag, .sc-badge { font-size: .6875rem; padding: .05rem .4rem; border: 1px solid var(--sc-border); border-radius: 3px; white-space: nowrap; }
+.sc-tag-danger { color: var(--sc-stop); border-color: var(--sc-stop); }
+.sc-badge-restrict { color: var(--sc-stop); border-color: var(--sc-stop); }
+.sc-badge-warn { color: var(--sc-caution); border-color: var(--sc-caution); }
+.sc-badge-log, .sc-badge-continue { color: var(--sc-muted); }
+.sc-empty { color: var(--sc-muted); padding: 1rem 0; }
+
+/* rule form */
+.sc-form { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5rem; align-items: start; padding: .75rem; border-top: 1px solid var(--sc-border); background: var(--sc-surface-sunk); }
+.sc-groups + .sc-form, .sc-header + .sc-form { border: 1px solid var(--sc-border); border-radius: var(--sc-radius); margin-bottom: 1rem; }
+.sc-form-head { display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap; margin-bottom: .5rem; }
+.sc-form-head h4 { margin: 0; }
+.sc-preview { color: var(--sc-muted); }
+/* Each section of the form a card of its own on the form's sunk ground, its title a band across its top. */
+.sc-fieldset { border: 1px solid var(--sc-border-strong); border-radius: var(--sc-radius); margin: 0 0 .75rem; padding: .5rem .75rem .75rem; background: var(--sc-surface); }
+.sc-fieldset legend { font-size: .8125rem; font-weight: 600; padding: .1rem .5rem; width: auto; float: none; margin: 0; background: var(--sc-strong); color: var(--sc-on-strong); border-radius: var(--sc-radius); }
+/* A section that folds: its title and a glimpse of what it holds, a click away. */
+.sc-section > .sc-section-head { display: flex; gap: .75rem; align-items: baseline; cursor: pointer; list-style: none; margin: -.5rem -.75rem 0; padding: .4rem .75rem; }
+.sc-section > .sc-section-head::-webkit-details-marker { display: none; }
+.sc-section > .sc-section-head::before { content: '▸'; color: var(--sc-muted); width: 1em; flex: none; }
+.sc-section[open] > .sc-section-head { margin-bottom: .5rem; border-bottom: 1px solid var(--sc-border); }
+.sc-section[open] > .sc-section-head::before { content: '▾'; }
+.sc-section-title { font-size: .8125rem; font-weight: 600; padding: .1rem .5rem; background: var(--sc-strong); color: var(--sc-on-strong); border-radius: var(--sc-radius); flex: none; }
+.sc-section-glimpse { font-size: .75rem; color: var(--sc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sc-grid { display: grid; gap: .5rem .75rem; }
+.sc-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sc-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 800px) { .sc-grid-2, .sc-grid-3, .sc-grid-4 { grid-template-columns: 1fr; } }
+.sc-field { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.sc-label { font-size: .75rem; font-weight: 600; }
+.sc-paths { display: flex; flex-direction: column; gap: .25rem; }
+.sc-card { border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: .5rem .75rem; margin-bottom: .5rem; background: var(--sc-surface-soft); }
+.sc-reactions { display: flex; flex-direction: column; gap: .4rem; }
+.sc-reaction { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: .5rem; align-items: end; }
+.sc-sub-reactions { margin-top: .5rem; }
+.sc-sub-head { display: flex; gap: .6rem; align-items: center; }
+.sc-fold { flex: 1; display: flex; gap: .5rem; align-items: baseline; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+.sc-fold .sc-sentence { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; color: var(--sc-muted); }
+.sc-chevron { width: 1em; flex: none; color: var(--sc-muted); }
+.sc-sub-card.sc-open > .sc-sub-head { margin-bottom: .5rem; }
+.sc-switch-held { opacity: .45; }
+/* A rule's form (.sc-form, above) in two columns: on its left a slim rail of Save, Cancel and Delete, each turned
+   on its side (Save in the theme's yellow, Delete subdued: the theme's ink on its soft tint), that stays in sight, held to
+   the top of the window, while a long rule is scrolled through; its sections beside it. Each section keeps
+   column 2; the rail spans every row of column 1. Too narrow for a rail, the buttons stand upright in a bar held
+   to the window's foot. */
+.sc-form > * { grid-column: 2; }
+.sc-form > .sc-form-actions { grid-column: 1; grid-row: 1 / span 99; position: sticky; top: 1rem; margin: 0; flex-direction: column; align-items: stretch; gap: .4rem; }
+.sc-form > .sc-form-actions > .sc-btn { writing-mode: vertical-rl; padding: .6rem .3rem; }
+.sc-form > .sc-form-actions > .sc-btn-danger { background: var(--sc-stop-soft); border-color: var(--sc-stop); color: var(--sc-stop-ink); }
+.sc-form > .sc-form-actions > .sc-btn:disabled { opacity: .5; }
+.sc-form > .sc-form-actions > .sc-push-right { margin-left: 0; }
+/* Unsaved changes (.sc-dirty, from the first edit until Save or Cancel): Save turns from its side to upright, holds,
+   turns back, holds, again and again. With reduced motion asked for, it stays put, ringed in the focus colour. */
+@keyframes sc-save-turn {
+    0% { transform: rotate(0deg); }
+    10%, 50% { transform: rotate(-90deg); }
+    60%, 100% { transform: rotate(0deg); }
+}
+.sc-form.sc-dirty > .sc-form-actions > .sc-save { animation: sc-save-turn 6s ease-in-out infinite; position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+    .sc-form.sc-dirty > .sc-form-actions > .sc-save { animation: none; box-shadow: 0 0 0 3px var(--sc-focus); }
+}
+.sc-form > .sc-meta { margin: .25rem 0 0; }
+@media (max-width: 800px) {
+    .sc-form { display: block; }
+    .sc-form > .sc-form-actions { position: sticky; top: auto; bottom: 0; flex-direction: row; align-items: center; margin-top: .5rem; z-index: 1;
+        padding: .4rem; background: var(--sc-surface); border-top: 1px solid var(--sc-border-strong); }
+    .sc-form > .sc-form-actions > .sc-btn { writing-mode: horizontal-tb; padding: .3rem .75rem; }
+}
+/* a rule's history: its versions stepped through above the form; an earlier one shown read only */
+.sc-history { display: flex; flex-direction: column; gap: .35rem; margin: 0 0 .75rem; padding: .4rem .75rem; border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-border); border-radius: var(--sc-radius); background: var(--sc-surface-soft); }
+.sc-history:not(:has(.sc-history-steps)) { flex-direction: row; align-items: baseline; gap: .75rem; }
+.sc-history-past { border-left-color: var(--sc-info); background: var(--sc-info-soft); }
+.sc-history-steps { display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; }
+.sc-history-at { flex: 1; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.sc-history-past .sc-history-at { color: var(--sc-info-ink); font-weight: 600; }
+.sc-history-past p { margin: 0; }
+.sc-history-actions { display: flex; gap: .5rem; }
+.sc-loaded-note { margin-top: .5rem; }
+/* Export and Import: the upper right corner of an open rule's head */
+.sc-form-head > .sc-transfer { display: flex; gap: .5rem; align-items: baseline; margin-left: auto; }
+.sc-import-file { display: block; margin: 0 0 .5rem; }
+.sc-import-problem:empty { display: none; }
+.sc-meta { font-size: .75rem; }
+.sc-alert { padding: .5rem .75rem; border-radius: var(--sc-radius); margin-bottom: .5rem; }
+.sc-alert-danger { color: var(--sc-stop-ink); border: 1px solid var(--sc-stop); background: var(--sc-stop-soft); }
+.sc-alert-info { color: var(--sc-info-ink); border: 1px solid var(--sc-info); border-left-width: 4px; background: var(--sc-info-soft); }
+.sc-renumbered ul { margin: .25rem 0 0; padding-left: 1.25rem; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+
+/* help */
+
+/* Practice Lane: its imports, Run it, then the editor as it is over the practice store */
+.sc-lane { margin-bottom: 1rem; }
+.sc-lane-header { margin-bottom: 1rem; }
+.sc-lane-imports { margin-top: .5rem; }
+.sc-run-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin-bottom: .35rem; }
+.sc-run-pick { flex: 1 1 18rem; max-width: 32rem; display: flex; flex-direction: column; gap: .25rem; }
+.sc-run-picked { display: none; margin: 0; overflow-wrap: anywhere; }
+.sc-run-data { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; max-width: 22rem; }
+.sc-run-help { margin: 0; }
+.sc-run-controls > .sc-actions { flex: 1 1 auto; align-items: flex-end; }
+.sc-run-controls > .sc-actions > :last-child { margin-left: auto; }
+.sc-lane-rule { border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: .75rem 1rem; }
+.sc-lane-rule-title { cursor: pointer; font-weight: 600; }
+.sc-lane-rule[open] > .sc-lane-rule-title { margin-bottom: .5rem; }
+.sc-lane-run { border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: .75rem 1rem; margin-bottom: 1rem; }
+.sc-run-title { font-size: 1rem; margin: 0; font-weight: 600; cursor: pointer; }
+.sc-run-fold[open] > .sc-run-title { margin-bottom: .5rem; }
+.sc-docs-link { font-size: .75rem; font-weight: normal; white-space: nowrap; }
+.sc-titled { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.sc-titled > h4, .sc-titled > h5, .sc-titled > p { margin-right: 0; }
+.sc-log { margin-top: .75rem; border-top: 1px solid var(--sc-border); padding-top: .5rem; }
+.sc-log .sc-row-between { align-items: center; gap: .5rem; }
+.sc-log-levels { border: 0; margin: .25rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .75rem; }
+.sc-log-levels legend { padding: 0; margin: 0 .35rem 0 0; float: left; color: var(--sc-muted); font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.sc-log-lines { margin: .25rem 0 0; padding-left: 1.4rem; font-size: .75rem; overflow-wrap: anywhere; }
+.sc-log-lines > li + li { margin-top: .2rem; }
+.sc-log-tag { font-size: .625rem; padding: 0 .3rem; border: 1px solid var(--sc-border); border-radius: 3px; }
+.sc-log-critical, .sc-log-error { color: var(--sc-stop); border-color: var(--sc-stop); }
+.sc-log-warn { color: var(--sc-caution); border-color: var(--sc-caution); }
+.sc-log-focus { color: var(--sc-info); border-color: var(--sc-info); }
+/* Each level's tag leads with its road sign, the one the DevLogger prints (the theme's --sc-sign-*). */
+.sc-log-tag::before { margin-right: .25em; }
+.sc-log-critical::before { content: var(--sc-sign-critical); }
+.sc-log-error::before { content: var(--sc-sign-error); }
+.sc-log-warn::before { content: var(--sc-sign-warn); }
+.sc-log-info::before { content: var(--sc-sign-info); }
+.sc-log-debug::before { content: var(--sc-sign-debug); }
+.sc-log-focus::before { content: var(--sc-sign-focus); }
+.sc-log-objects { display: block; margin-top: .2rem; font-size: .75rem; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sc-run-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.sc-run-card { border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: .5rem .75rem; min-width: 0; }
+.sc-run-card h4 { font-size: .875rem; margin: 0 0 .25rem; }
+.sc-run-card h5 { font-size: .8125rem; margin: .5rem 0 .15rem; }
+.sc-run-card ul { margin: 0; padding-left: 1.1rem; white-space: pre-wrap; }
+.sc-run-verdict { font-weight: 600; margin: .25rem 0; }
+.sc-run-pass { color: var(--sc-go); }
+.sc-run-stop { color: var(--sc-stop); }
+.sc-run-none { color: var(--sc-muted); }
+.sc-run-unchecked { color: var(--sc-caution); }
+/* A signal lamp before each verdict and before the engines' agreement. */
+.sc-run-verdict::before, .sc-run-agree::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .45em; border-radius: 50%; vertical-align: baseline; --sc-lamp: var(--sc-lamp-go); background: var(--sc-lamp); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset, 0 0 var(--sc-lamp-glow) var(--sc-lamp); }
+.sc-run-stop::before, .sc-run-agree.sc-alert-danger::before { --sc-lamp: var(--sc-lamp-stop); }
+.sc-run-none::before { --sc-lamp: var(--sc-lamp-off); }
+.sc-run-unchecked::before { --sc-lamp: var(--sc-lamp-caution); }
+/* The result, the whole of it, in a card coloured by its tone: pass, warn, fail, or nothing ran. */
+.sc-run-result { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid var(--sc-border); border-left: 4px solid var(--sc-border); border-radius: var(--sc-radius); background: var(--sc-surface); }
+.sc-run-result h5 { margin: 0 0 .25rem; }
+.sc-run-result .sc-data-json { margin: 0; max-height: 24rem; overflow: auto; }
+.sc-run-tone-pass { border-color: var(--sc-go); background: var(--sc-go-soft); }
+.sc-run-tone-pass h5 { color: var(--sc-go-ink); }
+.sc-run-tone-warn { border-color: var(--sc-caution); background: var(--sc-caution-soft); }
+.sc-run-tone-warn h5 { color: var(--sc-caution-ink); }
+.sc-run-tone-fail { border-color: var(--sc-stop); background: var(--sc-stop-soft); }
+.sc-run-tone-fail h5 { color: var(--sc-stop-ink); }
+.sc-run-agree ul { margin: .25rem 0 0; padding-left: 1.1rem; overflow-wrap: anywhere; }
+.sc-data-head h4 { margin: 0; }
+.sc-data { display: grid; gap: .35rem; margin: .5rem 0; }
+.sc-data-row { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(6rem, 1fr) auto auto; gap: .35rem; align-items: center; }
+.sc-data-row .sc-input { width: 100%; min-width: 0; }
+.sc-data-key { overflow-wrap: anywhere; }
+.sc-data-error:empty { display: none; }
+.sc-data-error { grid-column: 1 / -1; }
+.sc-data-json { margin: .25rem 0 0; padding: .5rem; border: 1px solid var(--sc-border); border-radius: var(--sc-radius); background: var(--sc-surface); font-size: .75rem; white-space: pre-wrap; }
+.sc-data-side { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-start; margin: .5rem 0; }
+.sc-data-side > .sc-data { flex: 3 1 22rem; min-width: 0; margin: 0; }
+.sc-data-side > .sc-data-source { flex: 2 1 14rem; min-width: 0; }
+.sc-data-source { margin: 0; padding: .5rem .75rem; border: 1px solid var(--sc-border); border-left: 3px solid var(--sc-accent); border-radius: var(--sc-radius); background: var(--sc-surface); }
+.sc-data-source h4 { margin: 0 0 .15rem; }
+.sc-data-source .sc-data-json { font-size: .8125rem; }
+.sc-data-editor .sc-data-side { min-width: min(40rem, 80vw); }
+.sc-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.sc-table th, .sc-table td { border: 1px solid var(--sc-border); padding: .25rem .4rem; text-align: left; vertical-align: top; }
+
+/* modals */
+.sc-backdrop { position: fixed; inset: 0; background: var(--sc-backdrop); display: flex; align-items: center; justify-content: center; z-index: 1050; }
+/* A modal's top edge is the soft stripe. */
+.sc-modal { background: linear-gradient(var(--sc-surface), var(--sc-surface)) padding-box, var(--sc-hazard-soft) border-box; border-top: var(--sc-hazard-soft-size) solid transparent; box-shadow: var(--sc-shadow); border-radius: 6px; padding: 1rem; width: min(480px, 92vw); max-height: 90vh; overflow: auto; display: flex; flex-direction: column; gap: .5rem; }
+.sc-modal-wide { width: min(860px, 94vw); }
+.sc-modal-head { display: flex; justify-content: space-between; align-items: center; }
+.sc-modal-head h4 { margin: 0; font-size: 1rem; }
+.sc-modal-body { display: flex; flex-direction: column; gap: .5rem; }
+.sc-modal-actions { display: flex; gap: .5rem; }
+.sc-code { width: 100%; min-height: 20rem; box-sizing: border-box; font-family: var(--sc-font-mono); font-size: .8125rem; padding: .5rem; border: 1px solid var(--sc-border); border-radius: var(--sc-radius); resize: vertical; tab-size: 4; background: var(--sc-surface); color: var(--sc-text); }
+.sc-code-status { font-size: .75rem; color: var(--sc-muted); }
+.sc-code-bad { color: var(--sc-stop); }
+
+/* the Rule Hits report (hits-report.js): a table per view; on a narrow screen a table scrolls inside its own box */
+.sc-hits-window { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0; }
+.sc-hits-totals { margin: 0 0 0 .5rem; }
+.sc-hits-window .sc-input { width: auto; }
+.sc-hits-note { padding: .5rem .75rem; border-left: 4px solid var(--sc-caution); background: var(--sc-surface-soft); }
+.sc-hits-cards { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+.sc-hits-card { display: flex; flex-direction: column; gap: .25rem; width: 100%; height: 100%; padding: .75rem 1rem; text-align: left; font: inherit; color: var(--sc-text);
+    background: var(--sc-surface); border: 1px solid var(--sc-border); border-left: 4px solid var(--sc-border-strong); border-radius: var(--sc-radius); box-shadow: var(--sc-shadow); cursor: pointer; }
+.sc-hits-card:hover { border-top-color: var(--sc-border-strong); border-right-color: var(--sc-border-strong); border-bottom-color: var(--sc-border-strong); }
+.sc-hits-card[aria-expanded="true"] { background: var(--sc-surface-soft); border-top-color: var(--sc-text); border-right-color: var(--sc-text); border-bottom: 3px solid var(--sc-text); }
+.sc-hits-card-title { font-weight: 600; }
+.sc-hits-card-title::after { content: " ▸"; color: var(--sc-muted); }
+.sc-hits-card[aria-expanded="true"] .sc-hits-card-title::after { content: " ▾"; }
+.sc-hits-card-value { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sc-hits-card-caption { font-size: .875rem; color: var(--sc-muted); overflow-wrap: anywhere; }
+.sc-hits-tone-info { border-left-color: var(--sc-info); }
+.sc-hits-tone-go { border-left-color: var(--sc-go); }
+.sc-hits-tone-stop { border-left-color: var(--sc-stop); }
+.sc-hits-tone-caution { border-left-color: var(--sc-caution); }
+.sc-hits-tone-slow { border-left-color: var(--sc-purple); }
+.sc-hits-view { margin-top: 1.5rem; overflow-x: auto; }
+.sc-hits-key { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0 0 .75rem; font-size: .875rem; }
+.sc-hits-key dt { font-weight: 600; }
+.sc-hits-key dd { margin: 0; color: var(--sc-muted); }
+@media (max-width: 30rem) { .sc-hits-key { grid-template-columns: 1fr; } .sc-hits-key dd { margin-bottom: .35rem; } }
+.sc-hits-table { width: 100%; border-collapse: collapse; border: 1px solid var(--sc-border); }
+.sc-hits-table th, .sc-hits-table td { padding: .35rem .6rem; border-top: 1px solid var(--sc-border); text-align: left; vertical-align: top; }
+.sc-hits-table th { background: var(--sc-surface-soft); }
+.sc-hits-table .sc-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-hits-sort { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: inherit; }
+.sc-hits-table th[aria-sort="descending"] .sc-hits-sort::after { content: " ▾"; }
+.sc-hits-table th[aria-sort="ascending"] .sc-hits-sort::after { content: " ▴"; }
+
+/* toasts */
+.sc-toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 1060; }
+.sc-toast { padding: .5rem .75rem; border-radius: var(--sc-radius); background: var(--sc-surface); border: 1px solid var(--sc-border); border-left: 4px solid var(--sc-accent); box-shadow: var(--sc-shadow); max-width: 360px; }
+.sc-toast-success { border-left-color: var(--sc-go); }
+.sc-toast-warning { border-left-color: var(--sc-caution); }
+.sc-toast-danger { border-left-color: var(--sc-stop); }
+.sc-toast-out { opacity: 0; transition: opacity .5s; }
+.sc-toast-danger { display: flex; gap: .5rem; align-items: flex-start; }
+.sc-toast-close { margin-left: auto; }
+.sc-toast-close::before { content: "×"; }
+@media (prefers-reduced-motion: reduce) { .sc-toast-out { transition: none; } }
+
+/* Narrow (a phone, or the page zoomed far in): a rule's row wraps, never scrolls sideways; a data row is one column;
+   Run it names the set picked in full under its picker, which a closed select would cut off. */
+@media (max-width: 480px) {
+    .sc-rule-row { flex-wrap: wrap; }
+    .sc-tags, .sc-rule-tags { flex: 1 1 100%; flex-wrap: wrap; white-space: normal; }
+    .sc-data-row { grid-template-columns: 1fr; }
+    .sc-run-picked { display: block; }
+}

@@ -1,0 +1,170 @@
+<!-- audience: adopter, author · depth: start -->
+<!-- summary: What SwitchCraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports -->
+# SwitchCraft — Overview
+
+_Last updated: 2026-12-17 00:55:40 CST_
+
+Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The host asks once, at a point in its execution it chooses (`evaluate(type, area)`, with its
+data): may this go on, may this be sent, is this record complete? The rule set for that point answers.
+Its rules run in sequence, a rule's sub-rules only when it holds, each reading the data the host
+supplied; together they reach one verdict, block, warn or proceed, with the reactions that follow, on
+the page or in a handler of the host's on the server, which can reach any system the host connects.
+
+**Why it exists.** What a point in a running process should accept changes more often than the code
+around it. IT taps the point once; after that a rule is added, changed or switched off as configuration, tried
+against cases first, with no release. It is one package (both engines, the Rule Editor, templates, samples and
+documentation) that runs inside the host's own application, not a hosted service. Each tap does one bounded
+job: [when not to use SwitchCraft](when-not-to-use.md).
+
+> **About the examples.** The examples are illustrations, credited to no one: a deploy step, a data
+> import, a checkout and, through most of these pages, the demo's time-off request. They show how a host
+> shapes its data for the engine. The engine knows nothing about any of them.
+
+---
+
+## What it does
+
+```text
+ host page / service                      SwitchCraft
+┌────────────────────────┐   data     ┌─────────────────────────────┐
+│ "user is moving this   │ ─────────▶ │ load the rules for          │
+│  record to APPROVED"   │            │ (type, area), evaluate each │
+│                        │ ◀───────── │ rule against the data,      │
+│ block / warn / proceed │  verdict   │ fire reactions, conclude    │
+└────────────────────────┘            └─────────────────────────────┘
+```
+
+- A **rule** checks one data path with an operator against some criteria, such as
+  `request.start` `days_from_today_<=` `[10]`.
+- A rule's **sub-rules** run only when the parent passes. This lets the parent act as a precondition
+  for the sub-rules.
+- A rule's **reactions** act on the page (make fields read-only, hide or remove elements, run a
+  script) or call the host's handlers on the server, as each reaction's action says.
+- The **verdict** tells the caller whether to block, which warnings to show, and whether any rule
+  could not be evaluated.
+
+### Reaching other systems
+
+The engine reaches no other system itself. A data source brings in what another system says (a row, a
+permission, a model's answer); a rule checks it; once the verdict is settled, a `call` reaction hands the
+result and the data to a handler the host registered by name, and the handler acts.
+
+```text
+ a data source              the rule set                       the host's handler
+┌───────────────────┐      ┌───────────────────────────┐      ┌─────────────────────────┐
+│ office:           │ ───▶ │ exists office.payroll_    │ ───▶ │ notifyOfficePayroll     │ ───▶ the office's
+│  payroll_webhook: │      │   webhook? passes         │      │   (reaction, data):     │      payroll system
+│  "https://…"      │      │ verdict settled, then     │      │ makes the request,      │
+└───────────────────┘      │ call notifyOfficePayroll  │      │ queues or retries it    │
+                           └───────────────────────────┘      └─────────────────────────┘
+```
+
+It is a worked example with its cases,
+[`READY_FOR_PAYROLL-01-notify-office-payroll`](../../examples/READY_FOR_PAYROLL-01-notify-office-payroll/rule_description.md).
+Only the PHP engine hands a call to a handler ([`call`](../reference/reactions.md#call-host-handlers)); in the
+browser, a `script` reaction runs on the page and can make the request itself, to an address a data source
+holds, never waited for: the worked example
+[`REVIEW_OPEN-01-post-review-opened`](../../examples/REVIEW_OPEN-01-post-review-opened/rule_description.md).
+
+## What sets it apart
+
+| | |
+|---|---|
+| **The answer explains itself** | Every result lists each rule's outcome (`evaluations`) and names the rule that decided (`conclusion_by`); a rule that could not be evaluated is named in `engine_error`, never silent ([results](../reference/results-and-failure-semantics.md)). In the browser, the [DevLogger](../guides/dev-logger.md) shows the run step by step |
+| **An editor and a place to practise** | The [Rule Editor](../guides/rule-manager.md), starter code the host takes and adapts, and the [Practice Lane](../guides/practice-lane.md), where an author imports a copy of a rule, runs it in both engines on data of their own, and exports it back |
+| **Two engines, one verdict** | PHP on the server and JavaScript in the browser, one package, reading every value alike and refusing a malformed rule in the same words ([two engines, one verdict](two-engines.md)) |
+
+Rule authors edit bounded rules at the checkpoints IT has wired, on the data IT supplies. They do not
+write arbitrary logic: that stays code.
+
+## What it is for
+
+Any execution path with a moment worth influencing. The tap is the same `evaluate()` call wherever it
+sits; what it reaches is your data sources and handlers.
+
+| Path | The tap | What the rules read | What they decide | What follows |
+|---|---|---|---|---|
+| A handoff between teams | Before work moves to the next team | The ticket, its artifacts, the agreed checklist | Block until each boundary is met | The transition locked; the next team told |
+| Software delivery | Before a deploy step | Build metadata, the change record, a freeze calendar | Proceed, warn or block | A post to the team's chat; a change ticket opened |
+| Data import | Each record of a batch | Reference data, the last good import | Accept, flag or drop | The flagged records queued for review |
+| Online checkout | Before payment is taken | Stock, a fraud model's score, the customer's limits | Proceed or hold | The order held; the fraud desk told |
+| Clinic intake | When a form is submitted | Coverage from an eligibility service | Warn on a gap | The fields that need a call locked; the front desk paged |
+| Content publishing | Before a page goes live | The style and legal checklist, the asset's rights | Block or warn | The editor shown what is missing |
+| A device or game event | When a command or a quest step fires | The device's schedule, the player's state | Allow or refuse | Parts of the interface shown or hidden; the device's API called |
+| A model's prompt and answer | Before the prompt is sent, and when the answer returns | The prompt, the user's limits, a moderation score, the answer | Proceed, warn or block | The prompt redacted or rerouted; the exchange logged; the user warned |
+| A page hit counter | Each page view | The count so far, from your store | Proceed; warn past a threshold | A handler adds one; other taps' rules read the count |
+| A rule that changes by date | Any tap above | A regulation's effective date | Warn before it, restrict after it | The same reactions, with no release on the day |
+
+Each row is one synchronous pass per tap; rules affect one another only through your data, as the hit
+counter does ([when not to use SwitchCraft](when-not-to-use.md)).
+
+Inside one application, the demo's time-off request:
+
+| Team (example) | Typical rule |
+|---|---|
+| Employees | Required details before a request is submitted |
+| Managers | Required data is present before a manager reviews it |
+| Approvals | Dates, cover and balance are in line before a request is approved |
+| Payroll | Paid hours match the approved leave before payroll runs |
+| Any role | Fields become read-only for one role at one status |
+
+## Who does what
+
+SwitchCraft is a package a codebase adopts, not the codebase. It decides nothing about where it runs
+or whom to trust.
+
+| Who | Does | Decides |
+|---|---|---|
+| **IT** (the adopter's developers) | Installs the package, loads the data the rules read, and calls `evaluate(type, area)` at the points it chooses: a save button, a status change, a form load. Wires its own sign-in and ACL into the starter code through `AccessControlInterface` ([access](../reference/php-config.md#access)). Tests its own pages for accessibility; the screens it takes start accessible ([accessibility](../guides/accessibility.md)) | Where and when rule sets are evaluated; who may author rules, and what they may write (scripts and calls included, and reactions, which reach any element of the page by its id) |
+| **The rule author** | Writes, tries and switches on rules for the areas IT has wired. Each save records who last changed the rule and when (`updated_by`, `updated_at`) | What each checkpoint requires, within what IT allows |
+| **SwitchCraft** | Evaluates the rule set it is asked for and answers with a verdict and the reactions it triggered. Its starter code asks the host's access control before each section (Rule Editor, Practice Lane, demo) does anything | Nothing about trust: it has no login, password, session or sandbox, decides no one's identity, and protects no host from its own authors. Its `ConfiguredAccessControl` is hard-coded, only to show where IT's ACL plugs in |
+
+A rule for an area no code evaluates does nothing. Once IT has wired an area, a change to what it
+requires is an add, remove or change of a rule, live when it is switched on, with no code change or
+release. *Example:* the business asks that only one person may press **Save** on the email
+distribution page. With that page's area wired, the author adds one rule that reads who is signed in,
+with a reaction that locks the button for everyone else.
+
+Each rule's history is kept by the shipped stores: its origin, the rule as first saved, and its last 50
+revisions ([the history table](../reference/rule-schema.md#history-switchcraft_rule_history)). An author rolls
+a rule back in the Rule Editor: steps back through its versions and brings one back with a save
+([rule manager › history](../guides/rule-manager.md#the-editor-as-shipped)). It is one rule's undo, not an
+audit trail or an approval step: anything older, and a deleted rule's, is the adopter's to keep (back up the
+rule table, and export what you want to keep, [delivering rules](../guides/delivering-rules.md)), and who
+approves a change is the adopter's to decide.
+
+## Design principles
+
+| Principle | Meaning |
+|---|---|
+| **Fail open** | When the engine cannot evaluate, the user proceeds and the failure is reported. A broken checker never stops work by itself. See [results and failure semantics](../reference/results-and-failure-semantics.md) |
+| **Silence is the defect** | An unchecked transition must never look the same as a checked one |
+| **One bad rule disarms only itself** | A rule that can't be evaluated drops out of the set. The rest of the set still enforces |
+| **Rules are configuration, switched on or off** | Software stands on code, configuration and data; a rule is configuration, stored in a database or in files, beside the host's code and reading the host's data. It is written through the Rule Editor's checks, never in SQL, and has no draft or approval state: switched off until it is ready, and off again if it misbehaves. With the rule cache on, a switch, like any save, reaches production when the author deploys the rule's set. See [delivering rules](../guides/delivering-rules.md) |
+| **A fixed vocabulary** | Operators and data sources form a vetted contract. Needing a new one is a signal to rethink the check, not to grow the engine. See [extending the engine](../guides/extending-the-engine.md) |
+| **Own data, own enumerations** | Rules compare the host's own workflow data against values the host defines |
+
+## Two engines, one contract
+
+SwitchCraft ships two engines that implement the same rule semantics:
+
+| Port | Where it runs | Use |
+|---|---|---|
+| [JavaScript](../reference/js-engine.md) | In the browser | Real-time gates, warnings and UI reactions with no round trip |
+| [PHP](../reference/php-engine.md) | Server side, behind the HTTP API | Rule CRUD, data-source fetches, and server-side evaluation for clients that have no browser |
+
+The two ports reach the same verdict on the same rules and data. The contract between them is data,
+not code: a rule's stored form ([rule schema](../reference/rule-schema.md)) and its cases
+([testing rules](../guides/testing-rules.md)) read alike in both. Both refuse a malformed rule in the same
+words, and both pass one shared set of cases before every release: [two engines, one verdict](two-engines.md).
+
+**Take what you need.** Either port works on its own: the JS engine needs no PHP or database. The
+MySQL rule store, the HTTP controllers and the Rule Editor are optional extras for a PHP host; nothing
+in them runs or is served unless the host mounts it.
+
+## Next
+
+- [Evaluation model](evaluation-model.md): how a rule set reaches a verdict
+- [When not to use SwitchCraft](when-not-to-use.md): the narrow job, and when logic belongs in code
+- [Glossary](glossary.md)
+- [Rule authoring](../guides/rule-authoring.md)

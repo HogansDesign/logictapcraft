@@ -1,0 +1,807 @@
+{
+  "about": "The operator catalog for a rule store that is not MySQL (JsonFileRuleRepository): the same rows, ids and text as the switchcraft_operator INSERT in mysql/switchcraft_mysql_schema_create.sql, arguments included. A test holds the two equal. Each operator's arguments state what a rule using it may say, and what it reads: paths, how many data paths its target and a sub-rule's depends name; criteria, its criteria's form (none, a list of a length, or a set) over the entry kinds number, text, reference, boolean, nothing (null or \"\") and pattern, and the message for each refusal; values, by name, the profile of values its fields and its references are held to, the same in both ports. Both Rule classes enforce the same grammar, and the MySQL schema's triggers read it from the catalog.",
+  "operators": [
+    {
+      "id": 1,
+      "name": "exists",
+      "type": "BOOLEAN",
+      "description": "Checks if a field has a value",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "exists reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "exists reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "none",
+          "expected": "exists takes no criteria"
+        },
+        "values": {
+          "field": "exists",
+          "reference": null
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "is_true",
+      "type": "BOOLEAN",
+      "description": "Checks if a field holds true: true, \"true\", 1 or \"1\"",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "is_true reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "is_true reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "none",
+          "expected": "is_true takes no criteria"
+        },
+        "values": {
+          "field": "boolean",
+          "reference": null
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "is_false",
+      "type": "BOOLEAN",
+      "description": "Checks if a field holds false: false, \"false\", 0 or \"0\"",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "is_false reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "is_false reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "none",
+          "expected": "is_false takes no criteria"
+        },
+        "values": {
+          "field": "boolean",
+          "reference": null
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "regex",
+      "type": "STRING",
+      "description": "Matches a field against a regex pattern",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "regex reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "regex reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "pattern"
+          ],
+          "expected": "one pattern or data reference: [\"^[A-Z]{3}$\"] or [\"{{ policy.code_pattern }}\"]",
+          "explain": false,
+          "outside_pattern": "outside the regex syntax both ports share"
+        },
+        "values": {
+          "field": "text",
+          "reference": "pattern_reference"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "num_>",
+      "type": "NUMERIC",
+      "description": "Numeric greater than comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_> reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "num_>=",
+      "type": "NUMERIC",
+      "description": "Numeric greater than or equal comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_>= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "num_<",
+      "type": "NUMERIC",
+      "description": "Numeric less than comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_< reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "num_<=",
+      "type": "NUMERIC",
+      "description": "Numeric less than or equal comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_<= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "num_=",
+      "type": "NUMERIC",
+      "description": "Numeric equality comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "num_!=",
+      "type": "NUMERIC",
+      "description": "Numeric inequality comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "num_!= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1,
+              2
+            ],
+            "expected": "a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "two_depends": {
+            "form": "none",
+            "expected": "two depends are compared with each other, with no criteria"
+          }
+        },
+        "values": {
+          "field": "number",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "str_=",
+      "type": "STRING",
+      "description": "String equality comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "str_= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "str_= reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "text",
+            "reference"
+          ],
+          "expected": "one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"
+        },
+        "values": {
+          "field": "text",
+          "reference": "text_reference"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "str_!=",
+      "type": "STRING",
+      "description": "String inequality comparison",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "str_!= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "str_!= reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "text",
+            "reference"
+          ],
+          "expected": "one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"
+        },
+        "values": {
+          "field": "text",
+          "reference": "text_reference"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "in_set",
+      "type": "STRING",
+      "description": "Checks if a value is within a given set",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "in_set reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "in_set reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "set",
+          "entries": [
+            "text",
+            "number",
+            "boolean",
+            "nothing",
+            "reference"
+          ],
+          "expected": "a list of text, numbers, booleans, null and data references",
+          "each": "each entry is text, a number, a boolean, null or a data reference",
+          "text_safe_numbers": "a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""
+        },
+        "values": {
+          "field": "set_value",
+          "reference": "set_reference"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "between",
+      "type": "NUMERIC",
+      "description": "Checks if a value falls within a range",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "between reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "between reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            2,
+            2
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "[lower, upper], each a number or data reference",
+          "ascending": "the lower limit comes first: [lower, upper]"
+        },
+        "values": {
+          "field": "number",
+          "reference": "range_bound"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "date_tolerance",
+      "type": "DATE",
+      "description": "Returns true when the time between two dates, in days, is at least the minimum (and at most the maximum). Expects 2 dates; criteria: [min] or [min, max]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              2
+            ],
+            "expected": "date_tolerance reads two dates: [\"source.from\", \"source.to\"]"
+          },
+          "depends": {
+            "count": [
+              2
+            ],
+            "expected": "date_tolerance reads two dates: [\"source.from\", \"source.to\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            2
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "[min] or [lower, upper] days, each a number or data reference",
+          "ascending": "the lower limit comes first: [lower, upper] days"
+        },
+        "values": {
+          "field": "date",
+          "reference": "range_bound"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "not_in_set",
+      "type": "STRING",
+      "description": "Checks if a value NOT IN a given set",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "not_in_set reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "not_in_set reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "set",
+          "entries": [
+            "text",
+            "number",
+            "boolean",
+            "nothing",
+            "reference"
+          ],
+          "expected": "a list of text, numbers, booleans, null and data references",
+          "each": "each entry is text, a number, a boolean, null or a data reference",
+          "text_safe_numbers": "a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""
+        },
+        "values": {
+          "field": "set_value",
+          "reference": "set_reference"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "days_from_today_>=",
+      "type": "DATE",
+      "description": "Returns true when the calendar days from today to the date are at least the criteria. \"Today\" is the UTC calendar date. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "days_from_today_>= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "days_from_today_>= reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+        },
+        "values": {
+          "field": "date",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "day_of_month_<=",
+      "type": "DATE",
+      "description": "Returns true when the day of the month of the date is at most the criteria. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "day_of_month_<= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "day_of_month_<= reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+        },
+        "values": {
+          "field": "date",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "days_from_today_<=",
+      "type": "DATE",
+      "description": "Returns true when the calendar days from today to the date are at most the criteria. \"Today\" is the UTC calendar date. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "days_from_today_<= reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "days_from_today_<= reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            1,
+            1
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+        },
+        "values": {
+          "field": "date",
+          "reference": "bound"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "is_empty",
+      "type": "BOOLEAN",
+      "description": "Checks that a field in the data holds nothing",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "is_empty reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "is_empty reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "none",
+          "expected": "is_empty takes no criteria"
+        },
+        "values": {
+          "field": "is_empty",
+          "reference": null
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "outside",
+      "type": "NUMERIC",
+      "description": "Checks if a value falls outside a range: below the lower limit or above the upper",
+      "arguments": {
+        "paths": {
+          "target": {
+            "count": [
+              1
+            ],
+            "expected": "outside reads one data path: [\"source.field\"]"
+          },
+          "depends": {
+            "count": [
+              1
+            ],
+            "expected": "outside reads one data path: [\"source.field\"]"
+          }
+        },
+        "criteria": {
+          "form": "list",
+          "length": [
+            2,
+            2
+          ],
+          "entries": [
+            "number",
+            "reference"
+          ],
+          "expected": "[lower, upper], each a number or data reference",
+          "ascending": "the lower limit comes first: [lower, upper]"
+        },
+        "values": {
+          "field": "number",
+          "reference": "range_bound"
+        }
+      }
+    }
+  ]
+}

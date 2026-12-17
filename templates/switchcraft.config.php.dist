@@ -1,0 +1,157 @@
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+/*
+ * SwitchCraft's PHP configuration for one environment: where the rules are kept and where the
+ * data-source files are. What caches the data sources' answers is your own PSR-16 cache, passed to
+ * $services->dataSources($logger, $cache). Copy it to switchcraft.config.php (its name without .dist) beside
+ * your app, one copy per environment, and keep the copies out of git. Your app reads it:
+ *
+ *   use SwitchCraft\Config\SwitchCraftConfig;
+ *   use SwitchCraft\Config\Services;
+ *
+ *   $services = new Services(SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php'),
+ *       pdo: fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']));   (only for mysql)
+ *
+ * Every key below is checked: an unknown one, a store that isn't one, or a setting missing or of the
+ * wrong kind is refused, naming it. Secrets come from the environment, never from this file.
+ */
+
+return [
+    /*
+     * Where the rules are kept: one of the two stores below. Keep one open; leave the other in its
+     * comment (a second 'rules' key would replace the first).
+     *
+     * Every file this config names (the rules file, the data-source folder, a practice file) is yours to
+     * keep where no one outside can fetch it: storage/ beside this file, never under your web root. A
+     * server that serves it hands out your rules and your data.
+     */
+
+    /* MySQL: the tables database/mysql/switchcraft_mysql_schema_create.sql builds. Needs PHP's pdo_mysql,
+     * and the pdo connector above. The user and password come from the environment: one that is not set
+     * reads as false, and is refused. */
+    'rules' => [
+        'store' => 'mysql',
+        'dsn' => 'mysql:host=localhost;dbname=app;charset=utf8mb4',
+        'user' => getenv('SWITCHCRAFT_DB_USER'),
+        'password' => getenv('SWITCHCRAFT_DB_PASSWORD'),
+    ],
+
+    /* One JSON file, for a host that keeps no database. Its folder must exist; the file is created by the
+     * first save. To use it, close the MySQL store's array in a comment and open this.
+    'rules' => [
+        'store' => 'files',
+        'file' => __DIR__ . '/storage/switchcraft-rules.json',
+    ],
+    */
+
+    /* The Practice Lane's store: optional, shaped as rules (mysql or files), its own database or file, never the
+     * rules' (one that is the rules store is refused). Its data source is kept beside it. Left out, there is no
+     * Practice Lane. To use it, open it.
+    'practice' => [
+        'store' => 'mysql',
+        'dsn' => 'mysql:host=localhost;dbname=app_practice;charset=utf8mb4',
+        'user' => getenv('SWITCHCRAFT_DB_USER'),
+        'password' => getenv('SWITCHCRAFT_DB_PASSWORD'),
+    ],
+    */
+
+    /*
+     * Whether this environment may show detail: a foreign exception's own message (a database's, a
+     * cache's, a handler's: it may hold a host, a table or a secret), its trace, what a rule read.
+     * Required: true or false, nothing else. true only for an environment no one outside can see.
+     * SwitchCraft logs through $services->logger($yours): off, no DEBUG line and no detail (a foreign
+     * exception's text, its trace, a cache key) reaches your logger; on, they do. Your host can read it
+     * too ($config->debug, or SwitchCraftConfig::debugSetting()), say to write no debug log at all.
+     */
+    'debug' => false,
+
+    /* Where the data-source files are (FileDataSource reads them). */
+    'dataSources' => [
+        'folder' => __DIR__ . '/storage/data-sources',
+    ],
+
+    /*
+     * STARTER CODE, hard-coded on purpose: who may use each section of the shipped starter code. SwitchCraft
+     * has no login, password or session; this only shows where your own ACL plugs in. Replace it: implement
+     * SwitchCraft\Access\AccessControlInterface over the access control you already run (your roles table,
+     * your directory, your framework's gates) and pass that to the controllers instead of
+     * $services->access(…), which reads this. A user is any text you choose; it is what a save records.
+     *
+     * levels:   lowest first; each includes those before it (ADMIN may use every section).
+     * users:    each user's one level. A user not named here is refused everywhere.
+     * sections: the level each section asks for (AccessControlInterface's DEMO, PRACTICE, RULES, and
+     *           any section of your own you ask the same way). A section not named is refused.
+     */
+    'access' => [
+        'levels' => ['DEMO', 'PRACTICE', 'ADMIN'],
+        'users' => [
+            'demo@switchcraft.pkg' => 'DEMO',
+            'student@switchcraft.pkg' => 'PRACTICE',
+            'admin@switchcraft.pkg' => 'ADMIN',
+        ],
+        'sections' => [
+            'demo' => 'DEMO',
+            'practice' => 'PRACTICE',
+            'rules' => 'ADMIN',
+        ],
+    ],
+
+    /*
+     * The reserved rule sets: a rule whose type or area starts the prefix is one of SwitchCraft's own (the
+     * demo's, the Practice Lane's). The Rule Editor and the rule API refuse to save a rule into one, change one
+     * or delete one; set editable to true to let your authors edit them after all. Left out, these values.
+     */
+    'reserved' => [
+        'prefix' => 'SC_',
+        'editable' => false,
+    ],
+
+    /*
+     * The rule cache: every rule set read for an evaluation (POST /evaluate, and the browser's rule sets through
+     * RuleSetController) is read from your PSR-16 cache first, and from the rule store only when the cache does
+     * not hold it or its ttl has run out; then it is kept again. It puts the rule author in charge of when a saved
+     * rule reaches the evaluations: a save changes the store, never the cache, so the evaluations go on reading the
+     * set as it was kept until the author deploys it (the Rule Editor's Deploy, a rule's whole set; Re-Deploy,
+     * every set) or its ttl runs out, whichever comes first. A rule file delivered by a release lands in the store
+     * the same way: Re-Deploy, or the ttl, brings it in.
+     *
+     * Needs a cache that outlives a request and that every server that evaluates shares (Redis, Memcached): pass
+     * it to $services->ruleCache($cache, $logger) for the editor, and $services->ruleSets($cache, $logger) where
+     * the evaluations read rule sets. Off (or left out), there is no Deploy: a saved rule is read by the next
+     * evaluation.
+     *
+     * enabled: true or false. ttl: whole seconds, 1 or more, that a set is kept before it is read from the store
+     *          again: the longest a saved rule waits for an evaluation when no one deploys it. 86400 is a day.
+     */
+    'ruleCache' => [
+        'enabled' => false,
+        'ttl' => 86400,
+    ],
+
+    /*
+     * Rule hits: what each rule did at runtime. Each evaluation is recorded as a run (its verdict, the time it took;
+     * never the result, its data or its messages) and a hit per parent rule (passed, failed or dropped out; whether it decided the set; the first of its
+     * sub-rules that did not pass; its own time), in the tables database/mysql/switchcraft_mysql_schema_create.sql
+     * builds, beside the rules. They show which rules are never met, which are met hardest, and which keep
+     * deciding the set. Recording never changes a verdict: when it fails, the evaluation stands and a WARNING is
+     * logged. MySQL only: refused when the rules are kept in a file. Left out, nothing is recorded. To use it,
+     * open it.
+     *
+     * keepDays: whole days, 1 to 3650. Runs older than this are purged by every 100th record and before each
+     *           report (a batch at a time), so the tables keep about this many days.
+     * php:      true or false: the PHP engine records its evaluations (POST /evaluate, and your own calls built by
+     *           $services). The JS engine's own switch is hits in switchcraft.config.js.
+     * practice: true or false: the Practice Lane records its runs too, in its own store's database (refused unless
+     *           the practice store is MySQL).
+    'hits' => [
+        'keepDays' => 90,
+        'php' => true,
+        'practice' => false,
+    ],
+    */
+];

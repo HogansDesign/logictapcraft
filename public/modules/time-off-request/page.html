@@ -1,0 +1,52 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 James F. Hogan, Jr. -->
+<div class="tor-user">
+    <label class="tor-user-label" for="fld_user">Signed in as</label>
+    <select id="fld_user" name="user" aria-describedby="tor_user_tag tor_user_note">
+        <option value="sam">Sam Rivera</option>
+        <option value="priya">Priya Shah</option>
+        <option value="diego">Diego Morales</option>
+    </select>
+    <span class="tor-user-tag" id="tor_user_tag">simulated</span>
+    <p class="tor-user-note" id="tor_user_note">In your app this is the signed-in user; here you pick one to see the form as they would.</p>
+</div>
+<form class="tor" novalidate aria-labelledby="tor_title">
+    <h2 id="tor_title">Time Off Request</h2>
+    <div class="tor-field" id="grp_type">
+        <label for="fld_type">Type of time off</label>
+        <select id="fld_type" name="type">
+            <option>Vacation</option>
+            <option>Personal</option>
+            <option>Bereavement</option>
+            <option>Sick</option>
+        </select>
+    </div>
+    <div class="tor-field" id="grp_relationship">
+        <label for="fld_relationship">Relationship</label>
+        <select id="fld_relationship" name="relationship">
+            <option>Parent</option>
+            <option>Spouse or partner</option>
+            <option>Child</option>
+            <option>Sibling</option>
+            <option>Grandparent</option>
+            <option>Other family</option>
+        </select>
+    </div>
+    <div class="tor-field" id="grp_start">
+        <label for="fld_start">Starting</label>
+        <input id="fld_start" name="start" type="date" autocomplete="off">
+    </div>
+    <div class="tor-field" id="grp_days">
+        <label for="fld_days">Days off</label>
+        <input id="fld_days" name="days" type="number" min="0" autocomplete="off">
+    </div>
+    <div class="tor-field" id="grp_note">
+        <label for="fld_note">Note for your manager</label>
+        <textarea id="fld_note" name="note" rows="2"></textarea>
+    </div>
+    <div class="tor-submit">
+        <button type="submit" class="tor-btn">Submit request</button>
+        <span class="tor-outcome" role="status"></span>
+    </div>
+    <p class="tor-said tor-visually-hidden" role="status"></p>
+</form>

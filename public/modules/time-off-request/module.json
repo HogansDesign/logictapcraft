@@ -1,0 +1,79 @@
+{
+  "name": "time-off-request",
+  "label": "Employee Time Off Request",
+  "title": "Time Off Request",
+  "ruleset": {
+    "type": "SC_DEMO_FORM_LOAD",
+    "area": "TIME_OFF_REQUEST"
+  },
+  "sources": [
+    {
+      "name": "request",
+      "color": "var(--sc-source-1, #466a90)",
+      "short": "Form",
+      "label": "The form",
+      "kind": "form"
+    },
+    {
+      "name": "page",
+      "color": "var(--sc-source-2, #5f6670)",
+      "short": "Page",
+      "label": "The page",
+      "kind": "page"
+    },
+    {
+      "name": "employee",
+      "color": "var(--sc-source-3, #3b7163)",
+      "short": "HR",
+      "label": "HR system",
+      "kind": "loader",
+      "key": "page.user",
+      "origin": "Every employee, by id.",
+      "loads": "the signed-in user's"
+    },
+    {
+      "name": "policy",
+      "color": "var(--sc-source-4, #6b6194)",
+      "short": "Policies",
+      "label": "Policies",
+      "kind": "loader",
+      "key": "employee.office",
+      "origin": "Each office's leave limits.",
+      "loads": "the employee's office"
+    },
+    {
+      "name": "holidays",
+      "color": "var(--sc-source-5, #9a5a42)",
+      "short": "Holidays",
+      "label": "Holiday schedule",
+      "kind": "loader",
+      "key": "employee.office",
+      "origin": "Each office's holidays.",
+      "loads": "the employee's office"
+    }
+  ],
+  "user": { "path": "page.user", "label": "Signed in as", "default": "sam" },
+  "fields": [
+    { "path": "request.type", "label": "Type of time off", "default": "Vacation" },
+    { "path": "request.relationship", "label": "Relationship", "default": "Parent" },
+    { "path": "request.start", "label": "Starting", "defaultDaysFromToday": 21, "defaultAvoids": "holidays.dates" },
+    { "path": "request.days", "label": "Days off", "default": "6" },
+    { "path": "request.note", "label": "Note for your manager", "default": "" }
+  ],
+  "data_fields": [
+    { "path": "page.title", "label": "Page title (from the app)" },
+    { "path": "employee.office", "label": "Office" },
+    { "path": "employee.tenure_years", "label": "Years with the company" },
+    { "path": "employee.vacation_allowance", "label": "Vacation days available (worked out from tenure)" },
+    { "path": "policy.max_days", "label": "Most days at once" },
+    { "path": "policy.review_days", "label": "Quick-approval limit (days)" },
+    { "path": "policy.first_year_max", "label": "Most days at once in the first year" },
+    { "path": "policy.bereavement_days", "label": "Bereavement leave (days)" },
+    { "path": "policy.sick_note_days", "label": "Sick days before a doctor's note" },
+    { "path": "holidays.dates", "label": "Company holiday dates" }
+  ],
+  "screen_elements": {
+    "grp_relationship": "the Relationship field",
+    "grp_note": "the note for your manager"
+  }
+}

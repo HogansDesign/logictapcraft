@@ -1,0 +1,6 @@
+{
+  "about": "The page modules a host can mount: each folder holds module.json, page.html and module.js (mount(el, { switchCraft, log, onResult })). A host lists its own pages the same way.",
+  "modules": [
+    "time-off-request"
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "set": "ACTION · REVIEW_OPEN",
+  "cases": [
+    {
+      "name": "the office names an https review log",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+            ],
+            "sequence": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "the rules run again on the same page",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+            ],
+            "sequence": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a path on this site",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+            ],
+            "sequence": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "an http address",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+            ],
+            "sequence": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a blank review log",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "no review log in the office's data",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "REVIEW_OPEN",
+            "sequence": 1,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.review_log_endpoint"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a review log; the page posts that the review was opened",
+            "fail": "LOG: the office has no review log; nothing is posted",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "the office's data fails to load",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": null,
+        "evaluations": [],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 1
+              },
+              "reason": "source_unavailable",
+              "message": "data source \"office\" is unavailable (fetch_failed); it reads \"office.review_log_endpoint\"",
+              "context": {
+                "source": "office",
+                "source_reason": "fetch_failed",
+                "detail": null,
+                "criteria": null,
+                "reads": [
+                  "office.review_log_endpoint"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

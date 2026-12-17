@@ -1,0 +1,123 @@
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+namespace SwitchCraft\Controllers;
+
+use SwitchCraft\Access\AccessControlInterface;
+use SwitchCraft\Access\Gate;
+use SwitchCraft\Hits\RuleHitsInterface;
+use SwitchCraft\Hits\RuleHitsReportInterface;
+use SwitchCraft\Logging\DebugGate;
+use SwitchCraft\Logging\RunLog;
+use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
+use SwitchCraft\Repositories\RuleRepositoryInterface;
+use SwitchCraft\Services\DataSourceService;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * The Practice Lane's routes, with no framework: the host routes {practice}/{action} here and sends back
+ * what handle() returns, [status, body] as JSON. Everything is over the practice store and its data
+ * sources, never the rules: give it the practice store's repositories, never the rules' own.
+ *
+ *   POST evaluate   EvaluationController: the active rules of the body's (type, area) in the practice
+ *                   store, evaluated on the body's data_sources. It knows no data source of its own, so a
+ *                   `load` entry can't be had and only the rules that read it drop out. Run it. Its answer
+ *                   adds `log`: what the PHP engine logged on the run (RunLog), at the body's log_levels
+ *                   (CRITICAL to INFO when absent; 422 for any other value), exactly as the host's logger
+ *                   gets it, and `debug`, whether the config's debug is on: off, no DEBUG line and an
+ *                   error its class alone
+ *   GET|POST data   PracticeDataController: the acting user's data source, read or saved
+ *   POST import     PracticeDataController: rules imported as copies (each in its _COPY set, at its end, never
+ *                   replacing a rule), the values they read added to the user's data source
+ *   POST record_hits  HitsController: Run it's browser run, as the shipped transport sends it, recorded in the
+ *                   practice store's hits (the recorder given, Services::practiceHits()); none given, 404 HITS_OFF
+ *   any other       EditorController (rules, save, delete), as the editor's routes, with no change hook
+ *
+ * evaluate or record_hits asked any way but POST is 405, either not labelled application/json 415; the controllers
+ * it hands on to answer their own.
+ *
+ * Example (any framework):
+ *   $services = new Services($config, pdo: $connectMysql);   // the config's `practice` key names the practice store
+ *   $controller = new PracticeController($services->practice(), $services->practiceData(), $services->access(fn() => $currentUser->email), $services->logger($logger),
+ *       $services->practiceHits());   // the lane's runs recorded, when the config's hits.practice is on
+ *   [$status, $body] = $controller->handle($_SERVER['REQUEST_METHOD'], $action, file_get_contents('php://input'), $_SERVER['CONTENT_TYPE'] ?? null);
+ */
+final class PracticeController
+{
+    /**
+     * @param RuleRepositoryInterface $practice the practice store's rules
+     * @param PracticeDataRepositoryInterface $data the practice store's data sources, one per user
+     * @param AccessControlInterface $access who the editor records as having saved or deleted, and whether they may use the practice section
+     * @param RuleHitsInterface|null $hits where each evaluate's run is recorded (Services::practiceHits()); null records nothing
+     */
+    private readonly LoggerInterface $logger;
+
+    public function __construct(
+        private readonly RuleRepositoryInterface $practice,
+        private readonly PracticeDataRepositoryInterface $data,
+        private readonly AccessControlInterface $access,
+        LoggerInterface $logger,
+        private readonly ?RuleHitsInterface $hits = null,
+    ) {
+        // Behind a gate (debug off unless the host's is on), as every class that logs; handed on as it is.
+        $this->logger = DebugGate::gate($logger);
+    }
+
+    /** @return array{int, array<string, mixed>} */
+    public function handle(string $method, string $action, string $body, ?string $contentType = null): array
+    {
+        // An access control that throws is answered as any failure, the cause in the server log.
+        try {
+            [, $refused] = Gate::check($this->access, AccessControlInterface::PRACTICE);
+        } catch (Throwable $e) {
+            $this->logger->error('SwitchCraft practice request failed', ['method' => $method, 'action' => $action, 'exception' => $e]);
+            return [500, ['error' => 'The practice request failed. The details are in the server log.'] + DebugGate::detail($this->logger, $e)];
+        }
+        if ($refused !== null) {
+            return $refused;
+        }
+        // Run it's browser engine records its run as the shipped transport sends it (POST record_hits), in the practice
+        // store's hits beside the PHP engine's: the ids are the practice store's. With no recorder it is 404 HITS_OFF.
+        if ($action === 'record_hits') {
+            if (strtoupper($method) !== 'POST') {
+                return [405, ['error' => 'practice/record_hits is answered to POST only.', 'reason' => 'method_not_allowed']];
+            }
+            return (new HitsController($this->hits, $this->logger))->handle($body, $contentType);
+        }
+        if ($action === 'data' || $action === 'import') {
+            return (new PracticeDataController($this->practice, $this->data, $this->access, $this->logger))->handle($method, $action, $body, $contentType);
+        }
+        if ($action !== 'evaluate') {
+            return (new EditorController($this->practice, $this->access, $this->logger, null, AccessControlInterface::PRACTICE,
+                hitsReport: $this->hits instanceof RuleHitsReportInterface ? $this->hits : null))->handle($method, $action, $body, $contentType);
+        }
+        if (strtoupper($method) !== 'POST') {
+            return [405, ['error' => 'practice/evaluate is answered to POST only.', 'reason' => 'method_not_allowed']];
+        }
+        if (!self::isJson($contentType)) {
+            return [415, ['error' => 'Send the request as JSON: Content-Type: application/json.', 'reason' => 'not_json_request']];
+        }
+        // Run it shows what the PHP engine logged on its run: the lines kept at the levels the body asks for
+        // (log_levels, RunLog's names; CRITICAL to INFO when absent), answered with the result as `log`.
+        $asked = json_decode(trim($body), true);
+        [$levels, $problem] = RunLog::levelsFrom(is_array($asked) && !array_is_list($asked) ? ($asked['log_levels'] ?? null) : null);
+        if ($problem !== null) {
+            return [422, ['success' => false, 'data' => null, 'error' => $problem, 'error_code' => 'VALIDATION_ERROR']];
+        }
+        $run = new RunLog($levels);
+        $logger = DebugGate::gate($this->logger)->withRun($run);
+        [$status, $answer] = (new EvaluationController($this->practice, new DataSourceService($logger), $logger, hits: $this->hits))->handle($body);
+        return [$status, $answer + ['log' => $run->lines(), 'debug' => DebugGate::on($logger)]];
+    }
+
+    /** Whether a Content-Type header names application/json (any case; parameters such as charset may follow). */
+    private static function isJson(?string $contentType): bool
+    {
+        return $contentType !== null && strtolower(trim(explode(';', $contentType, 2)[0])) === 'application/json';
+    }
+}

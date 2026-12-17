@@ -1,0 +1,26 @@
+{
+  "harbor": {
+    "office": "Harbor City office",
+    "max_days": 10,
+    "review_days": 5,
+    "bereavement_days": 3,
+    "sick_note_days": 2,
+    "first_year_max": 5
+  },
+  "lakeside": {
+    "office": "Lakeside office",
+    "max_days": 15,
+    "review_days": 8,
+    "bereavement_days": 5,
+    "sick_note_days": 3,
+    "first_year_max": 4
+  },
+  "ridgeview": {
+    "office": "Ridgeview office",
+    "max_days": 7,
+    "review_days": 3,
+    "bereavement_days": 3,
+    "sick_note_days": 2,
+    "first_year_max": 3
+  }
+}

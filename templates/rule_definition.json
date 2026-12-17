@@ -1,0 +1,32 @@
+{
+    "active": 0,
+    "type": "<fill in - a grouping you choose, e.g. STATUS or FORM_LOAD>",
+    "area": "<fill in - a wired area>",
+    "sequence": 1,
+    "target": ["<fill in - data path>"],
+    "operator_name": "<fill in>",
+    "criteria": null,
+    "on_fail": "<fill in - RESTRICT, WARN or LOG>",
+    "on_pass": "CONTINUE",
+    "fail": "<fill in>",
+    "pass": "<fill in>",
+    "warn": "",
+    "sub_rule": [
+        {
+            "active": 0,
+            "sequence": 1.1,
+            "depends": ["<fill in - data path>"],
+            "operator_name": "<fill in>",
+            "criteria": null,
+            "on_fail": "<fill in - RESTRICT, WARN or LOG>",
+            "on_pass": "CONTINUE",
+            "fail": "<fill in>",
+            "pass": "<fill in>",
+            "warn": "",
+            "reaction": null
+        }
+    ],
+    "reaction": null,
+    "description": "<fill in - why the rule exists, in your own words; its first line leads the rule in Rule Manager>",
+    "tags": []
+}

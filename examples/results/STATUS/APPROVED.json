@@ -1,0 +1,252 @@
+{
+  "set": "STATUS · APPROVED",
+  "cases": [
+    {
+      "name": "15 days out",
+      "result": {
+        "success": false,
+        "conclusion_by": 3,
+        "conclusion_notice": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "APPROVED",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "RESTRICT",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.start"
+            ],
+            "operator": "days_from_today_<=",
+            "criteria": [
+              10
+            ],
+            "pass": "PASS: the start date is within 10 calendar days",
+            "fail": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "exactly 10 days out",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "APPROVED",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "RESTRICT",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.start"
+            ],
+            "operator": "days_from_today_<=",
+            "criteria": [
+              10
+            ],
+            "pass": "PASS: the start date is within 10 calendar days",
+            "fail": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "today",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "APPROVED",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "RESTRICT",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.start"
+            ],
+            "operator": "days_from_today_<=",
+            "criteria": [
+              10
+            ],
+            "pass": "PASS: the start date is within 10 calendar days",
+            "fail": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "in the past",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "APPROVED",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "RESTRICT",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.start"
+            ],
+            "operator": "days_from_today_<=",
+            "criteria": [
+              10
+            ],
+            "pass": "PASS: the start date is within 10 calendar days",
+            "fail": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "no start date in the data",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": null,
+        "evaluations": [],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 3
+              },
+              "reason": "field_missing",
+              "message": "This check cannot run because \"request.start\" is not in the data.",
+              "context": {
+                "fields": [
+                  "request.start"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty start date",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": null,
+        "evaluations": [],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 3
+              },
+              "reason": "field_blank",
+              "message": "This check cannot run because \"request.start\" is blank. Have it set, then try again.",
+              "context": {
+                "fields": [
+                  "request.start"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an invalid date",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": null,
+        "evaluations": [],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 3
+              },
+              "reason": "field_not_a_date",
+              "message": "This check cannot run because \"request.start\" is not a date. Write it as 2026-11-15 or 2026-11-15 20:00:00.",
+              "context": {
+                "fields": [
+                  "request.start"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

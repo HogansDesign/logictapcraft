@@ -1,0 +1,869 @@
+{
+  "set": "ACTION · FORM_LOAD",
+  "cases": [
+    {
+      "name": "on hold, with a reason and a contact",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+            ],
+            "sequence": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "on hold, no reason or contact",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+            ],
+            "sequence": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "a reason holding markup",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+            ],
+            "sequence": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "the host re-renders the form",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+            ],
+            "sequence": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "open",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 2
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "ready for payroll, a manager",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [
+              {
+                "active": true,
+                "sequence": 3.1,
+                "depends": [
+                  "user_authorization.current_user_email"
+                ],
+                "operator_name": "in_set",
+                "criteria": [
+                  "{{ user_authorization.roles.manager }}"
+                ],
+                "on_fail": "LOG",
+                "on_pass": "CONTINUE",
+                "pass": "PASS: manager; payroll fields locked",
+                "fail": "LOG: not a manager; fields stay editable",
+                "warn": null,
+                "reaction": [
+                  {
+                    "action": "readonly",
+                    "scope": "self",
+                    "on_condition": "on_pass",
+                    "ids": [
+                      "payroll_entered_date",
+                      "payroll_hours",
+                      "payroll_hours_paid",
+                      "payroll_start_date",
+                      "payroll_paid_date",
+                      "payroll_cost_center",
+                      "payroll_deduction"
+                    ]
+                  }
+                ],
+                "passed": true,
+                "inactive": false
+              }
+            ],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [
+          {
+            "action": "readonly",
+            "scope": "self",
+            "on_condition": "on_pass",
+            "ids": [
+              "payroll_entered_date",
+              "payroll_hours",
+              "payroll_hours_paid",
+              "payroll_start_date",
+              "payroll_paid_date",
+              "payroll_cost_center",
+              "payroll_deduction"
+            ],
+            "sequence": 3.1
+          }
+        ]
+      }
+    },
+    {
+      "name": "ready for payroll, in payroll",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [
+              {
+                "active": true,
+                "sequence": 3.1,
+                "depends": [
+                  "user_authorization.current_user_email"
+                ],
+                "operator_name": "in_set",
+                "criteria": [
+                  "{{ user_authorization.roles.manager }}"
+                ],
+                "on_fail": "LOG",
+                "on_pass": "CONTINUE",
+                "pass": "PASS: manager; payroll fields locked",
+                "fail": "LOG: not a manager; fields stay editable",
+                "warn": null,
+                "reaction": [
+                  {
+                    "action": "readonly",
+                    "scope": "self",
+                    "on_condition": "on_pass",
+                    "ids": [
+                      "payroll_entered_date",
+                      "payroll_hours",
+                      "payroll_hours_paid",
+                      "payroll_start_date",
+                      "payroll_paid_date",
+                      "payroll_cost_center",
+                      "payroll_deduction"
+                    ]
+                  }
+                ],
+                "passed": false,
+                "inactive": false
+              }
+            ],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 2
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "paid, a manager",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 2
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "the authorization matrix fails to load",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 sub-rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 3.1
+              },
+              "reason": "source_unavailable",
+              "message": "data source \"user_authorization\" is unavailable (fetch_failed); it reads \"user_authorization.current_user_email\", \"user_authorization.roles.manager\"",
+              "context": {
+                "source": "user_authorization",
+                "source_reason": "fetch_failed",
+                "detail": null,
+                "criteria": null,
+                "reads": [
+                  "user_authorization.current_user_email",
+                  "user_authorization.roles.manager"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "on hold and ready for payroll, a manager: the banner and the lock together",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 2,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "record.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "ON_HOLD"
+            ],
+            "pass": "PASS: on hold; banner shown",
+            "fail": "LOG: not on hold; banner skipped",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "script",
+                "on_condition": "on_pass",
+                "ids": [
+                  "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+                ]
+              }
+            ]
+          },
+          {
+            "id": 0,
+            "type": "ACTION",
+            "area": "FORM_LOAD",
+            "sequence": 3,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "request.status"
+            ],
+            "operator": "in_set",
+            "criteria": [
+              "READY_FOR_PAYROLL"
+            ],
+            "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+            "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+            "warn": null,
+            "sub_rule": [
+              {
+                "active": true,
+                "sequence": 3.1,
+                "depends": [
+                  "user_authorization.current_user_email"
+                ],
+                "operator_name": "in_set",
+                "criteria": [
+                  "{{ user_authorization.roles.manager }}"
+                ],
+                "on_fail": "LOG",
+                "on_pass": "CONTINUE",
+                "pass": "PASS: manager; payroll fields locked",
+                "fail": "LOG: not a manager; fields stay editable",
+                "warn": null,
+                "reaction": [
+                  {
+                    "action": "readonly",
+                    "scope": "self",
+                    "on_condition": "on_pass",
+                    "ids": [
+                      "payroll_entered_date",
+                      "payroll_hours",
+                      "payroll_hours_paid",
+                      "payroll_start_date",
+                      "payroll_paid_date",
+                      "payroll_cost_center",
+                      "payroll_deduction"
+                    ]
+                  }
+                ],
+                "passed": true,
+                "inactive": false
+              }
+            ],
+            "reaction": null
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+              "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSBhIGJhbm5lciBvbiBhIHJlY29yZCB0aGF0IGlzIG9uIGhvbGQuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogcnVuLW9uY2UgZ3VhcmQsIHJlYWRpbmcgdGhlIHJ1bGUncyBkYXRhIHRocm91Z2ggYHNvdXJjZXNgLCB0ZXh0IHdyaXR0ZW4gb25seSBhcwogKiB0ZXh0ICh0ZXh0Q29udGVudCwgbmV2ZXIgSFRNTCksIGFuZCByZS1hcHBseWluZyB3aGVuIHRoZSBob3N0IHJlLXJlbmRlcnMgdGhlIGZvcm0uCiAqIERPTSBjb250cmFjdDogI3JlY29yZF9mb3JtLiBEYXRhOiBzb3VyY2VzLnJlY29yZC5ob2xkX3JlYXNvbiwgc291cmNlcy5yZWNvcmQuaG9sZF9jb250YWN0LgogKi8KKCgpID0+IHsKICAgIGlmICh3aW5kb3cuX29uSG9sZEJhbm5lckJvdW5kKSByZXR1cm47ICAgLy8gZXZhbHVhdGlvbiBtYXkgcnVuIG1hbnkgdGltZXMgcGVyIHBhZ2UKICAgIHdpbmRvdy5fb25Ib2xkQmFubmVyQm91bmQgPSB0cnVlOwoKICAgIGNvbnN0IHJlY29yZCA9IChzb3VyY2VzICYmIHNvdXJjZXMucmVjb3JkKSB8fCB7fTsKICAgIGNvbnN0IHJlYXNvbiA9IFN0cmluZyhyZWNvcmQuaG9sZF9yZWFzb24gfHwgJ05vIHJlYXNvbiB3YXMgZ2l2ZW4uJyk7CiAgICBjb25zdCBjb250YWN0ID0gU3RyaW5nKHJlY29yZC5ob2xkX2NvbnRhY3QgfHwgJ3lvdXIgc3VwZXJ2aXNvcicpOwoKICAgIGNvbnN0IGFwcGx5ID0gKCkgPT4gewogICAgICAgIGNvbnN0IGZvcm0gPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVjb3JkX2Zvcm0nKTsKICAgICAgICBpZiAoIWZvcm0gfHwgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ29uLWhvbGQtYmFubmVyJykpIHJldHVybjsgICAvLyBubyBmb3JtLCBvciBhbHJlYWR5IHNob3duCgogICAgICAgIGNvbnN0IGJhbm5lciA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICAgIGJhbm5lci5pZCA9ICdvbi1ob2xkLWJhbm5lcic7CiAgICAgICAgYmFubmVyLmNsYXNzTmFtZSA9ICdzd2l0Y2hjcmFmdC1iYW5uZXInOwogICAgICAgIGJhbm5lci5zZXRBdHRyaWJ1dGUoJ3JvbGUnLCAnc3RhdHVzJyk7CgogICAgICAgIGNvbnN0IHRpdGxlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3Ryb25nJyk7CiAgICAgICAgdGl0bGUudGV4dENvbnRlbnQgPSAnVGhpcyByZWNvcmQgaXMgb24gaG9sZC4gJzsKICAgICAgICBjb25zdCBkZXRhaWwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7CiAgICAgICAgZGV0YWlsLnRleHRDb250ZW50ID0gcmVhc29uICsgJyBRdWVzdGlvbnMgZ28gdG8gJyArIGNvbnRhY3QgKyAnLic7CgogICAgICAgIGJhbm5lci5hcHBlbmQodGl0bGUsIGRldGFpbCk7CiAgICAgICAgZm9ybS5wcmVwZW5kKGJhbm5lcik7CiAgICB9OwoKICAgIC8vIFRoZSBob3N0IG1heSByZWJ1aWxkIHRoZSBmb3JtOiBwdXQgdGhlIGJhbm5lciBiYWNrIHdoZW4gaXQgZG9lcy4KICAgIG5ldyBNdXRhdGlvbk9ic2VydmVyKGFwcGx5KS5vYnNlcnZlKGRvY3VtZW50LmJvZHksIHsgY2hpbGRMaXN0OiB0cnVlLCBzdWJ0cmVlOiB0cnVlIH0pOwogICAgYXBwbHkoKTsKfSkoKTsK"
+            ],
+            "sequence": 2
+          },
+          {
+            "action": "readonly",
+            "scope": "self",
+            "on_condition": "on_pass",
+            "ids": [
+              "payroll_entered_date",
+              "payroll_hours",
+              "payroll_hours_paid",
+              "payroll_start_date",
+              "payroll_paid_date",
+              "payroll_cost_center",
+              "payroll_deduction"
+            ],
+            "sequence": 3.1
+          }
+        ]
+      }
+    }
+  ]
+}

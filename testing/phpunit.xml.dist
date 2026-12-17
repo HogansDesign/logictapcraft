@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 James F. Hogan, Jr. -->
+<!--
+  The package's shipped tests, run where Composer installed them, once PHPUnit is a dev dependency of
+  your project (phpunit/phpunit):
+
+    vendor/bin/phpunit -c vendor/hogansdesign/switchcraft/testing/phpunit.xml.dist
+
+  The "switchcraft" suite runs the adopter kit's worked examples: the package's own FileDataSource,
+  OfficeScopedSource, JsonFileRuleRepository and a host wired from its pieces, each held to its kit test
+  case, and the worked rules held to RuleCasesTestCase. The "demo" suite runs the demo's own tests, and
+  "practice" the Practice Lane's. Run one alone with PHPUnit's testsuite option. Your own tests, that
+  extend the kit's test cases, run in your own suite: give it these attributes for the same strictness.
+  The run is green only when every test passes: a deprecation, a notice, a warning, a risky, skipped or
+  incomplete test, or a test that prints, fails it.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../../phpunit/phpunit/phpunit.xsd"
+         bootstrap="../../../autoload.php"
+         colors="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnDeprecation="true"
+         failOnPhpunitDeprecation="true"
+         failOnNotice="true"
+         failOnSkipped="true"
+         failOnIncomplete="true"
+         beStrictAboutOutputDuringTests="true">
+    <testsuites>
+        <testsuite name="switchcraft">
+            <directory>Examples</directory>
+        </testsuite>
+        <testsuite name="demo">
+            <directory>Demo</directory>
+        </testsuite>
+        <testsuite name="practice">
+            <directory>Practice</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

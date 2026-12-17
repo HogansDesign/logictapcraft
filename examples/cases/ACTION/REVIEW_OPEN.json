@@ -1,0 +1,62 @@
+{
+  "today": "2026-11-08",
+  "cases": [
+    {
+      "name": "the office names an https review log",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 1,
+      "data_sources": {"office": {"review_log_endpoint": "https://reviews.example.com/hooks/opened"}, "request": {"id": 4182}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": ["1 on_pass script"]},
+      "page": {"posted": [{"url": "https://reviews.example.com/hooks/opened", "body": {"event": "review_opened", "request_id": 4182}}]}
+    },
+    {
+      "name": "the rules run again on the same page",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 2,
+      "data_sources": {"office": {"review_log_endpoint": "https://reviews.example.com/hooks/opened"}, "request": {"id": 4182}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": ["1 on_pass script"]},
+      "page": {"evaluations": 3, "posted": [{"url": "https://reviews.example.com/hooks/opened", "body": {"event": "review_opened", "request_id": 4182}}]}
+    },
+    {
+      "name": "a path on this site",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 3,
+      "data_sources": {"office": {"review_log_endpoint": "/reviews/opened"}, "request": {"id": "TR-0042"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": ["1 on_pass script"]},
+      "page": {"posted": [{"url": "/reviews/opened", "body": {"event": "review_opened", "request_id": "TR-0042"}}]}
+    },
+    {
+      "name": "an http address",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 4,
+      "data_sources": {"office": {"review_log_endpoint": "http://reviews.example.com/hooks/opened"}, "request": {"id": 4182}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": ["1 on_pass script"]},
+      "page": {"posted": [], "warned": ["review log: not an https:// address or a path on this site; nothing was posted"]}
+    },
+    {
+      "name": "a blank review log",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 5,
+      "data_sources": {"office": {"review_log_endpoint": ""}, "request": {"id": 4182}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false], "dropped": [], "reactions": []},
+      "page": {"posted": []}
+    },
+    {
+      "name": "no review log in the office's data",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 5,
+      "data_sources": {"office": {}, "request": {"id": 4182}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false], "dropped": [], "reactions": []},
+      "page": {"posted": []}
+    },
+    {
+      "name": "the office's data fails to load",
+      "rule": "REVIEW_OPEN-01-post-review-opened",
+      "scenario": 6,
+      "data_sources": {"request": {"id": 4182}},
+      "unavailable": {"office": "fetch_failed"},
+      "expect": {"success": true, "conclusion_by": null, "passed": [], "dropped": ["source_unavailable"], "reactions": []},
+      "page": {"posted": []}
+    }
+  ]
+}
