@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 James F. Hogan, Jr. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SwitchCraft Demo</title>
+    <link rel="icon" href="/switchcraft/demo/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/switchcraft/demo/demo.css">
+</head>
+<body class="scd-page">
+    <main id="switchcraft-demo"></main>
+    <script type="module">
+        import { mountDemo } from '/switchcraft/demo/demo.js';
+        mountDemo(document.getElementById('switchcraft-demo'));
+    </script>
+</body>
+</html>

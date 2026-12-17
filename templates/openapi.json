@@ -1,0 +1,1457 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SwitchCraft HTTP API",
+    "version": "0.1.0-beta.2",
+    "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and rule-set endpoints, evaluation and rule administration.",
+    "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. SwitchCraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://your-host.example/switchcraft",
+      "description": "Your host, where you mount the controllers"
+    }
+  ],
+  "tags": [
+    { "name": "Evaluation", "description": "One question, one conclusion: `Controllers\\EvaluationController`" },
+    { "name": "Data", "description": "A data source's data and a rule set's rows, for the JS engine in the browser, and its runs recorded: `Controllers\\DataSourceController`, `Controllers\\RuleSetController`, `Controllers\\HitsController`" },
+    { "name": "Rule Editor", "description": "Rule Manager's server side: `Controllers\\EditorController`. Plain JSON bodies, not the envelope" },
+    { "name": "Practice Lane", "description": "The Practice Lane's routes over the practice store: `Controllers\\PracticeController`. The Rule Editor's routes answer here too, over the practice store" },
+    { "name": "Rule administration", "description": "For your own tools and scripts: `Controllers\\RuleApiController`. Every answer is the envelope" }
+  ],
+  "paths": {
+    "/evaluate": {
+      "post": {
+        "tags": ["Evaluation"],
+        "operationId": "evaluate",
+        "summary": "Evaluate a rule set on data",
+        "description": "The active rules of (`type`, `area`), evaluated on `data_sources` and on each `load` source fetched by its criteria. A source that can't be had drops only the rules that read it, each named in `engine_error`.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EvaluationRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The result: `data` is the result shape, `engine_error` included when a rule dropped out",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EvaluationAnswer" } } }
+          },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/data-source/{name}": {
+      "post": {
+        "tags": ["Data"],
+        "operationId": "fetchDataSource",
+        "summary": "Fetch one data source's data",
+        "description": "The body is the request's criteria. A refusal's `error_code` is one of the data source reasons.",
+        "parameters": [
+          { "name": "name", "in": "path", "required": true, "description": "The data source, as your host registers it", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "description": "The criteria", "examples": [{ "office": "harbor" }] } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The source's data",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeData" } } }
+          },
+          "403": { "$ref": "#/components/responses/DataSourceRefused" },
+          "404": { "$ref": "#/components/responses/DataSourceRefused" },
+          "422": { "$ref": "#/components/responses/DataSourceRefused" },
+          "502": { "$ref": "#/components/responses/DataSourceRefused" }
+        }
+      }
+    },
+    "/rule-set": {
+      "post": {
+        "tags": ["Data"],
+        "operationId": "fetchRuleSet",
+        "summary": "Fetch one rule set's rows, for the JS engine",
+        "description": "The active rules of that exact (`type`, `area`), as stored: from the rule cache when it is on, else the store.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The rows, `[]` for a set with no rules",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRules" } } }
+          },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "503": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/hits": {
+      "post": {
+        "tags": ["Data"],
+        "operationId": "recordHits",
+        "summary": "Record one run of the JS engine",
+        "description": "The run as the engine finished it, sent by the shipped transport when the JS config's `hits` is on: recorded as a run of port `js` and a hit per parent rule, kept the days the config's `hits.keepDays` gives; the result itself is never kept. Sent as JSON only. What the browser says it decided is what is recorded, but only against rules of the set it names: a run naming any other rule is refused, and nothing is recorded.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HitsRun" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded: how many hits",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeHits" } } }
+          },
+          "404": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "503": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/editor/rules": {
+      "get": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorRules",
+        "summary": "Every rule, the operator catalog and what the editor offers",
+        "responses": {
+          "200": {
+            "description": "Every rule, the catalog, whether the store keeps history, whether Deploy is offered, and the reserved sets",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorRules" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/operators": {
+      "get": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorOperators",
+        "summary": "The operator catalog",
+        "responses": {
+          "200": {
+            "description": "The catalog",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorOperators" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/save": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorSave",
+        "summary": "Save a rule: insert with no id, update with its id",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SaveRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule as saved, the changes to its numbering, and every other rule moved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Saved" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/EditorInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/history": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorHistory",
+        "summary": "A rule's saved versions, oldest first",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleId" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Its versions: its origin, its revisions, the newest the rule as it stands",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/History" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/hits": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorHits",
+        "summary": "The store's rule hits over the last days",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HitsReportRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "What the recorded hits say: never met, met hardest, blocking most, sub-rules failing most, slowest",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorHits" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/EditorRefused" }
+        }
+      }
+    },
+    "/editor/delete": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorDelete",
+        "summary": "Delete a rule switched off; its set closes up",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleId" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Its id, and every other rule moved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Deleted" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "409": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/deploy": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorDeploy",
+        "summary": "Deploy one rule set: the rule cache forgets it",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The set deployed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Deployed" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/editor/redeploy": {
+      "post": {
+        "tags": ["Rule Editor"],
+        "operationId": "editorRedeploy",
+        "summary": "Deploy every rule set",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "maxProperties": 0 } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Every set deployed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Redeployed" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/evaluate": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceEvaluate",
+        "summary": "Run it: evaluate a practice rule set, with what the PHP engine logged",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeEvaluationRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, the engine's log lines at the levels asked for, and whether debug is on",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeEvaluationAnswer" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/PracticeRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/record_hits": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceRecordHits",
+        "summary": "Record one run of Run it's JS engine in the practice store's hits",
+        "description": "As `POST /hits`, for the Practice Lane: the run Run it's browser engine finished, sent by the shipped transport when the JS config's `hits` is on, recorded as a run of port `js` in the practice store's hits, beside the PHP engine's runs of `practice/evaluate`. Asks for the practice section first. With no recorder (the config's `hits.practice` off) it is 404 `HITS_OFF`.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HitsRun" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded: how many hits",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeHits" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "503": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/practice/data": {
+      "get": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceData",
+        "summary": "The acting user's data source",
+        "responses": {
+          "200": {
+            "description": "Its data, `null` when the user has none yet",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeData" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      },
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSaveData",
+        "summary": "Save the acting user's data source",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeDataRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The data source as saved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeData" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/import": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceImport",
+        "summary": "Import rules as copies, and add the values they read to the user's data source",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ImportRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The copies as saved, how many values were added, and the data source",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Imported" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/ImportInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/rules": {
+      "get": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceRules",
+        "summary": "Every practice rule and the operator catalog, as the editor's",
+        "responses": {
+          "200": {
+            "description": "As the editor's, with no `reserved`",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorRules" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/operators": {
+      "get": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceOperators",
+        "summary": "The operator catalog, as the editor's",
+        "responses": {
+          "200": {
+            "description": "The catalog",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorOperators" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/save": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSave",
+        "summary": "Save a practice rule, as the editor's save",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SaveRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "As the editor's",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Saved" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/EditorInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/history": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceHistory",
+        "summary": "A practice rule's saved versions, as the editor's",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleId" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "As the editor's",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/History" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/hits": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceHits",
+        "summary": "The practice store's rule hits, as the editor's",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HitsReportRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "As the editor's",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorHits" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/EditorRefused" }
+        }
+      }
+    },
+    "/practice/delete": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceDelete",
+        "summary": "Delete a practice rule switched off, as the editor's",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleId" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "As the editor's",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Deleted" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "409": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/deploy": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceDeploy",
+        "summary": "Answered as the editor's: the practice store keeps no rule cache, so `404 NO_RULE_CACHE`",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+        },
+        "responses": {
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/redeploy": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceRedeploy",
+        "summary": "Answered as the editor's: the practice store keeps no rule cache, so `404 NO_RULE_CACHE`",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "maxProperties": 0 } } }
+        },
+        "responses": {
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/rules": {
+      "get": {
+        "tags": ["Rule administration"],
+        "operationId": "listRules",
+        "summary": "Every rule, or one rule set's active rules",
+        "parameters": [
+          { "name": "type", "in": "query", "required": false, "description": "With `area`: one rule set, matched exactly", "schema": { "type": "string" } },
+          { "name": "area", "in": "query", "required": false, "description": "With `type`: one rule set, matched exactly", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every rule ordered by type, area and sequence; with `type` and `area`, that set's active rules in sequence order",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRules" } } }
+          },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/rule": {
+      "post": {
+        "tags": ["Rule administration"],
+        "operationId": "saveRule",
+        "summary": "Save a rule, as the editor's save: no id inserts, an id updates",
+        "description": "The body is the rule itself. A place already taken sends the rule to the end of its set: this route never makes room.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule as saved, the changes to its numbering, and every other rule moved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeSaved" } } }
+          },
+          "400": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "404": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/rule/{id}": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "description": "A whole number of 1 or more", "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,17}$" } }
+      ],
+      "get": {
+        "tags": ["Rule administration"],
+        "operationId": "getRule",
+        "summary": "One rule",
+        "responses": {
+          "200": {
+            "description": "The rule",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRule" } } }
+          },
+          "400": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "404": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      },
+      "delete": {
+        "tags": ["Rule administration"],
+        "operationId": "deleteRule",
+        "summary": "Delete a rule switched off; its set closes up",
+        "responses": {
+          "200": {
+            "description": "Its id, and every other rule moved",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeDeleted" } } }
+          },
+          "400": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "404": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "409": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/operators": {
+      "get": {
+        "tags": ["Rule administration"],
+        "operationId": "listOperators",
+        "summary": "The operator catalog",
+        "responses": {
+          "200": {
+            "description": "The catalog",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeOperators" } } }
+          },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Rule administration"],
+        "operationId": "health",
+        "summary": "The store answers: how many rules it holds, and how many are on",
+        "responses": {
+          "200": {
+            "description": "Its counts",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeHealth" } } }
+          },
+          "403": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EnvelopeRefused" }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "EnvelopeRefused": {
+        "description": "Refused, in the envelope: `error` says why, `error_code` names it",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRefused" } } }
+      },
+      "DataSourceRefused": {
+        "description": "The data source refused or could not answer: `error_code` is its reason",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DataSourceRefused" } } }
+      },
+      "EditorRefused": {
+        "description": "Refused: `error` says why; `error_code` names a refusal the client acts on",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorRefused" } } }
+      },
+      "EditorInvalid": {
+        "description": "The rule is refused: `errors` names each field's problem, keyed by its path (`sub_rule.0.warn`), or by `rule`",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorInvalid" } } }
+      },
+      "ImportInvalid": {
+        "description": "The import is refused: a rule's problems, with `index` naming which rule, or what is wrong with the data",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ImportInvalid" } } }
+      },
+      "EditorFailed": {
+        "description": "A failure: a generic message, the details in your server log; with debug on, `detail` adds the failure's own text",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorFailed" } } }
+      },
+      "PracticeRefused": {
+        "description": "Asked any way but `POST` (405), or not labelled JSON (415)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeRefused" } } }
+      }
+    },
+    "schemas": {
+      "ErrorCode": {
+        "description": "An envelope's `error_code`",
+        "type": "string",
+        "enum": ["VALIDATION_ERROR", "BAD_REQUEST", "NOT_JSON", "NO_USER", "USER_TOO_LONG", "NOT_ALLOWED", "NOT_FOUND", "RULE_ACTIVE", "RESERVED", "FAILED", "RULES_UNAVAILABLE", "HITS_OFF", "HITS_UNAVAILABLE"]
+      },
+      "EditorErrorCode": {
+        "description": "The `error_code` of a Rule Editor or Practice Lane answer, where one is given",
+        "type": "string",
+        "enum": ["NO_USER", "USER_TOO_LONG", "NOT_ALLOWED", "RESERVED", "NO_HISTORY", "NO_RULE_CACHE", "RULE_CACHE_FAILED", "NO_HITS", "HITS_FAILED"]
+      },
+      "DataSourceErrorCode": {
+        "description": "A data source's reason: `DataSourceException::REASONS`",
+        "type": "string",
+        "enum": ["not_found", "already_registered", "invalid_criteria", "fetch_failed", "invalid_data_format", "not_authorized", "no_record"]
+      },
+      "PracticeRefusalCode": {
+        "description": "The `reason` of a refused Run it",
+        "type": "string",
+        "enum": ["method_not_allowed", "not_json_request"]
+      },
+      "EnvelopeRefused": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": false },
+          "data": {
+            "description": "`null`, or a refused rule's `errors` keyed by field",
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["errors"],
+                "properties": { "errors": { "$ref": "#/components/schemas/FieldErrors" } }
+              }
+            ]
+          },
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/ErrorCode" }
+        }
+      },
+      "DataSourceRefused": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code", "detail"],
+        "properties": {
+          "success": { "const": false },
+          "data": { "type": "null" },
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/DataSourceErrorCode" },
+          "detail": { "type": ["string", "null"], "description": "What was wrong, in the refusal's own words (the source's reason for `not_authorized`, the problems for `invalid_criteria` and `invalid_data_format`), or `null`: what a rule that reads the source reports in `engine_error`" }
+        }
+      },
+      "EditorRefused": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/EditorErrorCode" }
+        }
+      },
+      "EditorInvalid": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "errors"],
+        "properties": {
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/EditorErrorCode" },
+          "errors": { "$ref": "#/components/schemas/FieldErrors" }
+        }
+      },
+      "ImportInvalid": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/EditorErrorCode" },
+          "errors": { "$ref": "#/components/schemas/FieldErrors" },
+          "index": { "type": "integer", "minimum": 0, "description": "Which rule of `rules`, from 0" }
+        }
+      },
+      "EditorFailed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/EditorErrorCode" },
+          "detail": { "type": "string", "description": "The failure's own text, only with debug on" }
+        }
+      },
+      "PracticeRefused": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "reason"],
+        "properties": {
+          "error": { "type": "string" },
+          "reason": { "$ref": "#/components/schemas/PracticeRefusalCode" }
+        }
+      },
+      "FieldErrors": {
+        "description": "Each problem, keyed by the field's path (`fail`, `sub_rule.0.warn`) or by `rule`",
+        "type": "object",
+        "additionalProperties": { "type": "string" }
+      },
+      "EnvelopeData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "description": "The source's data, as it gives it" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" } },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeHits": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hits"],
+            "properties": { "hits": { "type": "integer", "minimum": 0, "description": "The hits recorded: one per parent rule the result names" } }
+          },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "$ref": "#/components/schemas/Rule" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeSaved": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "$ref": "#/components/schemas/Saved" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeDeleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "$ref": "#/components/schemas/Deleted" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeOperators": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Operator" } },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EnvelopeHealth": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "rules", "active"],
+            "properties": {
+              "status": { "const": "ok" },
+              "rules": { "type": "integer", "minimum": 0 },
+              "active": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "EvaluationAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "$ref": "#/components/schemas/Result" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" }
+        }
+      },
+      "PracticeEvaluationAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code", "log", "debug"],
+        "properties": {
+          "success": { "const": true },
+          "data": { "$ref": "#/components/schemas/Result" },
+          "error": { "type": "null" },
+          "error_code": { "type": "null" },
+          "log": { "type": "array", "items": { "$ref": "#/components/schemas/LogLine" } },
+          "debug": { "type": "boolean", "description": "Whether the config's debug is on: off, no `DEBUG` line, and an error its class alone" }
+        }
+      },
+      "LogLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "message", "context"],
+        "properties": {
+          "level": { "$ref": "#/components/schemas/LogLevel" },
+          "message": { "type": "string" },
+          "context": { "type": ["object", "array"], "description": "As your logger got it" }
+        }
+      },
+      "LogLevel": {
+        "type": "string",
+        "enum": ["CRITICAL", "ERROR", "WARN", "INFO", "DEBUG"]
+      },
+      "HitsReportRequest": {
+        "type": "object",
+        "required": ["days"],
+        "properties": { "days": { "type": "integer", "minimum": 1, "description": "Whole days, at most 3650" } }
+      },
+      "HitRule": {
+        "description": "A rule as a report names it: as it stands now",
+        "type": "object",
+        "required": ["rule_id", "type", "area", "sequence"],
+        "properties": {
+          "rule_id": { "type": "integer" }, "type": { "type": "string" }, "area": { "type": "string" }, "sequence": { "type": "integer" }
+        }
+      },
+      "EditorHits": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hits"],
+        "properties": {
+          "hits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["days", "runs", "hits", "recording_since", "never_met", "met_hardest", "blocking_most", "failing_sub_rules", "slowest"],
+            "properties": {
+              "days": { "type": "integer" },
+              "runs": { "type": "integer", "description": "The runs in the window" },
+              "hits": { "type": "integer", "description": "The hits in the window" },
+              "recording_since": { "type": ["string", "null"], "description": "The oldest run kept; null when none is" },
+              "never_met": {
+                "type": "object",
+                "required": ["count", "rules"],
+                "properties": {
+                  "count": { "type": "integer", "description": "Every active rule with no hit in the window" },
+                  "rules": { "type": "array", "items": { "$ref": "#/components/schemas/HitRule" }, "description": "The first 100, by type, area and sequence, each with its description" }
+                }
+              },
+              "met_hardest": { "type": "array", "items": { "$ref": "#/components/schemas/HitRule" }, "description": "By hits: hits, passed, failed, dropped" },
+              "blocking_most": { "type": "array", "items": { "$ref": "#/components/schemas/HitRule" }, "description": "By blocked: hits, blocked" },
+              "failing_sub_rules": { "type": "array", "items": { "$ref": "#/components/schemas/HitRule" }, "description": "By count: passed, sub_rule, sub_outcome, count, sub_failures" },
+              "slowest": { "type": "array", "items": { "$ref": "#/components/schemas/HitRule" }, "description": "By avg_us: hits, avg_us, max_us" }
+            }
+          }
+        }
+      },
+      "HitsRun": {
+        "description": "One run of the JS engine: its rule set, its result as returned, and its times in whole microseconds",
+        "type": "object",
+        "required": ["type", "area", "result", "elapsed_us", "rule_elapsed_us"],
+        "properties": {
+          "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "area": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "result": { "$ref": "#/components/schemas/Result" },
+          "elapsed_us": { "type": "integer", "minimum": 0, "description": "The whole run, from evaluate(): at most 4294967295" },
+          "rule_elapsed_us": {
+            "description": "Each parent rule's sequence => its time with its sub-rules",
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          }
+        }
+      },
+      "RuleSetName": {
+        "type": "object",
+        "required": ["type", "area"],
+        "properties": {
+          "type": { "type": "string" },
+          "area": { "type": "string" }
+        }
+      },
+      "RuleId": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "description": "A whole number of 1 or more, or its digits as text",
+            "oneOf": [
+              { "type": "integer", "minimum": 1 },
+              { "type": "string", "pattern": "^[1-9][0-9]*$" }
+            ]
+          }
+        }
+      },
+      "EvaluationRequest": {
+        "type": "object",
+        "required": ["type", "area"],
+        "properties": {
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "data_sources": {
+            "description": "What is being checked, each source by name: registered as given. A name your host registers is refused: that source is had only through `load`",
+            "type": "object",
+            "additionalProperties": { "type": "object" }
+          },
+          "load": {
+            "description": "Sources to fetch, each by name with its criteria",
+            "type": "object",
+            "additionalProperties": { "type": "object" }
+          }
+        },
+        "examples": [
+          {
+            "type": "STATUS",
+            "area": "APPROVED",
+            "data_sources": { "request": { "start": "2026-11-12", "leave_type": "SICK" } },
+            "load": { "office_policy": { "office": "harbor", "region": "north" } }
+          }
+        ]
+      },
+      "PracticeEvaluationRequest": {
+        "type": "object",
+        "required": ["type", "area"],
+        "properties": {
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "data_sources": {
+            "type": "object",
+            "additionalProperties": { "type": "object" }
+          },
+          "log_levels": {
+            "description": "The levels of the engine's lines to answer with, each once; `CRITICAL` to `INFO` when absent",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/components/schemas/LogLevel" }
+          }
+        }
+      },
+      "Result": {
+        "description": "The result shape: the same in both engines",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "conclusion_by", "conclusion_notice", "evaluations", "warnings", "failed_without_blocking", "reactions"],
+        "properties": {
+          "success": { "type": "boolean", "description": "The verdict: `false` only when a rule restricted" },
+          "conclusion_by": {
+            "description": "The sequence that restricted (`5`, or a sub-rule's, `5.1`), `engine` when nothing could be checked, or `null`",
+            "oneOf": [
+              { "type": "number" },
+              { "const": "engine" },
+              { "type": "null" }
+            ]
+          },
+          "conclusion_notice": { "type": ["string", "null"], "description": "For the person at the step; `null` when nothing ran" },
+          "evaluations": { "type": "array", "items": { "$ref": "#/components/schemas/Evaluation" } },
+          "warnings": { "type": "array", "items": { "$ref": "#/components/schemas/Warning" } },
+          "failed_without_blocking": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["warned", "logged"],
+            "properties": {
+              "warned": { "type": "integer", "minimum": 0 },
+              "logged": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "reactions": { "type": "array", "items": { "$ref": "#/components/schemas/TriggeredReaction" } },
+          "engine_error": { "$ref": "#/components/schemas/EngineError" }
+        }
+      },
+      "Evaluation": {
+        "description": "One active rule that was evaluated, as stored, with whether it passed",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "area", "sequence", "passed", "on_fail", "on_pass", "target", "operator", "criteria", "pass", "fail", "warn", "sub_rule", "reaction"],
+        "properties": {
+          "id": { "type": "integer" },
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "sequence": { "type": "integer" },
+          "passed": { "type": "boolean" },
+          "on_fail": { "$ref": "#/components/schemas/OnFail" },
+          "on_pass": { "$ref": "#/components/schemas/OnPass" },
+          "target": { "type": "array", "items": { "type": "string" } },
+          "operator": { "type": "string" },
+          "criteria": { "description": "In its operator's notation, decoded" },
+          "pass": { "type": ["string", "null"] },
+          "fail": { "type": ["string", "null"] },
+          "warn": { "type": ["string", "null"] },
+          "sub_rule": {
+            "description": "`[]` unless the rule passed; then each sub-rule that did not drop out, in sequence order",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EvaluatedSubRule" }
+          },
+          "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } }
+        }
+      },
+      "EvaluatedSubRule": {
+        "description": "A sub-rule as stored, with whether it passed; one switched off passes by default and is `inactive`",
+        "allOf": [{ "$ref": "#/components/schemas/SubRule" }],
+        "required": ["passed", "inactive"],
+        "properties": {
+          "passed": { "type": "boolean" },
+          "inactive": { "type": "boolean" }
+        }
+      },
+      "Warning": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "when", "rule_id", "sequence", "type", "area", "message"],
+        "properties": {
+          "level": { "enum": ["parent", "sub_rule"] },
+          "when": { "enum": ["on_fail", "on_pass"] },
+          "rule_id": { "type": "integer" },
+          "sequence": { "type": "number", "description": "The rule's (5) or the sub-rule's (5.1)" },
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "message": { "type": "string" },
+          "depends": { "type": "array", "items": { "type": "string" }, "description": "A sub-rule's" }
+        }
+      },
+      "TriggeredReaction": {
+        "description": "A reaction an outcome triggered, with the sequence of the rule or sub-rule that set it off; a `call` adds a receipt for each handler",
+        "allOf": [{ "$ref": "#/components/schemas/Reaction" }],
+        "required": ["sequence"],
+        "properties": {
+          "sequence": { "type": "number" },
+          "handled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "status", "ok", "message"],
+              "properties": {
+                "name": { "type": "string" },
+                "status": { "type": "integer" },
+                "ok": { "type": "boolean" },
+                "message": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "EngineError": {
+        "description": "Present when any rule, or the whole set, could not be evaluated",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["message", "dropped"],
+        "properties": {
+          "message": { "type": "string" },
+          "dropped": {
+            "description": "One entry per rule or sub-rule that dropped out; `[]` when the whole run never ran",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rule", "reason", "message", "context"],
+              "properties": {
+                "rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "sequence"],
+                  "properties": {
+                    "id": { "type": ["integer", "null"] },
+                    "sequence": { "type": ["number", "null"] }
+                  }
+                },
+                "reason": { "type": "string", "examples": ["source_unavailable", "field_missing", "row_refused"] },
+                "message": { "type": "string" },
+                "context": { "type": ["object", "array"], "description": "What the reason names; `{}` when there is nothing more to say" }
+              }
+            }
+          }
+        }
+      },
+      "OnFail": { "enum": ["RESTRICT", "WARN", "LOG"] },
+      "OnPass": { "enum": ["CONTINUE", "WARN"] },
+      "Operator": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "description"],
+        "properties": {
+          "name": { "type": "string", "examples": ["num_<="] },
+          "type": { "type": "string", "examples": ["NUMERIC"] },
+          "description": { "type": "string" }
+        }
+      },
+      "Rule": {
+        "description": "A rule as the store holds it, in editor form: `target`, `sub_rule` and `reaction` decoded, `criteria` the JSON text it is stored as",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "active", "type", "area", "sequence", "target", "operator_name", "criteria", "sub_rule", "on_fail", "on_pass", "reaction", "pass", "fail", "warn", "description", "tags", "updated_by", "updated_at", "created_at"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "active": { "enum": [0, 1] },
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "sequence": { "type": "integer", "minimum": 1 },
+          "target": { "type": "array", "items": { "type": "string" } },
+          "operator_name": { "type": ["string", "null"] },
+          "criteria": { "type": ["string", "null"], "description": "JSON text in its operator's notation: `[180]`, `[\"{{ source.field }}\"]`" },
+          "sub_rule": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/SubRule" } },
+          "on_fail": { "$ref": "#/components/schemas/OnFail" },
+          "on_pass": { "$ref": "#/components/schemas/OnPass" },
+          "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } },
+          "pass": { "type": ["string", "null"] },
+          "fail": { "type": ["string", "null"] },
+          "warn": { "type": ["string", "null"] },
+          "description": { "type": ["string", "null"] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "updated_by": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"] },
+          "created_at": { "type": ["string", "null"] }
+        }
+      },
+      "SubRule": {
+        "type": "object",
+        "required": ["active", "sequence", "depends", "operator_name", "criteria", "on_fail", "on_pass", "fail", "pass", "warn", "reaction"],
+        "properties": {
+          "active": { "enum": [0, 1, true, false] },
+          "sequence": { "type": "number", "description": "Its parent's sequence and its place: 5.1, 5.2" },
+          "depends": { "type": "array", "items": { "type": "string" } },
+          "operator_name": { "type": "string" },
+          "criteria": { "description": "In its operator's notation" },
+          "on_fail": { "$ref": "#/components/schemas/OnFail" },
+          "on_pass": { "$ref": "#/components/schemas/OnPass" },
+          "fail": { "type": ["string", "null"] },
+          "pass": { "type": ["string", "null"] },
+          "warn": { "type": ["string", "null"] },
+          "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } }
+        }
+      },
+      "Reaction": {
+        "type": "object",
+        "required": ["action", "on_condition", "ids"],
+        "properties": {
+          "action": { "enum": ["readonly", "hide", "remove", "script", "call"] },
+          "scope": { "enum": ["self", "parent", "closest_li"], "description": "`readonly`, `hide` and `remove` only, and required there" },
+          "on_condition": { "enum": ["on_pass", "on_fail"] },
+          "ids": {
+            "description": "Element ids; for `script`, the one script, base64; for `call`, your handlers' names",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "RuleInput": {
+        "description": "A rule as `templates/rule_definition.json` writes it; with `id`, the rule it updates. Checked as the Rule Editor's save: each problem comes back keyed by its field",
+        "type": "object",
+        "required": ["type", "area", "sequence", "target", "operator_name"],
+        "properties": {
+          "id": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "pattern": "^[1-9][0-9]{0,17}$" }] },
+          "active": { "enum": [0, 1] },
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "sequence": { "type": "integer", "minimum": 1 },
+          "target": { "type": "array", "items": { "type": "string" } },
+          "operator_name": { "type": "string" },
+          "criteria": { "description": "JSON in its operator's notation: `[180]` a number, `[\"{{ source.field }}\"]` data, any other text as typed" },
+          "on_fail": { "$ref": "#/components/schemas/OnFail" },
+          "on_pass": { "$ref": "#/components/schemas/OnPass" },
+          "fail": { "type": "string" },
+          "pass": { "type": "string" },
+          "warn": { "type": "string" },
+          "sub_rule": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/SubRule" } },
+          "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } },
+          "description": { "type": "string", "maxLength": 2000 },
+          "tags": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 40 } }
+        }
+      },
+      "SaveRequest": {
+        "type": "object",
+        "required": ["rule"],
+        "properties": {
+          "rule": { "$ref": "#/components/schemas/RuleInput" },
+          "make_room": { "type": "boolean", "description": "The editor's move: the rule takes the place typed and the rest move along. Without it, a place already taken sends the rule to the end of its set" }
+        }
+      },
+      "Saved": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule", "renumbered", "shifted"],
+        "properties": {
+          "rule": { "$ref": "#/components/schemas/Rule" },
+          "renumbered": {
+            "description": "Each change to the rule's own sequence or a sub-rule's; `[]` when none",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "from", "to", "message"],
+              "properties": {
+                "field": { "type": "string" },
+                "from": { "type": ["number", "string", "null"] },
+                "to": { "type": "number" },
+                "message": { "type": "string" }
+              }
+            }
+          },
+          "shifted": { "$ref": "#/components/schemas/Shifted" },
+          "warning": { "type": "string", "description": "Saved, but your change hook failed" }
+        }
+      },
+      "Shifted": {
+        "description": "Every other rule moved",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "area", "from", "to"],
+          "properties": {
+            "id": { "type": "integer" },
+            "type": { "type": "string" },
+            "area": { "type": "string" },
+            "from": { "type": "integer" },
+            "to": { "type": "integer" }
+          }
+        }
+      },
+      "Deleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deleted", "shifted"],
+        "properties": {
+          "deleted": { "type": "integer" },
+          "shifted": { "$ref": "#/components/schemas/Shifted" },
+          "warning": { "type": "string", "description": "Deleted, but your change hook failed" }
+        }
+      },
+      "History": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["history"],
+        "properties": {
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "kind", "rule"],
+              "properties": {
+                "id": { "type": "integer" },
+                "kind": { "enum": ["origin", "revision"] },
+                "rule": { "$ref": "#/components/schemas/Rule" }
+              }
+            }
+          }
+        }
+      },
+      "Deployed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deployed"],
+        "properties": {
+          "deployed": { "$ref": "#/components/schemas/RuleSetName" }
+        }
+      },
+      "Redeployed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["redeployed"],
+        "properties": {
+          "redeployed": { "const": true }
+        }
+      },
+      "EditorRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules", "operators", "history", "deploy"],
+        "properties": {
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" } },
+          "operators": { "type": "array", "items": { "$ref": "#/components/schemas/Operator" } },
+          "history": { "type": "boolean", "description": "Whether the store keeps each rule's history" },
+          "deploy": { "type": "boolean", "description": "Whether the rule cache is on: Deploy and Re-Deploy are offered" },
+          "reserved": {
+            "description": "The reserved sets, for the editor's caution; the Practice Lane answers none",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prefix", "editable"],
+            "properties": {
+              "prefix": { "type": "string" },
+              "editable": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "EditorOperators": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operators"],
+        "properties": {
+          "operators": { "type": "array", "items": { "$ref": "#/components/schemas/Operator" } }
+        }
+      },
+      "PracticeDataRequest": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": { "$ref": "#/components/schemas/Records" }
+        }
+      },
+      "Records": {
+        "description": "An object of records, one per source, each record an object: `{\"order\": {\"total\": 420}}`",
+        "type": "object",
+        "additionalProperties": { "type": "object" }
+      },
+      "PracticeData": {
+        "description": "The acting user's data source; only `data`, `null`, when there is none yet",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["data"],
+        "properties": {
+          "data": { "oneOf": [{ "$ref": "#/components/schemas/Records" }, { "type": "null" }] },
+          "student_email": { "type": "string", "description": "Whose it is: the acting user" },
+          "updated_by": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "created_at": { "type": "string" }
+        }
+      },
+      "ImportRequest": {
+        "type": "object",
+        "required": ["rules", "data"],
+        "properties": {
+          "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/RuleInput" } },
+          "data": { "$ref": "#/components/schemas/Records" }
+        }
+      },
+      "Imported": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules", "added", "data"],
+        "properties": {
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" }, "description": "The copies, each in its `_COPY` set, at its end" },
+          "added": { "type": "integer", "minimum": 0, "description": "How many values were added to the data source" },
+          "data": { "$ref": "#/components/schemas/Records" },
+          "student_email": { "type": "string" },
+          "updated_by": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "created_at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

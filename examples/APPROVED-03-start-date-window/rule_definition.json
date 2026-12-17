@@ -1,0 +1,21 @@
+{
+    "active": 0,
+    "type": "STATUS",
+    "area": "APPROVED",
+    "sequence": 3,
+    "target": [
+        "request.start"
+    ],
+    "operator_name": "days_from_today_<=",
+    "criteria": [
+        10
+    ],
+    "on_fail": "RESTRICT",
+    "on_pass": "CONTINUE",
+    "fail": "The start date can't be more than 10 days from today. Leave further ahead is booked through the leave calendar, not approved here. |#calendar",
+    "pass": "PASS: the start date is within 10 calendar days",
+    "warn": "",
+    "sub_rule": null,
+    "reaction": null,
+    "description": "A request cannot move to Approved when it starts more than 10 days out: leave further ahead is planned leave, booked through the leave calendar.\nOn any move to Approved, it checks that the request's start date is no more than 10 calendar days from today (the UTC calendar date), and blocks the move when it is further out. A missing, empty or invalid date drops this rule out, blocking nothing; the companion start-date-required rule (APPROVED-04, exists) blocks that case."
+}

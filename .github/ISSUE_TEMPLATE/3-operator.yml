@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 James F. Hogan, Jr.
+
+name: An operator you'd like
+description: A check your rules need that the operators can't make yet.
+labels: [operator]
+body:
+  - type: textarea
+    id: check
+    attributes:
+      label: What should it check?
+      description: An example helps most, a rule, its data, and the answer you'd expect.
+    validations:
+      required: true

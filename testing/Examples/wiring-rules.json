@@ -1,0 +1,46 @@
+{
+  "rules": [
+    {
+      "active": 1,
+      "type": "FORM_LOAD",
+      "area": "TIME_OFF_REQUEST",
+      "sequence": 1,
+      "target": [
+        "request.days"
+      ],
+      "operator_name": "num_<=",
+      "criteria": [
+        "{{ policy.max_days }}"
+      ],
+      "sub_rule": null,
+      "on_fail": "RESTRICT",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "Within what your office allows",
+      "fail": "More days at once than your office allows",
+      "warn": "",
+      "description": "A request may not exceed the office's limit, read from the policy source."
+    },
+    {
+      "active": 1,
+      "type": "FORM_LOAD",
+      "area": "TIME_OFF_REQUEST",
+      "sequence": 2,
+      "target": [
+        "request.days"
+      ],
+      "operator_name": "num_>",
+      "criteria": [
+        0
+      ],
+      "sub_rule": null,
+      "on_fail": "RESTRICT",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "At least one day",
+      "fail": "Ask for at least one day",
+      "warn": "",
+      "description": "A request is for one day or more."
+    }
+  ]
+}

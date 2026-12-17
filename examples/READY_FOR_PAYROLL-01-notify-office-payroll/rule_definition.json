@@ -1,0 +1,27 @@
+{
+    "active": 0,
+    "type": "STATUS",
+    "area": "READY_FOR_PAYROLL",
+    "sequence": 1,
+    "target": [
+        "office.payroll_webhook"
+    ],
+    "operator_name": "exists",
+    "criteria": null,
+    "on_fail": "LOG",
+    "on_pass": "CONTINUE",
+    "fail": "LOG: the office has no payroll webhook; its payroll system is not told",
+    "pass": "PASS: the office has a payroll webhook; its payroll system is told once the move is settled",
+    "warn": "",
+    "sub_rule": null,
+    "reaction": [
+        {
+            "action": "call",
+            "on_condition": "on_pass",
+            "ids": [
+                "notifyOfficePayroll"
+            ]
+        }
+    ],
+    "description": "When a request moves to Ready for Payroll, tell the office's own payroll system, where the office has one.\nWhen the office's data names a payroll webhook, a call reaction hands the result and the data to the host's notifyOfficePayroll handler after the verdict, and the handler makes the request: the engine reaches no other system itself. The rule never blocks (LOG). In a rule's cases no real handler runs, so the call's receipt reads 501 (Not Implemented)."
+}

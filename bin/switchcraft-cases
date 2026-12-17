@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+/*
+ * Your rules' cases, checked with PHP alone. From a project that installed the package:
+ *
+ *   vendor/bin/switchcraft-cases rules/              every case on its whole set, to its expect and its recorded result
+ *   vendor/bin/switchcraft-cases --record rules/     records each set's results (review the diff), and checks every expect
+ *
+ * Exits 0 when every check passes, 1 when one fails, 2 when it is asked wrongly (SwitchCraft\Cases\RuleCasesCommand).
+ * The only file loaded is Composer's autoloader.
+ */
+
+// Installed as a dependency: the project's autoloader. Developing the package: its own. Each path is
+// written out, so the convention check can see that nothing else is ever loaded.
+if (is_file(__DIR__ . '/../../../autoload.php')) {
+    require_once __DIR__ . '/../../../autoload.php';
+} else {
+    require_once __DIR__ . '/../vendor/autoload.php';
+}
+
+['code' => $code, 'out' => $out, 'err' => $err] = SwitchCraft\Cases\RuleCasesCommand::run(array_slice($argv, 1));
+fwrite(STDOUT, $out);
+fwrite(STDERR, $err);
+exit($code);

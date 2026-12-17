@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * SwitchCraft demo. Self-contained (no framework), scoped under .scd. Its colours are the theme's tokens
+ * (switchcraft-theme.css, imported here), named for what they mean in the demo.
+ */
+@import url("../css/switchcraft-theme.css");
+
+.scd {
+    --scd-ink: var(--sc-text); --scd-muted: var(--sc-muted); --scd-line: var(--sc-border); --scd-card: var(--sc-surface); --scd-bg: var(--sc-page);
+    --scd-red: var(--sc-stop); --scd-red-soft: var(--sc-stop-soft); --scd-red-ink: var(--sc-stop-ink);
+    --scd-amber: var(--sc-caution); --scd-amber-soft: var(--sc-caution-soft); --scd-amber-ink: var(--sc-caution-ink);
+    --scd-green: var(--sc-go); --scd-green-soft: var(--sc-go-soft); --scd-green-ink: var(--sc-go-ink);
+    --scd-grey: var(--sc-off); --scd-grey-soft: var(--sc-surface-sunk);
+    --scd-form: var(--sc-source-1); --scd-loader: var(--sc-source-4); --scd-rule: var(--sc-muted);
+    color: var(--scd-ink);
+    font: .9375rem/1.5 var(--sc-font);
+    padding-bottom: 2rem;
+}
+.scd :focus-visible { outline: 2px solid var(--sc-text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--sc-focus); }
+/* Read by a screen reader, never seen: what a light means, where its colour stands alone. */
+.scd-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The intro's soft stripe (--sc-hazard-soft-size: 0 takes it away). */
+.scd-intro::after { content: ""; display: block; height: var(--sc-hazard-soft-size); margin: .25rem 0 1rem; background: var(--sc-hazard-soft); border-radius: 2px; }
+.scd *, .scd *::before, .scd *::after { box-sizing: border-box; }
+body.scd-page { margin: 0; padding: 1.5rem 16px; background: var(--sc-page); }
+body.scd-page .scd { max-width: 1200px; margin: 0 auto; }
+
+.scd h1 { font-size: 1.9rem; margin: .5rem 0 .4rem; }
+.scd h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+.scd h3 { font-size: .95rem; margin: 1rem 0 .4rem; }
+.scd h4 { font-size: .95rem; margin: 0 0 .5rem; }
+.scd-lead { max-width: 52rem; color: var(--scd-muted); margin: 0 0 .75rem; }
+.scd-muted { color: var(--scd-muted); margin: 0 0 .5rem; }
+.scd-small { font-size: .85rem; }
+.scd-hint { color: var(--scd-muted); font-size: .82rem; margin: .35rem 0 0; }
+.scd-footnote { color: var(--scd-muted); font-size: .85rem; margin-top: 1rem; }
+.scd code { color: inherit; font: .8rem var(--sc-font-mono); background: var(--scd-grey-soft); padding: .05rem .3rem; border-radius: .25rem; }
+
+.scd-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 1.25rem; align-items: start; }
+.scd-bottom { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
+@media (max-width: 860px) { .scd-top, .scd-bottom { grid-template-columns: minmax(0, 1fr); } }
+
+.scd-card { background: var(--scd-card); border: 1px solid var(--scd-line); border-radius: .75rem; padding: 1.1rem 1.25rem; min-width: 0; }
+
+/* the red and green of a status */
+.scd-red { color: var(--scd-red); } .scd-green { color: var(--scd-green); }
+
+/* what SwitchCraft says */
+.scd-box { border-radius: .6rem; padding: .7rem 1rem; margin-bottom: .7rem; border-left: 4px solid; }
+.scd-box ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+.scd-box-red { background: var(--scd-red-soft); border-color: var(--scd-red); color: var(--scd-red-ink); }
+.scd-box-amber { background: var(--scd-amber-soft); border-color: var(--scd-amber); color: var(--scd-amber-ink); }
+.scd-box-green { background: var(--scd-green-soft); border-color: var(--scd-green); color: var(--scd-green-ink); }
+.scd-legend { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .82rem; color: var(--scd-muted); margin: .5rem 0 0; }
+
+/* A status dot is a signal lamp: lit, with a glow (--sc-lamp-glow: 0 takes it off); grey is a lamp off. */
+.scd-dot { display: inline-block; flex: none; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: middle; margin-right: .5rem;
+    --sc-lamp: var(--sc-lamp-off); background: var(--sc-lamp); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset, 0 0 var(--sc-lamp-glow) var(--sc-lamp); }
+.scd-dot-red { --sc-lamp: var(--sc-lamp-stop); } .scd-dot-amber { --sc-lamp: var(--sc-lamp-caution); }
+.scd-dot-green { --sc-lamp: var(--sc-lamp-go); } .scd-dot-grey { box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset; }
+
+/* the rules */
+.scd-rule-list { list-style: none; padding: 0; margin: 0; }
+.scd-rule { border: 1px solid var(--scd-line); border-radius: .55rem; margin-bottom: .45rem; background: var(--scd-card); }
+.scd-rule.is-open { border-color: var(--sc-border-strong); box-shadow: var(--sc-shadow); }
+.scd-rule-head { display: flex; align-items: center; gap: .4rem; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: .55rem .8rem; cursor: pointer; }
+.scd-rule-title { flex: 1; }
+.scd-chevron { color: var(--scd-muted); }
+.scd-tag { font-size: .72rem; border-radius: 1rem; padding: .05rem .5rem; background: var(--scd-grey-soft); color: var(--scd-muted); }
+.scd-rule-body { padding: .2rem .9rem .8rem 2rem; border-top: 1px solid var(--scd-line); }
+
+.scd-detail { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .9rem; margin: .7rem 0; }
+.scd-detail dt { color: var(--scd-muted); font-size: .85rem; padding-top: .15rem; }
+.scd-detail dd { margin: 0; }
+.scd-detail q { display: block; margin-top: .15rem; font-style: italic; }
+.scd-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.scd-op { font-weight: 600; }
+.scd-chip { display: inline-flex; flex-direction: column; border: 1px solid; border-radius: .45rem; padding: .15rem .5rem; font-size: .85rem; line-height: 1.3; background: var(--scd-card); }
+.scd-chip-src { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.scd-chip-form { border-color: var(--scd-form); } .scd-chip-form .scd-chip-src { color: var(--scd-form); }
+.scd-chip-loader { border-color: var(--scd-loader); } .scd-chip-loader .scd-chip-src { color: var(--scd-loader); }
+.scd-chip-rule { border-color: var(--scd-rule); border-style: dashed; } .scd-chip-rule .scd-chip-src { color: var(--scd-rule); }
+
+/* the rule's key */
+.scd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
+.scd-key { margin-left: auto; }
+
+/* what was processed */
+.scd-table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+.scd-table th { text-align: left; font-weight: 500; color: var(--scd-muted); padding: .2rem .6rem .2rem 0; width: 45%; vertical-align: top; }
+.scd-table td { padding: .2rem .6rem .2rem 0; vertical-align: top; }
+.scd-table td.scd-val { color: var(--c, var(--scd-ink)); }
+.scd-table code { overflow-wrap: anywhere; }
+.scd-facts { margin: 0; padding-left: 1.1rem; font-size: .88rem; }
+.scd-log { margin-top: 1rem; font-size: .85rem; }
+.scd-log summary { cursor: pointer; color: var(--scd-muted); }
+.scd-log ol { padding-left: 1.2rem; }
+.scd-log li { margin: .3rem 0; }
+.scd-log .scd-sql { margin: .3rem 0 0; }
+.scd-tag-error, .scd-tag-critical { background: var(--scd-red-soft); color: var(--scd-red-ink); }
+.scd-tag-warn { background: var(--scd-amber-soft); color: var(--scd-amber-ink); }
+
+/* when the rules run */
+.scd-flow { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; counter-reset: none; }
+@media (max-width: 860px) { .scd-flow { grid-template-columns: minmax(0, 1fr); } }
+/* Narrow (a phone, or the page zoomed far in): a rule's sources go under its sentence; the tables' labels take only their room. */
+@media (max-width: 30rem) {
+    .scd-rule-head { flex-wrap: wrap; }
+    .scd-rule-title { flex: 1 1 calc(100% - 2rem); }
+    .scd-rule-srcs { flex: 1 1 0; min-width: 0; margin-left: 1.6rem; }
+    .scd-table th { width: auto; padding-right: .4rem; }
+    .scd-table td { padding-right: .4rem; }
+    .scd-table th .scd-pill { white-space: normal; }
+}
+.scd-step { display: flex; gap: .7rem; background: var(--scd-card); border: 1px solid var(--scd-line); border-radius: .75rem; padding: .8rem 1rem; transition: border-color .4s, box-shadow .4s; }
+.scd-step strong { display: block; }
+.scd-step-does { font-size: .85rem; color: var(--scd-muted); margin: .2rem 0 .35rem; }
+.scd-step-meta { font-size: .8rem; color: var(--scd-muted); margin: 0 0 .3rem; }
+.scd-step-n { flex: none; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--sc-strong); color: var(--sc-on-strong); font-weight: 700; font-size: .9rem; }
+.scd-step-n-small { width: 1.35rem; height: 1.35rem; font-size: .75rem; margin-right: .45rem; vertical-align: middle; }
+@keyframes scd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-accent) 70%, transparent); border-color: var(--sc-accent); } 100% { box-shadow: 0 0 0 10px transparent; border-color: var(--scd-line); } }
+.scd-step.is-running { animation: scd-pulse .9s ease-out; }
+.scd-rule-group h3 code, .scd-step-meta code { font-size: .72rem; }
+
+/* colour per source: what gets measured against what */
+.scd-pill { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+    color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 40%, var(--scd-card)); border-radius: 1rem; padding: 0 .5rem; background: color-mix(in srgb, var(--c) 8%, var(--scd-card)); }
+.scd-pill::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: var(--c); }
+.scd-pill-rule { --c: var(--scd-rule); border-style: dashed; background: var(--scd-card); }
+.scd-pill-rule::before { background: transparent; border: 1px dashed var(--c); }
+.scd-rule-srcs, .scd-msg-srcs { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.scd-msg-srcs { margin-left: .4rem; vertical-align: middle; }
+.scd-chip[style] { border-color: color-mix(in srgb, var(--c) 40%, var(--scd-card)); background: color-mix(in srgb, var(--c) 5%, var(--scd-card)); }
+.scd-chip[style] .scd-chip-src { color: var(--c); }
+
+/* what SwitchCraft says: verdict, why, open the rule */
+.scd-verdict { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; font-size: 1rem; padding: .55rem .8rem; border-radius: .6rem; margin: 0 0 .8rem; }
+.scd-verdict-red { background: var(--scd-red-soft); color: var(--scd-red-ink); }
+.scd-verdict-amber { background: var(--scd-amber-soft); color: var(--scd-amber-ink); }
+.scd-verdict-green { background: var(--scd-green-soft); color: var(--scd-green-ink); }
+.scd-msgs { list-style: none; padding: 0 !important; margin: .4rem 0 0 !important; }
+.scd-msgs li + li { margin-top: .4rem; }
+.scd-msg { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: color-mix(in srgb, var(--scd-card) 60%, transparent); border: 1px solid transparent; border-radius: .5rem; padding: .45rem .6rem; cursor: pointer; }
+.scd-msg:hover, .scd-msg:focus-visible { background: var(--scd-card); border-color: currentColor; }
+.scd-msg-text { display: block; font-weight: 600; }
+.scd-why { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .3rem; font-size: .82rem; color: var(--scd-ink); }
+.scd-why .scd-sentence { gap: .25rem; }
+.scd-why .scd-chip { font-size: .78rem; padding: .05rem .4rem; }
+.scd-why-k { color: var(--scd-muted); font-size: .78rem; }
+.scd-msg-open { display: block; margin-top: .25rem; font-size: .78rem; text-decoration: underline; opacity: .8; }
+@keyframes scd-flash { 0% { box-shadow: 0 0 0 3px var(--sc-accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.scd-rule.is-flash { animation: scd-flash 1.6s ease-out; }
+/* Asked for less motion: no pulse, no flash, no fade; the outline of the lit step stays. */
+@media (prefers-reduced-motion: reduce) { .scd-step, .scd-step * { animation: none !important; transition: none !important; } .scd-rule.is-flash { animation: none; } }
+
+/* the log's lines, and field names */
+.scd-sql { width: 100%; font: .78rem/1.5 var(--sc-font-mono); color: var(--scd-ink); background: var(--sc-surface-soft);
+    border: 1px solid var(--scd-line); border-radius: .5rem; padding: .6rem .75rem; resize: vertical; white-space: pre; overflow: auto; }
+.scd code.scd-path { background: none; padding: 0; font-size: .78rem; }
+.scd-chip code.scd-path { color: var(--c, var(--scd-rule)); font-weight: 600; }
+.scd-th-note { display: block; font-size: .75rem; color: var(--scd-muted); }
+.scd-detail dt { font-family: var(--sc-font-mono); font-size: .76rem; }
+
+/* values labelled by their path */
+.scd-chip { flex-direction: row; align-items: baseline; gap: 0; }
+.scd-val { font-weight: 600; }
+.scd code.scd-op { background: none; padding: 0; font-weight: 700; font-size: .8rem; }
+.scd-detail q { display: inline; margin: 0; }
+.scd-detail-sub { margin: 0; padding: .4rem .6rem; border: 1px dashed var(--scd-line); border-radius: .45rem; background: var(--sc-surface-soft); }

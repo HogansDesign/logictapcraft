@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * The Employee Time Off Request page module: its own styles, scoped under .tor. --c is the form's colour.
+ * Its colours are the SwitchCraft theme's tokens where the page links the theme, else its own.
+ */
+.tor {
+    --tor-line: var(--sc-field-edge, #808388); --tor-muted: var(--sc-muted, #5f6b76);
+    --tor-red: var(--sc-stop, #c0392b); --tor-green: var(--sc-go, #2e8b57);
+    --tor-field: var(--sc-surface, #fff); --tor-ink: var(--sc-text, #212529); --tor-soft: var(--sc-surface-sunk, #f1f3f5); --tor-border: var(--sc-border, #dee2e6);
+}
+.tor h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+.tor-field { margin-bottom: .8rem; border-left: 3px solid var(--c, #466a90); padding-left: .6rem; }
+.tor-field label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; color: var(--c, #466a90); }
+.tor-field input, .tor-field select, .tor-field textarea {
+    box-sizing: border-box; width: 100%; padding: .45rem .6rem; font: inherit; color: inherit;
+    border: 1px solid var(--tor-line); border-radius: .45rem; background: var(--tor-field);
+}
+.tor-submit { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.tor-btn { font: inherit; font-size: .9rem; font-weight: 600; border: 1px solid var(--sc-accent, #212529); background: var(--sc-accent, #212529); color: var(--sc-on-accent, #fff); border-radius: .45rem; padding: .45rem .9rem; cursor: pointer; }
+.tor-btn:hover { filter: brightness(.94); }
+.tor-outcome { font-weight: 600; }
+/* Read by a screen reader, never seen: what a run showed or hid (module.js). */
+.tor-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tor-outcome.is-stopped { color: var(--tor-red); }
+.tor-outcome.is-through { color: var(--tor-green); }
+@keyframes tor-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.tor-shake { animation: tor-shake .25s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { .tor-shake { animation: none; } }
+/* The signed-in user, outside the form: the page knows who it is for; here it is simulated. */
+.tor-user { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; padding: .6rem .8rem; background: var(--tor-soft); border: 1px solid var(--tor-border); border-radius: .45rem; }
+.tor-user-label { font-weight: 600; font-size: .9rem; color: var(--tor-muted); }
+.tor-user select { font: inherit; color: inherit; padding: .3rem .5rem; border: 1px solid var(--tor-line); border-radius: .45rem; background: var(--tor-field); }
+.tor-user-tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tor-muted); border: 1px dashed var(--tor-line); border-radius: .25rem; padding: 0 .35rem; }
+.tor-user-note { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--tor-muted); }

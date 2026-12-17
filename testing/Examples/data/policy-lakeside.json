@@ -1,0 +1,5 @@
+{
+  "office": "lakeside",
+  "max_days": 15,
+  "leave_types": ["Vacation", "Sick", "Bereavement"]
+}

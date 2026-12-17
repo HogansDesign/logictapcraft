@@ -1,0 +1,84 @@
+{
+  "today": "2026-11-08",
+  "cases": [
+    {
+      "name": "on hold, with a reason and a contact",
+      "rule": "FORM_LOAD-02-on-hold-banner",
+      "scenario": 1,
+      "data_sources": {"record": {"status": "ON_HOLD", "hold_reason": "Waiting on a signed policy form.", "hold_contact": "the office manager"}, "request": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, false], "dropped": [], "reactions": ["2 on_pass script"]},
+      "page": {"banner": "This record is on hold. Waiting on a signed policy form. Questions go to the office manager."}
+    },
+    {
+      "name": "on hold, no reason or contact",
+      "rule": "FORM_LOAD-02-on-hold-banner",
+      "scenario": 2,
+      "data_sources": {"record": {"status": "ON_HOLD"}, "request": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, false], "dropped": [], "reactions": ["2 on_pass script"]},
+      "page": {"banner": "This record is on hold. No reason was given. Questions go to your supervisor."}
+    },
+    {
+      "name": "a reason holding markup",
+      "rule": "FORM_LOAD-02-on-hold-banner",
+      "scenario": 3,
+      "data_sources": {"record": {"status": "ON_HOLD", "hold_reason": "<b>Audit</b> & review", "hold_contact": "O'Hogan \"HR\""}, "request": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, false], "dropped": [], "reactions": ["2 on_pass script"]},
+      "page": {"banner": "This record is on hold. <b>Audit</b> & review Questions go to O'Hogan \"HR\"."}
+    },
+    {
+      "name": "the host re-renders the form",
+      "rule": "FORM_LOAD-02-on-hold-banner",
+      "scenario": 4,
+      "data_sources": {"record": {"status": "ON_HOLD", "hold_reason": "Waiting on a signed policy form.", "hold_contact": "the office manager"}, "request": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, false], "dropped": [], "reactions": ["2 on_pass script"]},
+      "page": {"banner": "This record is on hold. Waiting on a signed policy form. Questions go to the office manager.", "rerender": true}
+    },
+    {
+      "name": "open",
+      "rule": "FORM_LOAD-02-on-hold-banner",
+      "scenario": 5,
+      "data_sources": {"record": {"status": "OPEN", "hold_reason": "Waiting on a signed policy form."}, "request": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false, false], "dropped": [], "reactions": []},
+      "page": {"banner": null}
+    },
+    {
+      "name": "ready for payroll, a manager",
+      "rule": "FORM_LOAD-03-role-readonly-lock",
+      "scenario": 1,
+      "data_sources": {"request": {"status": "READY_FOR_PAYROLL"}, "user_authorization": {"current_user_email": "a.manager@example.com", "roles": {"manager": ["a.manager@example.com"], "payroll": ["a.payroll@example.com"]}}, "record": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false, true], "dropped": [], "reactions": ["3.1 on_pass readonly self payroll_entered_date,payroll_hours,payroll_hours_paid,payroll_start_date,payroll_paid_date,payroll_cost_center,payroll_deduction"]},
+      "page": {"readonly": ["payroll_entered_date", "payroll_hours", "payroll_hours_paid", "payroll_start_date", "payroll_paid_date", "payroll_cost_center", "payroll_deduction"]}
+    },
+    {
+      "name": "ready for payroll, in payroll",
+      "rule": "FORM_LOAD-03-role-readonly-lock",
+      "scenario": 2,
+      "data_sources": {"request": {"status": "READY_FOR_PAYROLL"}, "user_authorization": {"current_user_email": "a.payroll@example.com", "roles": {"manager": ["a.manager@example.com"], "payroll": ["a.payroll@example.com"]}}, "record": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false, true], "dropped": [], "reactions": []},
+      "page": {"readonly": []}
+    },
+    {
+      "name": "paid, a manager",
+      "rule": "FORM_LOAD-03-role-readonly-lock",
+      "scenario": 3,
+      "data_sources": {"request": {"status": "PAID"}, "user_authorization": {"current_user_email": "a.manager@example.com", "roles": {"manager": ["a.manager@example.com"], "payroll": ["a.payroll@example.com"]}}, "record": {"status": "OPEN"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false, false], "dropped": [], "reactions": []},
+      "page": {"readonly": []}
+    },
+    {
+      "name": "the authorization matrix fails to load",
+      "rule": "FORM_LOAD-03-role-readonly-lock",
+      "scenario": 4,
+      "data_sources": {"request": {"status": "READY_FOR_PAYROLL"}, "record": {"status": "OPEN"}},
+      "unavailable": {"user_authorization": "fetch_failed"},
+      "expect": {"success": true, "conclusion_by": null, "passed": [false, true], "dropped": ["source_unavailable"], "reactions": []},
+      "page": {"readonly": []}
+    },
+    {
+      "name": "on hold and ready for payroll, a manager: the banner and the lock together",
+      "data_sources": {"record": {"status": "ON_HOLD", "hold_reason": "Waiting on a signed policy form.", "hold_contact": "the office manager"}, "request": {"status": "READY_FOR_PAYROLL"}, "user_authorization": {"current_user_email": "a.manager@example.com", "roles": {"manager": ["a.manager@example.com"], "payroll": ["a.payroll@example.com"]}}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, true], "dropped": [], "reactions": ["2 on_pass script", "3.1 on_pass readonly self payroll_entered_date,payroll_hours,payroll_hours_paid,payroll_start_date,payroll_paid_date,payroll_cost_center,payroll_deduction"]},
+      "page": {"banner": "This record is on hold. Waiting on a signed policy form. Questions go to the office manager.", "readonly": ["payroll_entered_date", "payroll_hours", "payroll_hours_paid", "payroll_start_date", "payroll_paid_date", "payroll_cost_center", "payroll_deduction"]}
+    }
+  ]
+}

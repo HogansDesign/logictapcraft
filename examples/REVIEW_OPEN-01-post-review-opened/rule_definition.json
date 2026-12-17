@@ -1,0 +1,27 @@
+{
+    "active": 0,
+    "type": "ACTION",
+    "area": "REVIEW_OPEN",
+    "sequence": 1,
+    "target": [
+        "office.review_log_endpoint"
+    ],
+    "operator_name": "exists",
+    "criteria": null,
+    "on_fail": "LOG",
+    "on_pass": "CONTINUE",
+    "fail": "LOG: the office has no review log; nothing is posted",
+    "pass": "PASS: the office has a review log; the page posts that the review was opened",
+    "warn": "",
+    "sub_rule": null,
+    "reaction": [
+        {
+            "action": "script",
+            "on_condition": "on_pass",
+            "ids": [
+                "Ly8gU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IEFwYWNoZS0yLjAKLy8gQ29weXJpZ2h0IDIwMjYgSmFtZXMgRi4gSG9nYW4sIEpyLgoKLyoKICogRXhhbXBsZSBzY3JpcHQgcmVhY3Rpb24gLSB3aGVuIGEgcmVxdWVzdCBpcyBvcGVuZWQgZm9yIHJldmlldywgdGhlIHBhZ2UgdGVsbHMgdGhlIG9mZmljZSdzIHJldmlldyBsb2cuCiAqIEFTQ0lJIG9ubHkgKHN0b3JlZCBiYXNlNjQgdmlhIGJ0b2EvYXRvYikuCiAqCiAqIE1lY2hhbmljcyBzaG93bjogdGhlIGFkZHJlc3MgcmVhZCBmcm9tIGEgZGF0YSBzb3VyY2UgYW5kIGNoZWNrZWQgYmVmb3JlIGl0IGlzIHVzZWQ7IG9uZSBwb3N0IHBlcgogKiByZXF1ZXN0IHBlciBwYWdlLCBob3dldmVyIG9mdGVuIHRoZSBydWxlcyBydW47IGZpcmUgYW5kIGZvcmdldDogdGhlIHJlcXVlc3QgaXMgc2VudCBhbmQgbmV2ZXIgYXdhaXRlZCwKICogc28gbm90aGluZyB0aGUgZW5kcG9pbnQgZG9lcywgb3IgZmFpbHMgdG8gZG8sIHJlYWNoZXMgdGhlIGV2YWx1YXRpb24uCiAqIERhdGE6IHNvdXJjZXMub2ZmaWNlLnJldmlld19sb2dfZW5kcG9pbnQsIHNvdXJjZXMucmVxdWVzdC5pZC4gRE9NIGNvbnRyYWN0OiBub25lLgogKi8KKCgpID0+IHsKICAgIGNvbnN0IGVuZHBvaW50ID0gU3RyaW5nKChzb3VyY2VzLm9mZmljZSB8fCB7fSkucmV2aWV3X2xvZ19lbmRwb2ludCB8fCAnJyk7CiAgICBjb25zdCByZXF1ZXN0ID0gc291cmNlcy5yZXF1ZXN0IHx8IHt9OwoKICAgIC8vIE9ubHkgaHR0cHM6Ly8uLi4gb3IgYSBwYXRoIG9uIHRoaXMgc2l0ZSAoLy4uLik6IGFueSBvdGhlciBhZGRyZXNzIGlzIG5vdCBwb3N0ZWQgdG8uCiAgICBpZiAoIS9eKGh0dHBzOlwvXC9bXlxzLz8jXSt8XC8oPyFcLykpXFMqJC8udGVzdChlbmRwb2ludCkpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ3JldmlldyBsb2c6IG5vdCBhbiBodHRwczovLyBhZGRyZXNzIG9yIGEgcGF0aCBvbiB0aGlzIHNpdGU7IG5vdGhpbmcgd2FzIHBvc3RlZCcpOwogICAgICAgIHJldHVybjsKICAgIH0KCiAgICAvLyBUaGUgcnVsZXMgbWF5IHJ1biBtYW55IHRpbWVzIG9uIG9uZSBwYWdlOiBwb3N0IG9uY2UgcGVyIHJlcXVlc3QgYW5kIGFkZHJlc3MuCiAgICBjb25zdCBwb3N0ZWQgPSAod2luZG93Ll9yZXZpZXdPcGVuZWRQb3N0ZWQgPSB3aW5kb3cuX3Jldmlld09wZW5lZFBvc3RlZCB8fCBuZXcgU2V0KCkpOwogICAgY29uc3Qga2V5ID0gZW5kcG9pbnQgKyAnICcgKyBTdHJpbmcocmVxdWVzdC5pZCk7CiAgICBpZiAocG9zdGVkLmhhcyhrZXkpKSByZXR1cm47CiAgICBwb3N0ZWQuYWRkKGtleSk7CgogICAgZmV0Y2goZW5kcG9pbnQsIHsKICAgICAgICBtZXRob2Q6ICdQT1NUJywKICAgICAgICBoZWFkZXJzOiB7ICdDb250ZW50LVR5cGUnOiAnYXBwbGljYXRpb24vanNvbicgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IGV2ZW50OiAncmV2aWV3X29wZW5lZCcsIHJlcXVlc3RfaWQ6IHJlcXVlc3QuaWQgfSksCiAgICAgICAga2VlcGFsaXZlOiB0cnVlLCAgIC8vIHNlbnQgZXZlbiBpZiB0aGUgcGFnZSBpcyBsZWZ0IGF0IG9uY2UKICAgIH0pLmNhdGNoKCgpID0+IGNvbnNvbGUud2FybigncmV2aWV3IGxvZzogdGhlIHBvc3QgZmFpbGVkJykpOwp9KSgpOwo="
+            ]
+        }
+    ],
+    "description": "When a manager opens a time-off request for review, tell the office's review log, where the office names one.\nThe address is data: the office data source's review_log_endpoint. Its script (reaction-1.js, stored base64 as the reaction's one ids entry) posts {\"event\": \"review_opened\", \"request_id\": ...} to it from the page, once per request per page, and never waits for the answer. It posts only to an https:// address or a path on the page's own site. The rule never blocks (LOG) and changes no data."
+}

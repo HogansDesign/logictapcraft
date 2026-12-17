@@ -1,0 +1,54 @@
+{
+  "today": "2026-11-08",
+  "cases": [
+    {
+      "name": "15 days out",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 1,
+      "data_sources": {"request": {"start": "2026-11-23"}},
+      "expect": {"success": false, "conclusion_by": 3, "passed": [false], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "exactly 10 days out",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 2,
+      "data_sources": {"request": {"start": "2026-11-18"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "today",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 3,
+      "data_sources": {"request": {"start": "2026-11-08"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "in the past",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 3,
+      "data_sources": {"request": {"start": "2026-10-01"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "no start date in the data",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 4,
+      "data_sources": {"request": {}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [], "dropped": ["field_missing"], "reactions": []}
+    },
+    {
+      "name": "an empty start date",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 4,
+      "data_sources": {"request": {"start": ""}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [], "dropped": ["field_blank"], "reactions": []}
+    },
+    {
+      "name": "an invalid date",
+      "rule": "APPROVED-03-start-date-window",
+      "scenario": 5,
+      "data_sources": {"request": {"start": "2026-02-30"}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [], "dropped": ["field_not_a_date"], "reactions": []}
+    }
+  ]
+}

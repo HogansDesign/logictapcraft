@@ -1,0 +1,33 @@
+#!/usr/bin/env php
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+/*
+ * What SwitchCraft costs on your machine, with PHP alone. From a project that installed the package:
+ *
+ *   vendor/bin/switchcraft-benchmark                    deciding on the package's worked examples, then the file store
+ *   vendor/bin/switchcraft-benchmark decide rules/      deciding, on your rules folder's cases
+ *   vendor/bin/switchcraft-benchmark files              the file store and file data sources alone
+ *   vendor/bin/switchcraft-benchmark --quick ...        a shorter run, for a rough look
+ *   vendor/bin/switchcraft-benchmark ... > report.md    keep the report
+ *
+ * A Markdown report on stdout. Exits 0 with the report, 1 when a part cannot run, 2 when it is asked wrongly
+ * (SwitchCraft\Benchmark\BenchmarkCommand). The only file loaded is Composer's autoloader.
+ */
+
+// Installed as a dependency: the project's autoloader. Developing the package: its own. Each path is
+// written out, so the convention check can see that nothing else is ever loaded.
+if (is_file(__DIR__ . '/../../../autoload.php')) {
+    require_once __DIR__ . '/../../../autoload.php';
+} else {
+    require_once __DIR__ . '/../vendor/autoload.php';
+}
+
+['code' => $code, 'out' => $out, 'err' => $err] = (new SwitchCraft\Benchmark\BenchmarkCommand())->run(array_slice($argv, 1));
+fwrite(STDOUT, $out);
+fwrite(STDERR, $err);
+exit($code);

@@ -1,0 +1,23 @@
+{
+  "diego": {
+    "id": "diego",
+    "name": "Diego Morales",
+    "office": "ridgeview",
+    "tenure_years": 11,
+    "vacation_allowance": 25
+  },
+  "priya": {
+    "id": "priya",
+    "name": "Priya Shah",
+    "office": "lakeside",
+    "tenure_years": 0,
+    "vacation_allowance": 10
+  },
+  "sam": {
+    "id": "sam",
+    "name": "Sam Rivera",
+    "office": "harbor",
+    "tenure_years": 4,
+    "vacation_allowance": 15
+  }
+}

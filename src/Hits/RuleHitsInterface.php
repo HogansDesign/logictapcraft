@@ -1,0 +1,41 @@
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+namespace SwitchCraft\Hits;
+
+/**
+ * Where a rule set's evaluations are recorded: one run per evaluation, one hit per parent rule, each with the time
+ * it took (Run: the result itself is never kept). A recorder keeps its runs for the days its owner sets (KEEP_DAYS
+ * unless told otherwise) and clears the older ones itself, never on every record: RuleHitRepository purges on every
+ * PURGE_EVERY-th run and before each report, at most PURGE_BATCH runs at a time, their hits going with them.
+ *
+ * Recording never changes a verdict. record() may throw (a database that is down or full); whoever calls it
+ * keeps the evaluation's result and logs the failure as a WARNING, "Rule hits could not be recorded; the verdict
+ * stands." (EvaluationController does, as the JS engine does in the browser).
+ *
+ * Shipped: RuleHitRepository (MySQL: the schema file's switchcraft_rule_runs and switchcraft_rule_hits) and
+ * NoRuleHits (records nothing). A recorder of your own may implement it.
+ */
+interface RuleHitsInterface
+{
+    /** How many days of history a recorder keeps when it is given no other number. */
+    public const int KEEP_DAYS = 90;
+
+    /** A recorder purges when a run's id is a multiple of this: one record in this many pays for the purge. */
+    public const int PURGE_EVERY = 100;
+
+    /** The most runs one purge clears: a shortened keep clears its backlog over the next purges, never in one. */
+    public const int PURGE_BATCH = 5000;
+
+    /**
+     * Records one run and its hits (Run::hits()). A page's run (port js) names only rules of its own set.
+     *
+     * @throws \InvalidArgumentException naming the rule, when a page's run has a hit naming a rule that is not of the
+     *         run's type and area (or no rule at all): nothing is recorded
+     */
+    public function record(Run $run): void;
+}
