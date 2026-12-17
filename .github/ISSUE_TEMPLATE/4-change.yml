@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 James F. Hogan, Jr.
+
+name: An idea
+description: Something you'd like SwitchCraft to do, or do differently.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you change, and why?
+    validations:
+      required: true
+  - type: dropdown
+    id: pr
+    attributes:
+      label: Would you like to send a pull request?
+      options:
+        - "Yes"
+        - Maybe, with a little help
+        - "No, just the idea"

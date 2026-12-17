@@ -1,0 +1,5 @@
+{
+  "office": "harbor",
+  "max_days": 10,
+  "leave_types": ["Vacation", "Sick"]
+}

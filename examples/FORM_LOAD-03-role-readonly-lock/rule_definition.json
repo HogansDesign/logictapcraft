@@ -1,0 +1,54 @@
+{
+    "active": 0,
+    "type": "ACTION",
+    "area": "FORM_LOAD",
+    "sequence": 3,
+    "target": [
+        "request.status"
+    ],
+    "operator_name": "in_set",
+    "criteria": [
+        "READY_FOR_PAYROLL"
+    ],
+    "on_fail": "LOG",
+    "on_pass": "CONTINUE",
+    "fail": "LOG: not Ready for Payroll; payroll lock skipped",
+    "pass": "PASS: Ready for Payroll; payroll lock evaluated",
+    "warn": "",
+    "sub_rule": [
+        {
+            "active": 1,
+            "sequence": 3.1,
+            "depends": [
+                "user_authorization.current_user_email"
+            ],
+            "operator_name": "in_set",
+            "criteria": [
+                "{{ user_authorization.roles.manager }}"
+            ],
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "fail": "LOG: not a manager; fields stay editable",
+            "pass": "PASS: manager; payroll fields locked",
+            "warn": "",
+            "reaction": [
+                {
+                    "action": "readonly",
+                    "scope": "self",
+                    "on_condition": "on_pass",
+                    "ids": [
+                        "payroll_entered_date",
+                        "payroll_hours",
+                        "payroll_hours_paid",
+                        "payroll_start_date",
+                        "payroll_paid_date",
+                        "payroll_cost_center",
+                        "payroll_deduction"
+                    ]
+                }
+            ]
+        }
+    ],
+    "reaction": null,
+    "description": "At Ready for Payroll, stop managers changing the payroll fields: payroll staff own them from here.\nOn every time-off request form load at Ready for Payroll (a LOG gate), when the current user is in the manager role, the listed payroll fields become read-only. The ids in the reaction must exist on the form, and the criteria reads the role's member list from the data."
+}

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 James F. Hogan, Jr.
+
+name: A question
+description: Something you'd like to do with SwitchCraft.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: And what you've tried, if anything.
+    validations:
+      required: true

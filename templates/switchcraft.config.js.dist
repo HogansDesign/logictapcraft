@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+/**
+ * SwitchCraft configuration for one environment: the JS port's counterpart of a PHP .env file.
+ *
+ * Copy this file into your own web root as switchcraft.config.js, one copy per environment, and keep
+ * the copies out of git. It is the one place an environment's settings live: page code reads them from
+ * here, never writes them. Pass it to the engine, which reads it once and freezes it, and to what
+ * reaches your backend:
+ *
+ *   import config from '/assets/switchcraft.config.js';
+ *   import { createSwitchCraft } from '/switchcraft/js/switchcraft.js';
+ *   import { httpTransport } from '/switchcraft/transport/httpTransport.js';
+ *   import { SwitchCraftEditor } from '/switchcraft/editor/editor.js';
+ *
+ *   const switchCraft = createSwitchCraft({ config, rules, transport: httpTransport(config) });
+ *   new SwitchCraftEditor(document.getElementById('switchcraft-editor'), { config }).mount();
+ *
+ * An unknown key or a bad value throws from createSwitchCraft(), naming it. Leave a key out to keep
+ * the engine's default. Timezones are not configured here: a date is read as written, with no zone
+ * (one with an offset or a Z is not a date), and computed as UTC.
+ */
+export default Object.freeze({
+    // DevLogger levels switched on: 1 CRITICAL, 2 ERROR, 3 WARN, 4 INFO, 5 DEBUG, 999 FOCUS
+    // (names work too: 'error'). [] switches logging off. Left out: the logger's own default
+    // (devLogger: CRITICAL and ERROR).
+    //   A sandbox:   [1, 2, 3, 4, 5]   every line of every run, to see what each rule does (DEBUG needs debug: true)
+    //   Production:  [1, 2]            only what went wrong; more slows pages and shows end users
+    //                                  what the rules read
+    // Your own code can still call devLogger.setLevel() at any time, as it can call console.log.
+    logLevels: [1, 2],
+
+    // Whether detail may show: true or false (left out: false). Off: no DEBUG line, whatever logLevels
+    // says; an error's own text (a network's, a script's, the browser's) never reaches a log line or
+    // engine_error, only its name or a fixed fallback. true only for an environment no one outside can see.
+    debug: false,
+    // Milliseconds a backend request (a rule set, a data source) may take: with no answer by then it
+    // fails as fetch_failed, its rules drop out, and the next call asks again. Left out: 10000.
+    // timeout: 10000,
+
+    // Where your backend answers, for this environment. Each address is yours to choose: https://…,
+    // http://…, or a path on the page's own site (/…). Leave out what your backend does not serve.
+    //   dataSource  switchCraft.load() POSTs {"foreign_key": …} here, {name} the source's name
+    //               (needs the shipped httpTransport, or a transport of your own that reads it)
+    //   ruleSet     the engine POSTs {"type": …, "area": …} here for each rule set it evaluates, answered
+    //               by your RuleSetController from your rule cache or your store (the shipped httpTransport)
+    //   editor      the Rule Editor's routes follow it: {editor}/rules, /operators, /save, /history,
+    //               /delete, /deploy and /redeploy
+    //   practice    the Practice Lane's: the editor's routes over the practice store ({practice}/rules,
+    //               /operators, /save, /history, /delete), its data source (/data, /import) and Run it
+    //               (/evaluate); left out, there is no Practice Lane
+    //   hits        with hits on, each run is POSTed here to be recorded, answered by your HitsController
+    // endpoints: {
+    //     dataSource: 'https://api.example.com/data-source/{name}',
+    //     ruleSet:    'https://api.example.com/rule-set',
+    //     editor:     'https://api.example.com/editor',
+    //     practice:   'https://api.example.com/practice',
+    //     hits:       'https://api.example.com/hits',
+    // },
+
+    // Rule hits: true or false (left out: false). On, each evaluation's run (its result, the time it took and each
+    // parent rule's) is sent through the transport to endpoints.hits and recorded beside your rules, as the PHP
+    // engine's are when your PHP config's hits.php is on; it needs a transport. Recording never delays a verdict or
+    // changes one: a run that can't be recorded is a WARN line, and a backend whose hits are off is told once,
+    // then sent nothing more.
+    // hits: true,
+});

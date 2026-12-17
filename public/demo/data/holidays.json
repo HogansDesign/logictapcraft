@@ -1,0 +1,164 @@
+{
+  "harbor": {
+    "office": "Harbor City office",
+    "about": "Fixed-date holidays, every year. The backend answers with the next twelve months of dates.",
+    "recurring": [
+      {
+        "on": "01-01",
+        "name": "New Year's Day"
+      },
+      {
+        "on": "02-14",
+        "name": "Founders' Day"
+      },
+      {
+        "on": "03-20",
+        "name": "Spring day"
+      },
+      {
+        "on": "05-01",
+        "name": "Company day"
+      },
+      {
+        "on": "06-19",
+        "name": "Juneteenth"
+      },
+      {
+        "on": "07-04",
+        "name": "Independence Day"
+      },
+      {
+        "on": "08-14",
+        "name": "Summer Friday"
+      },
+      {
+        "on": "09-18",
+        "name": "Company picnic"
+      },
+      {
+        "on": "10-30",
+        "name": "Fall day"
+      },
+      {
+        "on": "11-11",
+        "name": "Veterans Day"
+      },
+      {
+        "on": "12-24",
+        "name": "Christmas Eve"
+      },
+      {
+        "on": "12-25",
+        "name": "Christmas Day"
+      }
+    ]
+  },
+  "lakeside": {
+    "office": "Lakeside office",
+    "about": "Fixed-date holidays, every year. The backend answers with the next twelve months of dates.",
+    "recurring": [
+      {
+        "on": "01-01",
+        "name": "New Year's Day"
+      },
+      {
+        "on": "03-02",
+        "name": "Founders' Day"
+      },
+      {
+        "on": "04-24",
+        "name": "Spring day"
+      },
+      {
+        "on": "06-05",
+        "name": "Lake day"
+      },
+      {
+        "on": "07-03",
+        "name": "Summer break"
+      },
+      {
+        "on": "08-21",
+        "name": "Company picnic"
+      },
+      {
+        "on": "10-09",
+        "name": "Harvest day"
+      },
+      {
+        "on": "11-13",
+        "name": "Service day"
+      },
+      {
+        "on": "12-07",
+        "name": "Winter day"
+      },
+      {
+        "on": "12-25",
+        "name": "Christmas Day"
+      },
+      {
+        "on": "12-26",
+        "name": "Boxing Day"
+      },
+      {
+        "on": "12-31",
+        "name": "New Year's Eve"
+      }
+    ]
+  },
+  "ridgeview": {
+    "office": "Ridgeview office",
+    "about": "Fixed-date holidays, every year. The backend answers with the next twelve months of dates.",
+    "recurring": [
+      {
+        "on": "01-01",
+        "name": "New Year's Day"
+      },
+      {
+        "on": "01-02",
+        "name": "New Year break"
+      },
+      {
+        "on": "02-27",
+        "name": "Ridge day"
+      },
+      {
+        "on": "04-10",
+        "name": "Spring day"
+      },
+      {
+        "on": "05-15",
+        "name": "Company anniversary"
+      },
+      {
+        "on": "06-19",
+        "name": "Juneteenth"
+      },
+      {
+        "on": "07-04",
+        "name": "Independence Day"
+      },
+      {
+        "on": "09-04",
+        "name": "Late summer day"
+      },
+      {
+        "on": "10-16",
+        "name": "Fall day"
+      },
+      {
+        "on": "11-27",
+        "name": "Thanksgiving break"
+      },
+      {
+        "on": "12-11",
+        "name": "Company day"
+      },
+      {
+        "on": "12-25",
+        "name": "Christmas Day"
+      }
+    ]
+  }
+}

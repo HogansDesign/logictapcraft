@@ -1,0 +1,30 @@
+{
+  "about": "The headless demo's requests (vendor/bin/switchcraft-demo). Each one is the Time Off Request form filled in by the signed-in user (user, a key of employee.json); a field left out takes the form's default from module.json. start is +N (N days from today, moved past the office's holidays, as the form's default is) or next-holiday (the employee's office's next company holiday).",
+  "cases": [
+    {
+      "label": "Sam asks for 6 days of vacation, three weeks out",
+      "user": "sam",
+      "request": { "type": "Vacation", "days": "6", "start": "+21" }
+    },
+    {
+      "label": "Sam asks for 12 days at once",
+      "user": "sam",
+      "request": { "type": "Vacation", "days": "12", "start": "+21" }
+    },
+    {
+      "label": "Sam starts 3 personal days on a company holiday",
+      "user": "sam",
+      "request": { "type": "Personal", "days": "3", "start": "next-holiday" }
+    },
+    {
+      "label": "Priya, in her first year, asks for 6 days of vacation",
+      "user": "priya",
+      "request": { "type": "Vacation", "days": "6", "start": "+21" }
+    },
+    {
+      "label": "Diego is out sick for 3 days",
+      "user": "diego",
+      "request": { "type": "Sick", "days": "3", "start": "+1" }
+    }
+  ]
+}

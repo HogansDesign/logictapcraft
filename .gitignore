@@ -1,0 +1,59 @@
+# Operating systems
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editors and IDEs
+.idea/
+.vscode/
+.fleet/
+*.sublime-project
+*.sublime-workspace
+.nova/
+*.sw[a-p]
+*~
+\#*\#
+.\#*
+*.orig
+*.rej
+*.bak
+
+# Tool caches and debug logs
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+.php_cs.cache
+.phpstan.cache/
+.psalm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.eslintcache
+/coverage/
+
+# Secrets anywhere: env files (the .dist templates are kept) and private keys
+.env
+.env.*
+!.env.dist
+*.pem
+*.key
+*.p12
+
+# This package: what Composer installs to try it, and its lock (a library's dependencies resolve
+# in the project that requires it)
+/vendor/
+/composer.lock
+# Its test summary ships in coverage/ (ignored above); a coverage report never does
+!/coverage/
+/coverage/*
+!/coverage/TEST-SUMMARY.md

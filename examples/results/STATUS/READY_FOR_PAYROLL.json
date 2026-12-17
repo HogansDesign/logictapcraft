@@ -1,0 +1,190 @@
+{
+  "set": "STATUS · READY_FOR_PAYROLL",
+  "cases": [
+    {
+      "name": "the office names a payroll webhook",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "READY_FOR_PAYROLL",
+            "sequence": 1,
+            "passed": true,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.payroll_webhook"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a payroll webhook; its payroll system is told once the move is settled",
+            "fail": "LOG: the office has no payroll webhook; its payroll system is not told",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "call",
+                "on_condition": "on_pass",
+                "ids": [
+                  "notifyOfficePayroll"
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [
+          {
+            "action": "call",
+            "on_condition": "on_pass",
+            "ids": [
+              "notifyOfficePayroll"
+            ],
+            "sequence": 1
+          }
+        ]
+      },
+      "handled": [
+        [
+          {
+            "name": "notifyOfficePayroll",
+            "status": 501,
+            "ok": false,
+            "message": "Not Implemented"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a blank webhook",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "READY_FOR_PAYROLL",
+            "sequence": 1,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.payroll_webhook"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a payroll webhook; its payroll system is told once the move is settled",
+            "fail": "LOG: the office has no payroll webhook; its payroll system is not told",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "call",
+                "on_condition": "on_pass",
+                "ids": [
+                  "notifyOfficePayroll"
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "no webhook in the office's data",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": "This rule set Passed.",
+        "evaluations": [
+          {
+            "id": 0,
+            "type": "STATUS",
+            "area": "READY_FOR_PAYROLL",
+            "sequence": 1,
+            "passed": false,
+            "on_fail": "LOG",
+            "on_pass": "CONTINUE",
+            "target": [
+              "office.payroll_webhook"
+            ],
+            "operator": "exists",
+            "criteria": null,
+            "pass": "PASS: the office has a payroll webhook; its payroll system is told once the move is settled",
+            "fail": "LOG: the office has no payroll webhook; its payroll system is not told",
+            "warn": null,
+            "sub_rule": [],
+            "reaction": [
+              {
+                "action": "call",
+                "on_condition": "on_pass",
+                "ids": [
+                  "notifyOfficePayroll"
+                ]
+              }
+            ]
+          }
+        ],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 1
+        },
+        "reactions": []
+      }
+    },
+    {
+      "name": "the office's data fails to load",
+      "result": {
+        "success": true,
+        "conclusion_by": null,
+        "conclusion_notice": null,
+        "evaluations": [],
+        "warnings": [],
+        "failed_without_blocking": {
+          "warned": 0,
+          "logged": 0
+        },
+        "reactions": [],
+        "engine_error": {
+          "message": "1 rule dropped out of the evaluation",
+          "dropped": [
+            {
+              "rule": {
+                "id": 0,
+                "sequence": 1
+              },
+              "reason": "source_unavailable",
+              "message": "data source \"office\" is unavailable (fetch_failed); it reads \"office.payroll_webhook\"",
+              "context": {
+                "source": "office",
+                "source_reason": "fetch_failed",
+                "detail": null,
+                "criteria": null,
+                "reads": [
+                  "office.payroll_webhook"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

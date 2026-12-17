@@ -1,0 +1,250 @@
+<!-- audience: adopter, author · depth: guide -->
+<!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
+# The Practice Lane
+
+_Last updated: 2026-12-16 21:47:09 CST_
+
+A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
+
+1. **Export** a rule from Rule Manager ([export and import](rule-manager.md#the-editor-as-shipped)), then
+   **Import a rule** here. Or start with **Import the demo rules**, or a **+ New rule** of your own.
+2. The import is a **copy**: its type and area end `_COPY`, it goes at the end of that set, and no rule is
+   ever replaced. Each value it reads is added to your **Practice Lane DataSource**, a guess you change to
+   your own.
+3. **Work on it:** the rule in the Rule Editor below, its values in the Practice Lane DataSource, each with
+   its own Save, kept for the next visit.
+4. **Run it** runs the rule set you pick on your data in both engines, JavaScript in the browser and PHP on
+   the server, and shows whether they agree and what the browser engine logged.
+5. Happy with it? **Export** it from the lane's editor and **Import** it in Rule Manager, where it comes in
+   switched off and unsaved, still named `_COPY`: give it the type and area your app asks for, then save. A
+   copy of the demo's rules starts `SC_`, a reserved name there, so it needs a name of your own first.
+
+Each round trip puts the rule record in your hands, field by field: that is what builds confidence in it.
+
+---
+
+## The page
+
+```
+┌ The Practice Lane ───────────────────────────────────────────────────────────┐
+│ Try a rule before it is real. …                                              │
+│ [Import a rule] [Import the demo rules]                                      │
+│ ┌ ▾ Run it ────────────────────────────────────────────────────────────────┐ │
+│ │ A rule set is every rule of …  Rule sets   A data source is … Data sources │ │
+│ │ Rule set                                                                 │ │
+│ │ [STATUS_COPY · APPROVED_COPY ▾]     [DataSource Editor] [Run it]         │ │
+│ │ LOG LEVELS ☑ ERROR ☑ WARN ☑ INFO ☐ DEBUG                                 │ │
+│ │ Both engines agree.                                                      │ │
+│ │ ┌ JavaScript (this browser) ──┐ ┌ PHP (the server) ──────────┐           │ │
+│ │ │ Stopped by rule 1.1         │ │ Stopped by rule 1.1        │           │ │
+│ │ │ Log (1 line)         [Copy] │ └────────────────────────────┘           │ │
+│ │ └─────────────────────────────┘                                          │ │
+│ └──────────────────────────────────────────────────────────────────────────┘ │
+│ ▾ Your practice rules (the Rule Editor)                                      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Part | What it is |
+|---|---|
+| Header | **The Practice Lane**, one line on what it is for, a link to this page, and the two imports: **Import a rule** and **Import the demo rules** ([importing](#importing)) |
+| A note | While the practice store holds no rule: how to start (import one, start from the demo's rules, or add a new rule below) |
+| Run it | Shown once the practice store holds a rule: above **Rule set**, what a rule set is, and above **DataSource Editor**, what a data source is, each a sentence with its docs link; the rule set picked, run on the saved data source in both engines, side by side ([Run it](#run-it)), with the **DataSource Editor** button beside it ([the Practice Lane DataSource](#the-practice-lane-datasource)), and each engine's log at the bottom of its card ([the logs](#the-logs)). A card that folds: open on a first visit, then as it was left. What an import did is said here too |
+| Screen readers | As in Rule Manager ([the editor as shipped](rule-manager.md#the-editor-as-shipped)); and here, whether the engines agree is said when a run ends (a disagreement at once), and not again when a log level is switched; each engine's card and its result are named and reached by **Tab**; in the DataSource Editor each value is named by its place (**Value 2: key**, **Value 2: type**, **Remove value 2**) and reads its own error, and after a type is changed or a value removed the focus stays in its row, or moves to the row now in its place ([accessibility](accessibility.md)) |
+| Your practice rules | The Rule Editor as it ships (`SwitchCraftEditor`), every part of it, as in Rule Manager: search, filters, tags, **+ New rule**, **Save**, **Delete**, **History**, **Export** and **Import**, over the practice store. Open when the page loads; as in Rule Manager, no rule is listed until a search, a type, an area or a tag narrows the list |
+
+## Importing
+
+**Import a rule** opens the Import dialog, the same one Rule Manager's **Import** opens: one rule as JSON, as
+Export writes it, pasted or from a file. Text that is not one rule is refused in the dialog, by name.
+**Import the demo rules** reads the demo's rule set (the Time Off Request form's, seven rules) and imports
+them all, in their order. Either way, one request, `POST {practice}/import {rules, data}`, all or nothing:
+
+```
+the rules ─┬─ each a copy: type and area end _COPY  ─► STATUS · APPROVED becomes STATUS_COPY · APPROVED_COPY
+           ├─ each at the end of its set, in order  ─► never replacing a rule; its sub-rules numbered under it
+           │                                           (switched on or off as it came)
+           ├─ refused: 422, nothing saved, the rule named by its place, the reason said in the dialog
+           └─ failed (a store down): 500, nothing saved, every rule it had saved taken back out
+the data ──┬─ a row for each value the rules read   ─► the guesses below
+           └─ added to your data source             ─► every value already there kept as it is
+then        the editor lists their set, Run it picks it, and says how many values were added
+```
+
+| The rules read | Its row starts as |
+|---|---|
+| a number (`num_>`, `num_<=`, `between`, `outside`, …) | Number: the check's first number, `0` when it has none |
+| a date (`days_from_today_>=`, `date_tolerance`, `day_of_month_<=`, …) | Date: today |
+| `is_true` · `is_false` | Yes/No: yes · no |
+| `is_empty` | Empty |
+| `exists` | Text: `a value` |
+| `str_=` · `in_set` | Text: the check's first value, so it passes |
+| any other text (`str_!=`, `not_in_set`, `regex`) | Text, blank |
+| a `{{ source.field }}` in criteria | Number `0` beside a number or date check (a date's criteria counts days), else blank Text |
+
+The rows are a guess from each operator, never your data: change them in the **DataSource Editor**. The
+first rule to name a field decides its row; a path that is not `source.field`, or that would make a field both
+a value and a record, gets none. **Run it** then shows what drops out for want of data, as it would anywhere.
+
+## The Practice Lane DataSource
+
+The data the practice rules run on, added to by each import and kept: a student returning later
+finds it as they left it. The **DataSource Editor** button sits in the Run it card, beside **Run it**. The lane never reads
+the data source when the page opens: the button reads it as it is clicked (`GET {practice}/data`, the user's
+own: `{data, student_email, updated_by, updated_at, created_at}`, or `{data: null}`) and
+opens it in a modal, empty when none is saved. A store that can't be read is said in Run it, and no
+modal opens:
+
+```
+┌ Practice Lane DataSource ──────────────────────────────────────────────────── × ┐
+│ Your data                                   [+ Add a value]                     │
+│ [order.is_rush] [yes ▾] Yes/No ▾ [×]   ┃ Practice Data Source                   │
+│ [cart.sum     ] [420  ] Number ▾ [×]   ┃ What the engine reads: …               │
+│                                        ┃ { "order": { "is_rush": true },        │
+│                                        ┃   "cart": { "sum": 420 } }             │
+│                                                              [Close] [Save]     │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Your data** is a flat list, one row per field: its key (`source.field`), its value and its type. The
+author changes a value, adds their own with **+ Add a value** and takes any out with **×**; they never
+type JSON. Beside the rows (under them when the page is narrow), the **Practice Data Source** shows the
+data built from them, one record per source, exactly what Run it sends to both engines. **Save** writes it
+(`POST {practice}/data {data}`); while a row is wrong it waits, saying how many to fix.
+
+| Type | Typed as | Read as | Refused |
+|---|---|---|---|
+| Text | anything | the text as typed, digits too (`"420"`) | never |
+| Number | digits | a number, read as the engine reads one ([numbers as text](../reference/operators.md#numbers-as-text)) | anything else: `four`, `12 kg`, `0x1A`, `Infinity` |
+| Yes/No | yes or no | `true` or `false` | |
+| Date | a day | `YYYY-MM-DD` | a day that isn't one (`2026-02-30`) |
+| Empty | nothing | `null`, a field that holds nothing ([nothing](../concepts/evaluation-model.md#a-field-not-in-the-data-or-holding-nothing)) | |
+
+Opened, each saved value's type is read from the value: a boolean is Yes/No, a number Number, `null`
+Empty, a real day Date, other text Text; a record of fields goes a level deeper (`address.zip`). A list,
+or a record with no fields (`{}`), is shown and kept as it is, never edited. A row is left out of the data,
+with its error beside it, when its key isn't `source.field`, it is named twice, it would make a field both
+a value and a record of fields (`order.total` and `order.total.tax`), or its value isn't its type; Save
+waits until none is.
+
+## Run it
+
+**Run it**, shown once the practice store holds a rule, runs the rule set picked under it on the saved data
+source, in both engines at once, and shows the two results side by side. One run at a time: while a run is in flight the button is disabled, so a double click runs
+once. What a pass can still hide, and what to write instead, is in [rule authoring ›
+silent mistakes](rule-authoring.md#silent-mistakes).
+
+```
+Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run it is clicked
+        ├─ GET  {practice}/rules ─► the saved set, as the store serves it
+        ├─ JavaScript: createSwitchCraft({ rules: the set, document: null, logger: the Log, config: { debug } }).evaluate(type, area, data)
+        └─ PHP: POST {practice}/evaluate { type, area, data_sources: data, log_levels } ─► EvaluationController
+                                                    over the practice store ─► the result, its log, and the server's debug
+        both results compared ─► "Both engines agree." ("…: nothing ran." when no rule was evaluated) or each place they differ
+```
+
+| | |
+|---|---|
+| What runs | The rules **saved** in the set picked: **Rule set** lists every set the practice store holds, by type and then area, and an import picks the set it went into. A rule not yet saved isn't in the store. **Only rules switched on run**, as in every evaluation: the line above the results counts the set's rules and how many are on, and with none on says to switch one on in the editor |
+| On what | The saved data source, read from the store at each click, exactly as the **Practice Data Source** showed it when saved. Before one is saved it says so and sends nothing; a store that can't be read is said so, and nothing runs |
+| Each card | Top to bottom: the verdict, then **the result** itself, the whole of it, in a card coloured by its tone (green: passed; amber: passed with a warning, a failure that blocked nothing, or a rule that dropped out; red: stopped, or not run; plain: nothing ran), then the detail, then that engine's log, last |
+| The verdict | **Passed**, **Passed, but not every rule was checked** when a rule dropped out, under the caution lamp, since a rule that can't run blocks nothing, **Stopped by rule 1.1**, not evaluated, or **Nothing ran** when no rule was evaluated: none switched on, or every one switched on dropped out; the engines answer such a run as a pass, since an empty set fails open, so the card never calls it one |
+| The detail | The notice the person would see, what failed without blocking ("Failed without blocking: 2 warned, 1 only logged.", from `failed_without_blocking`), what dropped out of the set and why (`engine_error`), then what ran (each rule and sub-rule, passed, failed or off), the warnings, and the reactions it triggered |
+| Agreement | Both results as JSON, less a `call`'s receipts (`handled`, the PHP port's alone), compared place by place, types included (`1.1` is not `"1.1"`). Each difference is named by its path with both values |
+| Reactions | Listed, never run: the browser engine is given no page (`document: null`). A reaction acts on an adopter's own page (its element ids, its scripts against its DOM), so nothing on the Practice Lane's page is hidden or changed. The server runs a `call`'s handlers as it always does |
+| Logs | At the bottom of each card: [the logs](#the-logs), the browser engine's under its result, the PHP engine's under the server's |
+| Docs | The agreement, the verdict, the result and each list (Dropped out, Ran, Warnings, Reactions) link to the docs page that explains it |
+| The server | `{practice}/evaluate` is the package's `EvaluationController` over the practice store, given no data source of its own: the data is the request's. A server that can't answer is said so, and the browser's result still shows |
+
+### The logs
+
+What each engine logged on the run, one line each: its level (led by its road sign, the DevLogger's, from the
+theme's `--sc-sign-*`), its message, and its objects as JSON in a read-only text box under it, a few lines tall,
+to drag taller. **Copy** copies the lines a log shows as text, a line each, its objects as JSON after it. Neither prints to the
+browser's console.
+
+| | Log (the JavaScript card) | Server log (the PHP card) |
+|---|---|---|
+| What it is | What the browser engine logged ([DevLogger](dev-logger.md)); in your own app the same lines go to the browser's developer tools, at the levels your configuration's `logLevels` switches on ([DevLogger › levels](dev-logger.md#levels)) | What the PHP engine logged, exactly as your server's logger (PSR-3) got it: `{practice}/evaluate` answers it with the result |
+| Its debug | The SwitchCraft configuration's `debug` (the lane's `config`) | The PHP configuration's `debug` ([PHP configuration › debug](../reference/php-config.md#debug)) |
+| Debug off | No DEBUG line, and an error is its kind alone | No DEBUG line, and an error is its class alone |
+| Debug on | Every line whole: what each rule read and decided | The same |
+
+Debug is off unless you turn it on, because a line's detail can hold a host, a table or a secret: each card
+says which it is, and how to turn it on. Each run records every level both engines log; **Log levels**, under
+the rule set, shows or hides a level's lines in **both** logs at once, as you tick it, with no run again: ERROR,
+WARN and INFO at first, DEBUG too when the configuration's debug is on. A log's heading counts what it shows
+(`Server log (1 of 2 lines)`). Neither engine logs at CRITICAL, so it has no box, and a CRITICAL line (one your
+own code logged) always shows. The DevLogger's FOCUS level is not offered here: see
+[DevLogger › levels](dev-logger.md#levels).
+
+**Rule hits.** With rule hits on, both engines' runs are recorded in the practice store's own hits, never the
+rules': the PHP engine's when your PHP configuration's `hits.practice` is on, and the browser's when the lane's
+`config` has `hits: true` too, sent to `{practice}/record_hits` through the shipped transport
+([rule hits](rule-hits.md)). Recording never changes a result; a run the server won't record is a WARN line in the
+JavaScript card's Log.
+
+## Kept between visits
+
+The Practice Lane keeps, in this browser (the `storage` option, `localStorage` by default, under
+`switchcraft.practice-lane`), whether the Run it card is folded and the rule set it was left on: the next
+visit opens on it while the store still holds it, else on the first set. What is read back is held to its
+form; a store that can't be read or written keeps nothing, and the page works on. The rules and the data
+source are the practice store's, never the browser's.
+
+<!-- audience: adopter -->
+## The practice store
+
+| | |
+|---|---|
+| Store | The PHP config's `practice` key, shaped as `rules` ([PHP configuration](../reference/php-config.md#the-keys)): its own file or database, never the rules'. It holds any rule sets its authors import (copies, named `_COPY`) or make, and starts empty: nothing is seeded into it. It names no reserved sets: a copy of the demo's rules is the author's to change ([reserved sets](../reference/php-config.md#reserved-sets)). The sets are shared: every user sees and changes the same rules |
+| Data source | **One per user**, the acting user's own (`student_email`, the user the access control answers; at most one each), beside it: in MySQL the `switchcraft_practice_data` table of the practice store's database ([rule schema](../reference/rule-schema.md#practice-data-source-switchcraft_practice_data)); in files, `<rule file>.data.json` beside its rule file (`switchcraft-practice.json` → `switchcraft-practice.data.json`). It owns the rules imported into it: in MySQL, deleting it deletes them (`ON DELETE CASCADE`), and deleting a rule keeps it. `created_at` is kept for clearing old ones out |
+| Routes | At the JS config's `endpoints.practice`, every one the package's `Controllers/PracticeController`, over the practice store and its data source ([integrating a host](integrating-a-host.md#7-mount-the-rule-editor)): `{practice}/rules`, `/save`, `/history`, `/delete`, the editor's own (`EditorController`); `GET` and `POST {practice}/data` and `POST {practice}/import` ([importing](#importing)), `PracticeDataController`, which answers `403` with its reason, before anything is read or written, to a user no store can keep as a data source's student (not UTF-8 text; one of more than 255 characters is refused first, `403 USER_TOO_LONG`, as every section refuses it); and `POST {practice}/evaluate`, `EvaluationController` over the practice store with a `DataSourceService` that registers no source ([HTTP API › POST /evaluate](../reference/http-api.md#post-evaluate)), for Run it: asked any way but `POST` it is `405`, not labelled JSON `415` |
+
+<!-- /audience -->
+<!-- audience: adopter -->
+## Mounting it
+
+It ships in the package as **starter code**, as the editor does: an example to lift and shift into your
+own host, configured by its options, not production-ready public software. Every request it makes asks
+your access control for the `practice` section first (`AccessControlInterface`, [access](../reference/php-config.md#access)); the
+user it answers is who each save records.
+
+```html
+<link rel="stylesheet" href="/switchcraft/editor/editor.css">
+<div id="practice-lane"></div>
+<script type="module">
+  import config from '/assets/switchcraft.config.js';   // endpoints.practice: this environment's
+  import { PracticeLane } from '/switchcraft/editor/practice-lane.js';
+  new PracticeLane(document.getElementById('practice-lane'), { config }).mount();
+</script>
+```
+
+| Option | |
+|---|---|
+| `config` | the SwitchCraft configuration; its `endpoints.practice` is where the routes are |
+| `heading` | the lane's title's level, `1` to `3` (default `2`); its Rule Editor's title is one below it. Give `1` where the lane is the page's main heading |
+| `endpoint` | an address given in code, used in place of the config's |
+| `fetchOptions` | added to every request, as the editor's are |
+| `docs` | where the docs links go (each opens in a new tab, and says so: a ↗, and "opens in a new tab" for a screen reader): an address with a `{page}` slot, filled with the page's path (`guides/practice-lane`), its `#part` after the whole address. `'/docs/{page}'` for docs the host serves; by default the product repository's docs, as released (`https://github.com/HogansDesign/switchcraft/blob/main/docs/{page}.md`); `false` for no links. Any other value is refused, naming it |
+| `storage` | where [what is kept between visits](#kept-between-visits) is kept: `getItem` and `setItem`, as `localStorage` has them; `null` keeps nothing |
+| `now` | a function answering the moment "today" is read from: an import's dates, and what Run it evaluates on; the browser's clock by default |
+| `demo` | where **Import the demo rules** reads the demo's rules: by default the package's own, `public/modules/time-off-request/rules.json` beside the lane (`DEMO_RULES`); `false` for no such button. Any other value is refused, naming it |
+
+The code is `public/editor/practice-lane.js`: `PracticeLane` (the page) and `setsOf()` (the sets Run it
+offers); `public/editor/editor.js`'s `importDialog()` (the Import dialog, the Rule Editor's too); and
+`public/editor/practice-data.js`: `DataEditor` (Your data and the Practice Data Source), `rowsFrom()` (a
+saved data source as rows), `buildData()`, `readValue()` and `checkKey()` (values read, and the data built),
+`stubData()` (the rows an import adds) and `openDataSource()` (the modal and its Save); and
+`public/editor/practice-run.js`: `PracticeRun` (Run it, its `offer()` and `choose()` the set picker), `comparable()`, `differences()`, `summary()`,
+`tone()` (a result's colour), `logLine()`, `serverLine()` and `logText()`; and `public/editor/dom.js`'s `docsAt()`, `docsLink()` and
+`titled()` (the docs links, beside their headings).
+The server side is the package's `Controllers/PracticeController`, which hands each route to
+`EditorController`, `PracticeDataController` or `EvaluationController`, and the repositories
+(`PracticeDataRepositoryInterface`; `PracticeDataRepository` on MySQL, `JsonFilePracticeDataRepository`
+in a file).
+
+Its tests ship with it, in PHP (`testing/Practice/`, PHPUnit's `practice` suite) and JavaScript
+(`testing/js/practice/`, under Node with jsdom): run them where you installed the package, and start
+your own from them ([testing your implementation › the demo's and the Practice Lane's own tests](testing-your-implementation.md#the-demos-and-the-practice-lanes-own-tests)).
+
+<!-- /audience -->

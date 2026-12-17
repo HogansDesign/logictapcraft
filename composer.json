@@ -1,0 +1,57 @@
+{
+  "name": "hogansdesign/switchcraft",
+  "description": "Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. A rules engine for PHP and JavaScript.",
+  "type": "library",
+  "license": "Apache-2.0",
+  "keywords": [
+    "rules-engine",
+    "rule-engine",
+    "decision-engine",
+    "rules",
+    "automation",
+    "hooks",
+    "extensibility",
+    "workflow",
+    "validation",
+    "rule-editor",
+    "javascript"
+  ],
+  "homepage": "https://hogansdesign.net",
+  "support": {
+    "email": "support@hogansdesign.net",
+    "issues": "https://github.com/HogansDesign/switchcraft/issues",
+    "source": "https://github.com/HogansDesign/switchcraft",
+    "security": "https://github.com/HogansDesign/switchcraft/blob/main/SECURITY.md"
+  },
+  "require": {
+    "php": "^8.4",
+    "psr/log": "^3.0",
+    "psr/simple-cache": "^3.0"
+  },
+  "suggest": {
+    "ext-pdo_mysql": "To keep the rules in MySQL (Repositories\\RuleRepository; config rules.store mysql)",
+    "phpunit/phpunit": "To run the adopter kit and the demo's own tests (testing/, testing/phpunit.xml.dist) and to hold your own code to the kit"
+  },
+  "bin": [
+    "bin/switchcraft-demo",
+    "bin/switchcraft-cases",
+    "bin/switchcraft-benchmark"
+  ],
+  "autoload": {
+    "psr-4": {
+      "SwitchCraft\\": "src/",
+      "SwitchCraft\\Testing\\": "testing/"
+    }
+  },
+  "archive": {
+    "exclude": [
+      "/vendor",
+      "/node_modules"
+    ]
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

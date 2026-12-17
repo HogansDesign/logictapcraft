@@ -1,0 +1,7 @@
+# The shopper's pages: read on GitHub, never installed (Composer installs from the archive, which leaves them out)
+/about export-ignore
+# How to contribute, and GitHub's forms for it: the repository's, never an install's
+/CONTRIBUTING.md export-ignore
+/.github export-ignore
+# And this file, which says so: an install has no use for it
+/.gitattributes export-ignore

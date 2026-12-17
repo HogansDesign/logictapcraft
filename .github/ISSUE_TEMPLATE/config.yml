@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 James F. Hogan, Jr.
+
+blank_issues_enabled: false
+contact_links:
+  - name: A security issue
+    url: https://github.com/HogansDesign/switchcraft/security/advisories/new
+    about: Please report it privately, or email security@hogansdesign.net.
+  - name: Rather email?
+    url: mailto:support@hogansdesign.net
+    about: support@hogansdesign.net
