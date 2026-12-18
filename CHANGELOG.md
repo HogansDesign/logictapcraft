@@ -7,6 +7,15 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.1.0-beta.3] - 2026-12-17
+
+### Changed
+
+- **The package's keywords say what it is.** On Packagist it is listed under `rules-engine`, `rule-engine`,
+  `business-rules`, `decision-engine`, `rules`, `rule-editor` and `javascript`; `workflow`, `automation`,
+  `validation`, `hooks` and `extensibility` are gone, since SwitchCraft is none of a workflow engine, an automation
+  tool or an input validator.
+
 ## [0.1.0-beta.2] - 2026-12-17
 
 ### Added
@@ -36,5 +45,6 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/switchcraft/compare/v0.1.0-beta.2...HEAD
+[Unreleased]: https://github.com/HogansDesign/switchcraft/compare/v0.1.0-beta.3...HEAD
+[0.1.0-beta.3]: https://github.com/HogansDesign/switchcraft/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/HogansDesign/switchcraft/releases/tag/v0.1.0-beta.2

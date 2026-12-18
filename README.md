@@ -22,8 +22,8 @@ JavaScript.
 Each tap is one synchronous pass over one snapshot of data, with no chaining inside it and a fixed set
 of verdicts; how far it reaches is your data sources' and handlers'. It is not a workflow engine, feature
 flags, access control or a no-code platform: see [*When not to use SwitchCraft*](docs/concepts/when-not-to-use.md),
-and [*SwitchCraft and Its Neighbours*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.2/about/neighbours.md)
-for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.2/about/cost.md).
+and [*SwitchCraft and Its Neighbours*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/neighbours.md)
+for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/cost.md).
 
 ## Try it
 
@@ -64,7 +64,7 @@ A small core, maintained as PHP and JavaScript move on, and starter code given f
 but the languages; a security issue reported privately, through the repository's **Security** tab or to
 security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, to support@hogansdesign.net; a contribution, as
 `CONTRIBUTING.md` in the SwitchCraft repository on GitHub says. See
-[*What Is Promised*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.2/about/maintenance.md), and which parts are
+[*What Is Promised*](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/maintenance.md), and which parts are
 starter code, yours once copied, in [*Maintenance*](docs/concepts/maintenance.md).
 
 ## License
