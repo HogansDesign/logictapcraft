@@ -2,8 +2,7 @@
 # Copyright 2026 James F. Hogan, Jr.
 
 # The checks on every pull request into stage or main. A release reaches main in two hops: release/<version>
-# into stage, then stage into main; before the first release, trip/<n> branches walked the same road with a
-# change to README.md alone. The rules are .github/pull-request-check.php's; this file gathers what git holds
+# into stage, then stage into main. The rules are .github/pull-request-check.php's; this file gathers what git holds
 # for it. A release into stage is then installed into an empty project from the pull request's own tree, as an
 # adopter installs it, and run.
 name: pull request
@@ -32,10 +31,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch -q --tags origin
-          git diff --name-only "$BASE...HEAD" > "$RUNNER_TEMP/changed.txt"
           git tag -l > "$RUNNER_TEMP/tags.txt"
           git show "$BASE:CHANGELOG.md" > "$RUNNER_TEMP/base.md" 2> /dev/null || : > "$RUNNER_TEMP/base.md"
-          php .github/pull-request-check.php "$INTO" "$BRANCH" "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
+          php .github/pull-request-check.php "$INTO" "$BRANCH" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
 
   install:
     name: installs and runs
