@@ -67,8 +67,8 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | I want to… | Read |
 |---|---|
-| Decide whether SwitchCraft fits | [When not to use SwitchCraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.2/about/maintenance.md) |
-| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [SwitchCraft and its neighbours](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.2/about/neighbours.md) |
+| Decide whether SwitchCraft fits | [When not to use SwitchCraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/maintenance.md) |
+| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [SwitchCraft and its neighbours](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/neighbours.md) |
 | Run the same rules in the browser and on the server | [Two engines, one verdict](concepts/two-engines.md) → [Getting Started: JavaScript](getting-started/js.md) |
 | Install it and try it | [Getting Started: PHP](getting-started/php.md) · [JavaScript](getting-started/js.md) |
 | Say where the rules and the data files are | [PHP configuration](reference/php-config.md) · [JS configuration](reference/js-engine.md#switchcraft-configuration) |

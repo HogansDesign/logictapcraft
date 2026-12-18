@@ -6,13 +6,9 @@
   "keywords": [
     "rules-engine",
     "rule-engine",
+    "business-rules",
     "decision-engine",
     "rules",
-    "automation",
-    "hooks",
-    "extensibility",
-    "workflow",
-    "validation",
     "rule-editor",
     "javascript"
   ],
