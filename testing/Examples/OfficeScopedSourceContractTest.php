@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Examples;
+namespace LogicTapcraft\Testing\Examples;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\Testing\CallerTrustContractTestCase;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\Testing\CallerTrustContractTestCase;
 
 /**
  * The data source check for a source that checks its caller, held to OfficeScopedSource over the

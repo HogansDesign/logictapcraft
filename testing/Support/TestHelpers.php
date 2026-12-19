@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Support;
+namespace LogicTapcraft\Testing\Support;
 
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
@@ -27,7 +27,7 @@ trait TestHelpers
      */
     protected function scratch(?string $file = null, string $contents = ''): string
     {
-        $this->scratchDir ??= sys_get_temp_dir() . '/switchcraft-test-' . bin2hex(random_bytes(8));
+        $this->scratchDir ??= sys_get_temp_dir() . '/logictapcraft-test-' . bin2hex(random_bytes(8));
         if (!is_dir($this->scratchDir)) {
             mkdir($this->scratchDir, 0777, true);
         }

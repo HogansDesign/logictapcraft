@@ -1,0 +1,186 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * STARTER CODE: the LogicTapcraft theme. One palette and the tokens built on it, read by every screen the
+ * package ships (the Rule Editor and the Practice Lane, the demo, the demo's form) and by none of the
+ * engine. Linked on its own, or brought in by editor.css and demo.css, which import it.
+ *
+ * Three layers, change whichever is nearest what you want:
+ *   1. The palette (--ltc-asphalt-*, --ltc-yellow, the signals, the sources): the colours themselves,
+ *      traffic safety's, softened: charcoal rather than black, warm paper rather than white.
+ *   2. The tokens (--ltc-text, --ltc-surface, --ltc-stop, --ltc-accent, --ltc-source-*, …): what each colour
+ *      is used for. The stylesheets read only these. To blend into your own pages, set a handful of them.
+ *   3. The accents (--ltc-hazard, --ltc-hazard-soft, --ltc-lamp-*, --ltc-sign-*): the hazard stripe, its soft
+ *      form, the signal lamps, and the road sign that marks each log level. Set --ltc-hazard-size and
+ *      --ltc-hazard-soft-size to 0 to take the stripes away; --ltc-lamp-glow: 0 to take the glow off the
+ *      lamps. The signs are the log's own: the JS engine's DevLogger prints them (public/js/DevLogger.js
+ *      SIGNS) and the PHP port names them for a host's log (LogicTapcraft\Logging\LogSigns), each held to
+ *      these by a test, so change them here and there together.
+ *
+ * Set any of them on :root, or on an element that holds the screens, after this file is linked:
+ *
+ *   :root { --ltc-accent: #0d6efd; --ltc-on-accent: #fff; --ltc-hazard-size: 0; --ltc-hazard-soft-size: 0; }
+ *
+ * Light by default. Dark when the page says so on an element above the screens (data-theme="dark", or
+ * Bootstrap's data-bs-theme="dark"); the screens follow the page they sit in, never the browser alone.
+ */
+:root {
+    /* 1. The palette */
+    --ltc-asphalt-900: #2b2d31;     /* charcoal: text, the header */
+    --ltc-asphalt-700: #45484d;
+    --ltc-asphalt-500: #62656b;
+    --ltc-asphalt-300: #b8b9b6;
+    --ltc-concrete-200: #e0ded8;
+    --ltc-concrete-100: #e9e7e1;
+    --ltc-concrete-50: #f3f2ee;
+    --ltc-paper: #fdfcfa;
+
+    --ltc-yellow: #f2c94c;          /* the sign's yellow, worn a little */
+    --ltc-yellow-soft: #fbf1d2;
+    --ltc-yellow-ink: #5c4a12;
+
+    --ltc-red: #b23f33;             /* stop */
+    --ltc-red-soft: #f8e9e5;
+    --ltc-red-ink: #7a2a21;
+    --ltc-amber: #8e5d0b;           /* caution, as text; the lamp is brighter */
+    --ltc-amber-soft: #fbf0dc;
+    --ltc-amber-ink: #5f3d06;
+    --ltc-green: #2e7552;           /* go */
+    --ltc-green-soft: #e7f1ea;
+    --ltc-green-ink: #1d4d36;
+    --ltc-blue: #36689e;            /* the guide sign's blue: information */
+    --ltc-blue-soft: #e8eff7;
+    --ltc-blue-ink: #244a73;
+    --ltc-purple: #6a5a96;          /* the toll lane's purple */
+
+    /* Where a value comes from, one colour per source: quiet, so the signals stay the loudest thing. */
+    --ltc-source-1: #466a90;        /* slate blue */
+    --ltc-source-2: #5f6670;        /* slate */
+    --ltc-source-3: #3b7163;        /* sage */
+    --ltc-source-4: #6b6194;        /* heather */
+    --ltc-source-5: #9a5a42;        /* clay: the recreation sign's brown */
+    --ltc-source-6: #66703a;        /* olive */
+
+    /* 2. The tokens */
+    --ltc-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ltc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ltc-radius: 6px;
+
+    --ltc-page: var(--ltc-concrete-50);           /* behind the cards */
+    --ltc-surface: var(--ltc-paper);              /* a card, a field, a modal */
+    --ltc-surface-soft: var(--ltc-concrete-50);   /* a panel inside one */
+    --ltc-surface-sunk: var(--ltc-concrete-100);  /* code, a tag, a field that can't be changed */
+    --ltc-text: var(--ltc-asphalt-900);
+    --ltc-muted: var(--ltc-asphalt-500);
+    --ltc-border: var(--ltc-concrete-200);
+    --ltc-border-strong: var(--ltc-asphalt-300);
+    --ltc-field-edge: #808388;                   /* the edge of a field, a switch's track: 3:1 on every surface, light or dark */
+
+    --ltc-accent: var(--ltc-yellow);              /* the brand: the main button, the focus ring */
+    --ltc-on-accent: var(--ltc-asphalt-900);
+    --ltc-accent-soft: var(--ltc-yellow-soft);
+    --ltc-accent-ink: var(--ltc-yellow-ink);
+    --ltc-strong: var(--ltc-asphalt-900);         /* a dark mark: a step's number, a picked item */
+    --ltc-on-strong: var(--ltc-paper);
+
+    --ltc-stop: var(--ltc-red);
+    --ltc-stop-soft: var(--ltc-red-soft);
+    --ltc-stop-ink: var(--ltc-red-ink);
+    --ltc-on-stop: var(--ltc-paper);
+    --ltc-caution: var(--ltc-amber);
+    --ltc-caution-soft: var(--ltc-amber-soft);
+    --ltc-caution-ink: var(--ltc-amber-ink);
+    --ltc-go: var(--ltc-green);
+    --ltc-go-soft: var(--ltc-green-soft);
+    --ltc-go-ink: var(--ltc-green-ink);
+    --ltc-info: var(--ltc-blue);
+    --ltc-info-soft: var(--ltc-blue-soft);
+    --ltc-info-ink: var(--ltc-blue-ink);
+    --ltc-off: var(--ltc-asphalt-300);            /* switched off */
+
+    --ltc-focus: var(--ltc-accent);
+    --ltc-backdrop: rgba(43, 45, 49, .4);
+    --ltc-shadow: 0 1px 4px rgba(43, 45, 49, .08);
+
+    /* 3. The accents */
+    --ltc-hazard-a: var(--ltc-yellow);
+    --ltc-hazard-b: var(--ltc-asphalt-900);
+    --ltc-hazard-size: 6px;                      /* the full stripe: the site's edges, the loudest caution */
+    --ltc-hazard: repeating-linear-gradient(-45deg, var(--ltc-hazard-a) 0 10px, var(--ltc-hazard-b) 10px 20px);
+    --ltc-hazard-soft-size: 3px;                 /* the soft stripe: under the demo's intro, a modal's top */
+    --ltc-hazard-soft: repeating-linear-gradient(-45deg, var(--ltc-accent-soft) 0 8px, var(--ltc-border) 8px 16px);
+    --ltc-lamp-stop: #e5544a;
+    --ltc-lamp-caution: #f0a43a;
+    --ltc-lamp-go: #3fb97a;
+    --ltc-lamp-off: var(--ltc-asphalt-300);
+    --ltc-lamp-glow: 4px;
+    --ltc-sign-critical: "\1F6D1";              /* 🛑 the stop sign */
+    --ltc-sign-error: "\26D4";                  /* ⛔ no entry */
+    --ltc-sign-warn: "\26A0\FE0F";              /* ⚠️ the warning sign */
+    --ltc-sign-info: "\2139\FE0F";              /* ℹ️ information */
+    --ltc-sign-debug: "\1F6A7";                 /* 🚧 the work zone: the run, step by step */
+    --ltc-sign-focus: "\1F6A6";                 /* 🚦 the signal: lines written with focus() */
+}
+
+[data-theme="dark"], [data-bs-theme="dark"] {
+    --ltc-page: #16171a;
+    --ltc-surface: #1e2023;
+    --ltc-surface-soft: #232528;
+    --ltc-surface-sunk: #2a2c30;
+    --ltc-text: #e6e4de;
+    --ltc-muted: #a4a6ab;
+    --ltc-border: #3a3c41;
+    --ltc-border-strong: #5a5d63;
+
+    --ltc-accent-soft: #383017;
+    --ltc-accent-ink: #f6dc8c;
+    --ltc-strong: var(--ltc-yellow);
+    --ltc-on-strong: var(--ltc-asphalt-900);
+
+    --ltc-stop: #f07a6e;
+    --ltc-stop-soft: #3a201d;
+    --ltc-stop-ink: #f5c2bb;
+    --ltc-on-stop: var(--ltc-asphalt-900);
+    --ltc-caution: #e9b25a;
+    --ltc-caution-soft: #382b16;
+    --ltc-caution-ink: #f3d6a6;
+    --ltc-go: #5fc391;
+    --ltc-go-soft: #17301f;
+    --ltc-go-ink: #b5e2cb;
+    --ltc-info: #7fa9db;
+    --ltc-info-soft: #1a2738;
+    --ltc-info-ink: #c3d6ee;
+    --ltc-off: #5a5d63;
+    --ltc-purple: #ab9bd8;
+    --ltc-source-1: #86a7cc;
+    --ltc-source-2: #a3a9b2;
+    --ltc-source-3: #7fb8a8;
+    --ltc-source-4: #a99fd0;
+    --ltc-source-5: #d3967c;
+    --ltc-source-6: #adb779;
+
+    --ltc-hazard-b: #111214;
+    --ltc-backdrop: rgba(0, 0, 0, .55);
+    --ltc-shadow: 0 1px 6px rgba(0, 0, 0, .4);
+    --ltc-lamp-off: #4a4d52;
+}
+
+/*
+ * The accents as classes, for a host's own markup too.
+ *   .ltc-hazard          a band of the full stripe, --ltc-hazard-size tall (nothing at 0)
+ *   .ltc-hazard-soft     a band of the soft stripe, --ltc-hazard-soft-size tall
+ *   .ltc-lamp            a signal lamp: add ltc-lamp-stop, ltc-lamp-caution, ltc-lamp-go or ltc-lamp-off
+ */
+.ltc-hazard { display: block; height: var(--ltc-hazard-size); background: var(--ltc-hazard); border-radius: 2px; }
+.ltc-hazard-soft { display: block; height: var(--ltc-hazard-soft-size); background: var(--ltc-hazard-soft); border-radius: 2px; }
+.ltc-lamp {
+    display: inline-block; flex: none; width: .7em; height: .7em; border-radius: 50%; vertical-align: middle;
+    --ltc-lamp: var(--ltc-lamp-off);
+    background: var(--ltc-lamp);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset, 0 0 var(--ltc-lamp-glow) var(--ltc-lamp);
+}
+.ltc-lamp-stop { --ltc-lamp: var(--ltc-lamp-stop); }
+.ltc-lamp-caution { --ltc-lamp: var(--ltc-lamp-caution); }
+.ltc-lamp-go { --ltc-lamp: var(--ltc-lamp-go); }
+.ltc-lamp-off { --ltc-lamp: var(--ltc-lamp-off); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset; }

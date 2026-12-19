@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Support;
+namespace LogicTapcraft\Testing\Support;
 
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Repositories\ArrayRuleRepository;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\ArrayRuleRepository;
 
 /**
  * An in-memory RuleRepositoryInterface for tests: no database, no file. The placement rules are

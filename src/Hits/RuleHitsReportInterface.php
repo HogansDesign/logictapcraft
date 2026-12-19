@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 /**
  * What the recorded hits say about a store's rules over the last days: which active rules were never met, which
@@ -23,7 +23,7 @@ interface RuleHitsReportInterface
     /**
      * The report over the last $days days.
      *
-     * @param int $days whole days, 1 to SwitchCraftConfig::MOST_KEEP_DAYS
+     * @param int $days whole days, 1 to LogicTapcraftConfig::MOST_KEEP_DAYS
      * @return array{
      *     days: int, runs: int, hits: int, recording_since: ?string,
      *     never_met: array{count: int, rules: list<array{rule_id: int, type: string, area: string, sequence: int, description: ?string}>},

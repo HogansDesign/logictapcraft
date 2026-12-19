@@ -7,6 +7,40 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.1.0-beta.4] - 2026-12-18
+
+### Changed
+
+- **SwitchCraft is now Logic Tapcraft**, Tapcraft for short, and `LogicTapcraft` in code. The name changes everywhere;
+  what a rule means and how it decides do not. The package is `hogansdesign/logictapcraft`, and nothing more is released
+  as `hogansdesign/switchcraft`. To move from an earlier beta:
+  - **Composer:** `composer remove hogansdesign/switchcraft`, then `composer require hogansdesign/logictapcraft:^0.1@beta`.
+  - **PHP:** the namespace `SwitchCraft\` is `LogicTapcraft\`, and the classes that held the name follow it
+    (`SwitchCraftService` is `LogicTapcraftService`).
+  - **JavaScript:** `switchcraft.js` is `logictapcraft.js`, `createSwitchCraft` is `createLogicTapcraft`, and every other
+    export that held the name follows it.
+  - **Config, CSS and commands:** `switchcraft.config.php` and `switchcraft.config.js` are `logictapcraft.config.*`,
+    `SWITCHCRAFT_DB_USER` and `SWITCHCRAFT_DB_PASSWORD` are `LOGICTAPCRAFT_DB_*`, the stylesheets and classes named
+    `switchcraft…` are `logictapcraft…` (the short prefixes too: `sc-` is `ltc-`, `scd-` is `ltcd-`), and the three
+    commands are `logictapcraft-demo`, `-cases` and `-benchmark`.
+  - **MySQL:** every `switchcraft_*` table, function, procedure and trigger is `logictapcraft_*`. The schema file drops and
+    creates its own: export your rules first, build the new schema, then import them.
+  - **The reserved sets** start `LTC_` where they started `SC_`.
+  - **Your cache** needs nothing: its keys have new names, so the first request of each fills it again.
+- **A rule set is now called Tap Rules.** A tap is the place in your code that calls `evaluate(type, area)`; its Tap Rules
+  are the rules of that type and area. How they are stored, matched and decided is unchanged. The names that move:
+  - **PHP:** `RuleSourceInterface::ruleSet()` is `tapRules()`, so a rule store of your own renames that method;
+    `Services::ruleSets()` is `tapRules()`, `RuleSetController` is `TapRulesController`, and `RuleSetCache` is `TapRulesCache`.
+    `LogicTapcraftService`'s argument `$ruleSet` is `$tapRules`, if you pass it by name.
+  - **JavaScript:** `RuleManager.getRuleSet()` is `getTapRules()`, `evaluateRuleSet()` is `evaluateTapRules()`, and the config's
+    `endpoints.ruleSet` is `endpoints.tapRules`. A transport of your own answers the action `get_tap_rules`, where it
+    answered `get_rule_set`.
+  - **HTTP:** `POST /rule-set` is `POST /tap-rules`, its body and answer unchanged.
+  - **A page module's `module.json`:** `ruleset` is `tap`.
+  - **What you read:** a pass says `These Tap Rules Passed.` where it said `This rule set Passed.`, and the log says
+    `Tap Rules evaluated.` where it said `Rule set evaluated.`: change any alert or test that matches the old words, and
+    record your rule cases' results again.
+
 ## [0.1.0-beta.3] - 2026-12-17
 
 ### Changed
@@ -45,6 +79,7 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/switchcraft/compare/v0.1.0-beta.3...HEAD
-[0.1.0-beta.3]: https://github.com/HogansDesign/switchcraft/releases/tag/v0.1.0-beta.3
-[0.1.0-beta.2]: https://github.com/HogansDesign/switchcraft/releases/tag/v0.1.0-beta.2
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.1.0-beta.4...HEAD
+[0.1.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.4
+[0.1.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.3
+[0.1.0-beta.2]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.2

@@ -8,11 +8,11 @@
  * message.
  *
  * Pass what reads the file (a fetch, an import, rules held in memory); the source asks it on every
- * rule set, so a file edited meanwhile is read as it now is. Hand the source to createSwitchCraft as its
+ * tap's rules, so a file edited meanwhile is read as it now is. Hand the source to createLogicTapcraft as its
  * `rules`:
  *
  *   const rules = createFileRuleSource(async () => (await fetch('/rules/time-off.json')).json());
- *   const switchCraft = createSwitchCraft({ rules, transport });
+ *   const logicTapcraft = createLogicTapcraft({ rules, transport });
  *
  * It answers the rows of a (type, area), matched exactly, in the file's order, each a copy; the engine
  * orders the set and skips a switched-off rule itself, and a row it refuses drops out alone.
@@ -20,13 +20,13 @@
  * @param {function(): Promise<*>|*} read answers the file, parsed
  * @returns {function(string, string): Promise<object[]>}
  */
-import { SwitchCraftError } from '../engine/errors.js';
+import { LogicTapcraftError } from '../engine/errors.js';
 import Rule from '../Rule.js';
 export function createFileRuleSource(read) {
     return async (type, area) => {
         const file = await read();
         const problem = ruleFileProblem(file);
-        if (problem !== null) throw new SwitchCraftError(problem);
+        if (problem !== null) throw new LogicTapcraftError(problem);
         return file.rules.filter(r => r.type === type && r.area === area).map(r => structuredClone(r));
     };
 }

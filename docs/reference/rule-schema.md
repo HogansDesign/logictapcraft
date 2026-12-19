@@ -2,24 +2,24 @@
 <!-- summary: The stored row, the operator catalog, the triggers, the rule hits tables, the schema file, `rule_definition.json` -->
 # Rule Schema
 
-_Last updated: 2026-12-16 23:30:00 CST_
-A rule is kept in two shapes, which this page defines: the **stored row**, in the `switchcraft_rule`
+_Last updated: 2026-12-18 19:09:01 CST_
+A rule is kept in two shapes, which this page defines: the **stored row**, in the `logictapcraft_rule`
 table, and the **delivered file**, `rule_definition.json`. The `Rule` class in each port reads either by
 the same rules, with the same refusals.
 
 ---
 
-## Stored row: `switchcraft_rule`
+## Stored row: `logictapcraft_rule`
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | bigint, auto-increment | **Per environment. Never used to identify a rule.** Read as a whole number from 0 to 9007199254740991 (the largest JavaScript holds exactly), or its digits as text; null or left out is 0 (not stored yet); anything else is refused |
-| `active` | tinyint 0/1, default 0 | An inactive rule never reaches an evaluation: `RuleRepository::ruleSet()` leaves it out, and both engines skip one handed to them, before the rest of its row is read (`0`, `false` or `"0"`), so it is never in the result, its reactions or `engine_error`. Both `Rule` classes read `1`, `0`, `true`, `false`, `"1"`, `"0"` and nothing else (`"yes"`, `2`, `null` and `"true"` are refused); required: a row handed to the engine without it is refused, never read as off. In the store it is never missing: the column starts a rule off (`DEFAULT 0`), and Rule Manager creates rules and sub-rules switched off |
-| `type` | varchar(64), not blank, no surrounding spaces | **A grouping, not a fixed list**. With `area`, it's how the host targets a rule set: it asks for (type, area), e.g. `STATUS · APPROVED`, `FORM_LOAD · TIME_OFF_REQUEST`. Use few, on purpose. A type or area that starts `SC_` is reserved for SwitchCraft's own sets ([reserved sets](php-config.md#reserved-sets)) |
-| `area` | varchar(128), not null, not blank, no surrounding spaces | The other half of the grouping, free text: whatever the adopter groups by (in an app a status, screen or feature; elsewhere a station, a sensor, a tenant). A rule set is an exact (type, area) match: there is no global area. **Both `type` and `area` are required, with no default**, and refused with whitespace of any kind at either end (a no-break space or byte-order mark included), because `" APPROVED"` never matches `APPROVED` |
-| `sequence` | `smallint unsigned` `NOT NULL`, no default (a rule without one is refused), `CHECK (sequence >= 1)` | Evaluation order within the rule set: both engines evaluate a set's active rules by `sequence`, whatever order they are handed over in. A whole number from 1 to 999: a rule set holds at most 999 rules, as a rule holds at most 999 sub-rules (whose sequences are in `sub_rule`, below, never this column); the column's room above 999 is the stores' own, to lift a rule out while its set closes up. Required, **unique per (type, area)** (`UNIQUE KEY type_area_sequence`), not across the table, and kept 1 … n with no gap where rules are written (`RuleRepositoryInterface::place()` and `delete()` keep it so; `save()` refuses, before writing, a rule that would leave a gap, and both refuse a rule that would join a set already holding 999). Both `Rule` classes refuse anything else (left out, null, 0, past 999, a fraction, a boolean, other text); a digit string is read as its number, and so is a decimal column's `"3.000"` (an adopter's own table may keep one) |
+| `active` | tinyint 0/1, default 0 | An inactive rule never reaches an evaluation: `RuleRepository::tapRules()` leaves it out, and both engines skip one handed to them, before the rest of its row is read (`0`, `false` or `"0"`), so it is never in the result, its reactions or `engine_error`. Both `Rule` classes read `1`, `0`, `true`, `false`, `"1"`, `"0"` and nothing else (`"yes"`, `2`, `null` and `"true"` are refused); required: a row handed to the engine without it is refused, never read as off. In the store it is never missing: the column starts a rule off (`DEFAULT 0`), and Rule Manager creates rules and sub-rules switched off |
+| `type` | varchar(64), not blank, no surrounding spaces | **A grouping, not a fixed list**. With `area`, it's how the host targets a tap's rules: it asks for (type, area), e.g. `STATUS · APPROVED`, `FORM_LOAD · TIME_OFF_REQUEST`. Use few, on purpose. A type or area that starts `LTC_` is reserved for Logic Tapcraft's own sets ([reserved sets](php-config.md#reserved-sets)) |
+| `area` | varchar(128), not null, not blank, no surrounding spaces | The other half of the grouping, free text: whatever the adopter groups by (in an app a status, screen or feature; elsewhere a station, a sensor, a tenant). A tap's rules are an exact (type, area) match: there is no global area. **Both `type` and `area` are required, with no default**, and refused with whitespace of any kind at either end (a no-break space or byte-order mark included), because `" APPROVED"` never matches `APPROVED` |
+| `sequence` | `smallint unsigned` `NOT NULL`, no default (a rule without one is refused), `CHECK (sequence >= 1)` | Evaluation order within the Tap Rules: both engines evaluate a set's active rules by `sequence`, whatever order they are handed over in. A whole number from 1 to 999: a tap has at most 999 rules, as a rule holds at most 999 sub-rules (whose sequences are in `sub_rule`, below, never this column); the column's room above 999 is the stores' own, to lift a rule out while its set closes up. Required, **unique per (type, area)** (`UNIQUE KEY type_area_sequence`), not across the table, and kept 1 … n with no gap where rules are written (`RuleRepositoryInterface::place()` and `delete()` keep it so; `save()` refuses, before writing, a rule that would leave a gap, and both refuse a rule that would join a set already holding 999). Both `Rule` classes refuse anything else (left out, null, 0, past 999, a fraction, a boolean, other text); a digit string is read as its number, and so is a decimal column's `"3.000"` (an adopter's own table may keep one) |
 | `target` | varchar(1000): a JSON array of data paths | Stored as text. Example: `["request.start"]`. **Required**: a non-empty array of dotted paths, none with surrounding whitespace, as many as the operator reads: two for `date_tolerance`, one otherwise |
-| `operator_id` | FK → `switchcraft_operator.id` | Rule Manager saves by **operator name** and looks up the id. Read as `id` is |
+| `operator_id` | FK → `logictapcraft_operator.id` | Rule Manager saves by **operator name** and looks up the id. Read as `id` is |
 | `criteria` | TEXT, nullable | **JSON, as text**: `'[180]'`, `'["{{ policy.max_days }}"]'`, `'["SICK","VACATION"]'`, held to its operator's notation ([operators › criteria notation](operators.md#criteria-notation)). MySQL returns it as text and both `Rule` classes decode it; text that isn't JSON (`5`, `SICK`, `[A-Z]{3}`, `['policy.max']`) is refused. `NULL`, `''` and `'null'` are no criteria. A sub-rule's criteria is the JSON value itself |
 | `sub_rule` | JSON, nullable | An array of sub-rule objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager). See below |
 | `reaction` | JSON, nullable | An array of reaction objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager; a sub-rule's `reaction` too). See below |
@@ -29,9 +29,9 @@ the same rules, with the same refusals.
 | `description` | varchar(2000), nullable | Free text in the author's own words, as in the delivered file: at most 2,000 characters. Read as the messages are |
 | `tags` | JSON, `NOT NULL DEFAULT (JSON_ARRAY())`, `CHECK (JSON_TYPE(tags) = 'ARRAY')` | The author's labels for finding the rule, on the parent rule only; evaluation never reads them. A list of 0 to 20 tags (`["Payroll", "time off"]`), `[]` for none; a row without the column, or a delivered file without the key, has none. Each tag is text of 1 to 40 characters (an accent or an emoji is one), with no whitespace of any kind at either end and no line break or control character; its case is kept as typed. A tag appears once, compared without case as both ports' regular expressions compare it (Unicode simple case folding: `Payroll` is `payroll`, `Café` is `CAFÉ`, `ß` is not `SS`). `null`, text, an object, or a list breaking any of these is refused, with the same message in both `Rule` classes |
 | `updated_by`, `updated_at`, `created_at` | | Audit fields. Excluded from fingerprints. `updated_by` is text (whatever the host's access control names its user: an address, a login, an id), read as text; it has no default, so every write names its user; `updated_at` and `created_at` are text as the store writes it (`2026-11-19 20:55:22`) or null, kept as they are; anything else is refused |
-| `practice_data_id` | bigint, nullable; FK → `switchcraft_practice_data.id` `ON DELETE CASCADE` | **Not part of the rule.** The Practice Lane's data source that owns the rule: deleting the data source deletes it. `NULL` for every other rule, and always in a store that is not the practice store. `RuleRepository` never reads or writes it, so a rule reads the same with it or without it |
+| `practice_data_id` | bigint, nullable; FK → `logictapcraft_practice_data.id` `ON DELETE CASCADE` | **Not part of the rule.** The Practice Lane's data source that owns the rule: deleting the data source deletes it. `NULL` for every other rule, and always in a store that is not the practice store. `RuleRepository` never reads or writes it, so a rule reads the same with it or without it |
 
-**Text is stored exactly.** All four tables (`switchcraft_rule`, `switchcraft_rule_history`, `switchcraft_operator`, `switchcraft_practice_data`) are `utf8mb4` with the `utf8mb4_0900_bin` collation: (type,
+**Text is stored exactly.** All four tables (`logictapcraft_rule`, `logictapcraft_rule_history`, `logictapcraft_operator`, `logictapcraft_practice_data`) are `utf8mb4` with the `utf8mb4_0900_bin` collation: (type,
 area) is matched byte for byte, as both engines compare, so `test`, `TEST ` and `TÉST` are never
 `TEST` (the server default collation would say they are). Apostrophes, quotes, backslashes, accents,
 emoji and newlines arrive in PHP and in JavaScript as they were stored.
@@ -50,7 +50,7 @@ refuses a broken row (text that isn't JSON, a JSON scalar where a list belongs) 
 it, and, writing, a value it would have to change to store (a target that is not a list of paths, an
 `active` that is not 1 or 0, a boolean criteria) instead of converting it.
 
-### Operator catalog: `switchcraft_operator`
+### Operator catalog: `logictapcraft_operator`
 
 | Column | Notes |
 |---|---|
@@ -64,7 +64,7 @@ The catalog is defined and loaded by the schema file (below). Read rules with a
 **LEFT** JOIN to the catalog. An INNER JOIN silently drops any rule whose operator row is missing.
 See [diagnostics](../guides/diagnostics.md).
 
-### Practice data source: `switchcraft_practice_data`
+### Practice data source: `logictapcraft_practice_data`
 
 The [Practice Lane](../guides/practice-lane.md#the-practice-store)'s data sources, in the practice store's
 database: the data a student's rules run on, as the engine reads it. Each is one student's, who has at
@@ -85,23 +85,23 @@ the ids of the rules it owns, a rule deleted since dropped from the list at the 
 
 ---
 
-### History: `switchcraft_rule_history`
+### History: `logictapcraft_rule_history`
 
 Every rule's history, kept by the schema file's triggers, never written by hand: one row per rule per save,
 the rule as that save left it (`RuleHistoryInterface`; `RuleRepository::history($id)` reads it, oldest first).
 
 | Column | Holds |
 |---|---|
-| `rule_id` | The rule it is a version of: FK → `switchcraft_rule.id` `ON DELETE CASCADE`, so deleting a rule deletes its history |
+| `rule_id` | The rule it is a version of: FK → `logictapcraft_rule.id` `ON DELETE CASCADE`, so deleting a rule deletes its history |
 | `kind` | `origin`: the rule as first saved, written when it is inserted and kept as long as the rule. `revision`: as a later save left it. A rule keeps its origin and its last 50 revisions; the newest row is the rule as it stands |
-| `change_id` | The save that wrote it. `RuleRepository` sets `@switchcraft_change` once per call, so every step of one save (a rule parked past its set's end, the others shifted and stamped) folds into one row per rule; it calls `switchcraft_history_settle()` as it ends, which drops a row the save left the same as the version before it (who and when aside) and trims. Indexed (`KEY change_rule`, `change_id` then `rule_id`), so settling a save reads only the rows it wrote, however long the history `NULL` for a change made with no save around it, SQL typed by hand: each statement that changes a rule is a row of its own |
+| `change_id` | The save that wrote it. `RuleRepository` sets `@logictapcraft_change` once per call, so every step of one save (a rule parked past its set's end, the others shifted and stamped) folds into one row per rule; it calls `logictapcraft_history_settle()` as it ends, which drops a row the save left the same as the version before it (who and when aside) and trims. Indexed (`KEY change_rule`, `change_id` then `rule_id`), so settling a save reads only the rows it wrote, however long the history `NULL` for a change made with no save around it, SQL typed by hand: each statement that changes a rule is a row of its own |
 | `active` … `created_at` | The rule's columns, as they were (above), `tags` among them: a change to a rule's tags alone is a revision |
 
 A change to `practice_data_id` alone, or to who and when alone, is no revision. `JsonFileRuleRepository` keeps
 the same history in its file. A rule changed by editing that file by hand gets no revision, where one changed by
 hand-typed SQL does: the file has no triggers.
 
-### Rule hits: `switchcraft_rule_runs` and `switchcraft_rule_hits`
+### Rule hits: `logictapcraft_rule_runs` and `logictapcraft_rule_hits`
 
 What each rule did at runtime, written by `Hits\RuleHitRepository` when the config's `hits` key turns it on
 ([PHP configuration › rule hits](php-config.md#rule-hits)); left out, both tables stay empty. Each evaluation is a
@@ -110,24 +110,24 @@ is never kept. A page's run names only rules of its own set: one naming any othe
 Runs older than the config's `keepDays` are cleared on one record in 100 (by run id) and before each report, a batch of at most
 5,000 at a time, so the tables keep about that many days.
 
-`switchcraft_rule_runs`, one row per evaluation:
+`logictapcraft_rule_runs`, one row per evaluation:
 
 | Column | Holds |
 |---|---|
-| `type`, `area` | The rule set |
+| `type`, `area` | The Tap Rules |
 | `port` | `php` or `js`: the engine that decided |
 | `success` | The verdict: `1` passed, `0` blocked |
 | `conclusion_by` | `decimal(6,3)`: the sequence that decided it (`5`, or a sub-rule's `5.3`); `NULL` when the set passed (a set the engine could not evaluate at all is never a run) |
 | `elapsed_us` | The whole evaluation in microseconds, its data sources' loading included where the caller timed it (`EvaluationController` does) |
 | `ran_at` | `datetime(3)`, MySQL's clock. Indexed alone (the purge) and after `type`, `area` |
 
-`switchcraft_rule_hits`, one row per parent rule per run:
+`logictapcraft_rule_hits`, one row per parent rule per run:
 
 | Column | Holds |
 |---|---|
-| `run_id` | FK → `switchcraft_rule_runs.id` `ON DELETE CASCADE`: a purged run takes its hits |
-| `rule_id` | The parent rule: FK → `switchcraft_rule.id` `ON DELETE CASCADE`, so deleting a rule deletes its hits (its runs stay until they age out: a run is its whole set's) |
-| `type`, `area`, `sequence` | The rule set, and the parent's place in it at the time |
+| `run_id` | FK → `logictapcraft_rule_runs.id` `ON DELETE CASCADE`: a purged run takes its hits |
+| `rule_id` | The parent rule: FK → `logictapcraft_rule.id` `ON DELETE CASCADE`, so deleting a rule deletes its hits (its runs stay until they age out: a run is its whole set's) |
+| `type`, `area`, `sequence` | The Tap Rules, and the parent's place in them at the time |
 | `outcome` | `PASS`, `FAIL`, or `DROPPED` (out of the set, named in the result's `engine_error`) |
 | `blocked` | `1` when this rule, or one of its sub-rules, decided the set (`conclusion_by`) |
 | `sub_rule`, `sub_outcome` | The first of its sub-rules, in sequence order, that did not pass (`5.3`) and what it did, `FAIL` or `DROPPED`; both `NULL` when every one passed or none ran. A `CHECK` keeps them together. A sequence is the one at the time: the rule's history holds the version that was live |
@@ -137,17 +137,17 @@ Runs older than the config's `keepDays` are cleared on one record in 100 (by run
 ```sql
 -- The sub-rules failing most under each rule of a set this week
 SELECT rule_id, sub_rule, COUNT(*) AS n
-FROM switchcraft_rule_hits
+FROM logictapcraft_rule_hits
 WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND hit_at > NOW() - INTERVAL 7 DAY AND sub_outcome IS NOT NULL
 GROUP BY rule_id, sub_rule ORDER BY n DESC;
 ```
 
 ### Triggers: a rule held to its operator's arguments
 
-`BEFORE INSERT` and `BEFORE UPDATE` triggers on `switchcraft_rule` hold a rule, as it is written, to its
+`BEFORE INSERT` and `BEFORE UPDATE` triggers on `logictapcraft_rule` hold a rule, as it is written, to its
 operator's `arguments` in the catalog, whoever writes it: `RuleRepository`, Rule Manager, or your own SQL.
-One generic function reads them (`switchcraft_rule_problem()`, with `switchcraft_criteria_problem()` and
-`switchcraft_paths_problem()`), with nothing written per operator: an operator added to the catalog is held
+One generic function reads them (`logictapcraft_rule_problem()`, with `logictapcraft_criteria_problem()` and
+`logictapcraft_paths_problem()`), with nothing written per operator: an operator added to the catalog is held
 by its row. An update is checked when it changes what the check reads: the target, the operator, the criteria
 or the sub-rules (compared as their text, so `[5]` made `[5.0]` is a change). A rule moved, stamped or switched
 on or off keeps what was checked when it was written, so a save that renumbers a long set does not check the whole
@@ -170,11 +170,11 @@ patterns are checked by both `Rule` classes, and again when a referenced pattern
 ### The schema file
 
 There are **no migrations**. The schema and the catalog are in one plain SQL file, maintained by hand,
-the package's `database/mysql/switchcraft_mysql_schema_create.sql` (starter code). It holds no rules:
+the package's `database/mysql/logictapcraft_mysql_schema_create.sql` (starter code). It holds no rules:
 
 | Rule | Detail |
 |---|---|
-| Destructive | Drops `switchcraft_rule_hits`, `switchcraft_rule_runs`, `switchcraft_rule_history`, `switchcraft_rule`, `switchcraft_operator` and `switchcraft_practice_data` if they exist, then re-creates them (`CREATE TABLE IF NOT EXISTS`). Every rule, its history, every recorded run and every data source is deleted |
+| Destructive | Drops `logictapcraft_rule_hits`, `logictapcraft_rule_runs`, `logictapcraft_rule_history`, `logictapcraft_rule`, `logictapcraft_operator` and `logictapcraft_practice_data` if they exist, then re-creates them (`CREATE TABLE IF NOT EXISTS`). Every rule, its history, every recorded run and every data source is deleted |
 | Catalog | The 21 operators, ids 1–21 in catalog order, each with its `arguments` |
 | Triggers | The functions and triggers above. Written with `DELIMITER`, so run the file with the `mysql` client (or a console that reads `DELIMITER`). Creating a function needs the `CREATE ROUTINE` privilege, and with binary logging on, `SUPER` or `log_bin_trust_function_creators = 1` |
 | Strict | It runs under strict SQL, so a value that doesn't fit the table fails instead of being truncated |

@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\Exceptions\DataSourceException;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\Exceptions\DataSourceException;
 use PHPUnit\Framework\Attributes\Test;
 use Throwable;
 

@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Examples;
+namespace LogicTapcraft\Testing\Examples;
 
-use SwitchCraft\Repositories\JsonFileRuleRepository;
-use SwitchCraft\Testing\RuleRepositoryContractTestCase;
+use LogicTapcraft\Repositories\JsonFileRuleRepository;
+use LogicTapcraft\Testing\RuleRepositoryContractTestCase;
 
 /**
  * The rule store check, with the update the Rule Editor makes (RuleRepositoryContractTestCase), held to
@@ -29,7 +29,7 @@ class JsonFileRuleStoreContractTest extends RuleRepositoryContractTestCase
 
     protected function store(): JsonFileRuleRepository
     {
-        $file = rtrim($this->folder(), '/') . '/switchcraft-store-check-' . bin2hex(random_bytes(8)) . '.json';
+        $file = rtrim($this->folder(), '/') . '/logictapcraft-store-check-' . bin2hex(random_bytes(8)) . '.json';
         $this->files[] = $file;
         return new JsonFileRuleRepository($file);
     }

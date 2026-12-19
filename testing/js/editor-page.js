@@ -29,9 +29,9 @@ globalThis.setTimeout = (fn, ms, ...args) => {
     return timer;
 };
 
-const { SwitchCraftEditor } = await import(new URL('../../public/editor/editor.js', import.meta.url));
+const { LogicTapcraftEditor } = await import(new URL('../../public/editor/editor.js', import.meta.url));
 
-export { window, SwitchCraftEditor };
+export { window, LogicTapcraftEditor };
 
 export const operators = [
     { name: 'exists', type: 'BOOLEAN', description: 'Checks if a field has a value' },
@@ -43,7 +43,7 @@ export const baseRule = {
     id: 7, active: 1, type: 'STATUS', area: 'APPROVED', sequence: 1, target: ['request.start'],
     operator_name: 'exists', criteria: null, sub_rule: null, on_fail: 'RESTRICT', on_pass: 'CONTINUE', reaction: null,
     pass: null, fail: 'A start date is required.', warn: null, description: 'Why: payroll needs it.\nMore detail.',
-    updated_by: 'test@switchcraft.pkg', updated_at: '2026-11-09 10:00:00', created_at: '2026-11-09 10:00:00',
+    updated_by: 'test@logictapcraft.pkg', updated_at: '2026-11-09 10:00:00', created_at: '2026-11-09 10:00:00',
 };
 
 export let calls;
@@ -65,7 +65,7 @@ export function resetPage() {
     calls = [];
     replies = {};
     stubFetch();
-    document.querySelectorAll('.sc-toasts, .sc-backdrop').forEach(n => n.remove());
+    document.querySelectorAll('.ltc-toasts, .ltc-backdrop').forEach(n => n.remove());
 }
 
 /**
@@ -77,7 +77,7 @@ export async function mounted(rules = [structuredClone(baseRule)], answer = {}, 
     replies.rules = () => ({ status: 200, body: { rules, operators, ...answer } });
     const root = document.getElementById('root');
     root.replaceChildren();
-    const editor = new SwitchCraftEditor(root, { endpoint: 'https://api.test/editor' });
+    const editor = new LogicTapcraftEditor(root, { endpoint: 'https://api.test/editor' });
     await editor.mount();
     const types = new Set(rules.map(r => r.type));
     if (narrow && types.size === 1) choose(root.querySelector('[aria-label="Filter by type"]'), [...types][0]);

@@ -2,16 +2,16 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * SwitchCraft demo: a time-off request guarded by rules, running in the real JS engine.
+ * LogicTapcraft demo: a time-off request guarded by rules, running in the real JS engine.
  *
- *   import { mountDemo } from '/switchcraft/demo/demo.js';
- *   mountDemo(document.getElementById('switchcraft-demo'));          // base defaults to '/switchcraft/'
- *   mountDemo(root, { config });                                     // the host's SwitchCraft config
+ *   import { mountDemo } from '/logictapcraft/demo/demo.js';
+ *   mountDemo(document.getElementById('logictapcraft-demo'));          // base defaults to '/logictapcraft/'
+ *   mountDemo(root, { config });                                     // the host's LogicTapcraft config
  *   mountDemo(root, { config, hits: (run) => send(run) });           // each run recorded by the host (config hits: true)
  *
  * The form is a page module (modules/<name>/, the one demo.json names): it owns its markup, its source
  * chain and when it evaluates. This page is its host: it creates the engine through its host adapter
- * (createSwitchCraft), serves the rule set (the module's rules.json, from memory, instead of a database), answers the
+ * (createLogicTapcraft), serves the Tap Rules (the module's rules.json, from memory, instead of a database), answers the
  * engine's data-source requests through its transport (the files in data/, instead of a backend), and
  * shows what each run did. Nothing here changes a rule or the data: they are the files beside this one.
  * Every element is built from text; nothing from a rule or data file is parsed as markup.
@@ -84,8 +84,8 @@ const dotted = (path) => String(path).split('.').flatMap((part, i, all) => (i < 
 
 /** A coloured light; told, it also says what it means to a screen reader (the colour alone says nothing to one). */
 const dot = (color, told = false) => (told
-    ? el('span', {}, el('b', { class: `scd-dot scd-dot-${color}`, 'aria-hidden': 'true' }), el('span', { class: 'scd-visually-hidden', text: `${MEANS[color] ?? color}: ` }))
-    : el('b', { class: `scd-dot scd-dot-${color}`, 'aria-hidden': 'true' }));
+    ? el('span', {}, el('b', { class: `ltcd-dot ltcd-dot-${color}`, 'aria-hidden': 'true' }), el('span', { class: 'ltcd-visually-hidden', text: `${MEANS[color] ?? color}: ` }))
+    : el('b', { class: `ltcd-dot ltcd-dot-${color}`, 'aria-hidden': 'true' }));
 
 /**
  * What the demo's stand-in backend answers for a data file. A schedule of recurring holidays
@@ -114,29 +114,29 @@ export function resolveSchedule(data, today = new Date()) {
     return { ...rest, dates: Object.keys(names).sort(), names };
 }
 
-/** The demo's SwitchCraft config when the host gives none: it evaluates on every keystroke, so errors only. */
+/** The demo's Tapcraft config when the host gives none: it evaluates on every keystroke, so errors only. */
 const DEMO_CONFIG = Object.freeze({ logLevels: [1, 2] });
 
 /**
  * @param {HTMLElement} root
  * @param {object} [options]
  * @param {string} [options.base]    where the package's public/ is served
- * @param {object} [options.config]  the host's SwitchCraft config
+ * @param {object} [options.config]  the host's LogicTapcraft config
  * @param {function(object): (Promise|void)} [options.hits]  records one run ({type, area, result, elapsed_us,
  *        rule_elapsed_us}) when the config's hits is on: the demo's rules are files, so whether and where a run is
  *        kept is the host's. Left out, the demo records nothing, whatever the config's hits says
  */
-export async function mountDemo(root, { base = '/switchcraft/', config = DEMO_CONFIG, hits = null } = {}) {
-    const demo = new SwitchCraftDemo(root, base.replace(/\/?$/, '/'), config, hits);
+export async function mountDemo(root, { base = '/logictapcraft/', config = DEMO_CONFIG, hits = null } = {}) {
+    const demo = new LogicTapcraftDemo(root, base.replace(/\/?$/, '/'), config, hits);
     await demo.start();
     return demo;
 }
 
-class SwitchCraftDemo {
-    constructor(root, base, switchCraftConfig, hits = null) {
+class LogicTapcraftDemo {
+    constructor(root, base, logicTapcraftConfig, hits = null) {
         this.root = root;
         this.base = base;
-        this.switchCraftConfig = switchCraftConfig;
+        this.logicTapcraftConfig = logicTapcraftConfig;
         this.hits = typeof hits === 'function' ? hits : null;
         this.open = new Set();      // rule keys whose detail is expanded
         this.last = null;           // the module's last run: { result, request, page, keys, sources, submitted }
@@ -148,8 +148,8 @@ class SwitchCraftDemo {
     /* ------------------------------------------------------------ start-up and the files */
 
     async start() {
-        this.root.classList.add('scd');
-        fill(this.root, el('p', { class: 'scd-muted', text: 'Loading the demo…' }));
+        this.root.classList.add('ltcd');
+        fill(this.root, el('p', { class: 'ltcd-muted', text: 'Loading the demo…' }));
         try {
             this.text = await this.file('demo.json');
             const module = await import(`${this.base}modules/${encodeURIComponent(this.text.module)}/module.js`);
@@ -158,12 +158,12 @@ class SwitchCraftDemo {
             await this.loadEngine();
             this.render();
             this.tor = await module.mount(this.formSlot, {
-                switchCraft: this.switchCraft,
+                logicTapcraft: this.logicTapcraft,
                 log: this.logger,
                 onResult: (run) => this.onRun(run),
             });
         } catch (e) {
-            fill(this.root, el('p', { class: 'scd-box scd-box-red', text: `The demo could not start: ${e.message}` }));
+            fill(this.root, el('p', { class: 'ltcd-box ltcd-box-red', text: `The demo could not start: ${e.message}` }));
         }
     }
 
@@ -174,13 +174,13 @@ class SwitchCraftDemo {
     }
 
     async loadEngine() {
-        const { createSwitchCraft, createDevLogger, createFileRuleSource } = await import(`${this.base}js/switchcraft.js`);
+        const { createLogicTapcraft, createDevLogger, createFileRuleSource } = await import(`${this.base}js/logictapcraft.js`);
         const { LEVELS, serializeArg } = await import(`${this.base}js/DevLogger.js`);
 
         // The panel shows CRITICAL, ERROR, WARN and INFO for each run; the host's logLevels say which print.
         const number = (l) => typeof l === 'number' ? l : Number(Object.keys(LEVELS).find(n => LEVELS[n] === String(l).toUpperCase()));
         // The host's hits is kept only when it gives the demo a way to record (mountDemo's hits).
-        const { logLevels = [], hits: recording, ...rest } = this.switchCraftConfig ?? {};
+        const { logLevels = [], hits: recording, ...rest } = this.logicTapcraftConfig ?? {};
         if (this.hits && recording !== undefined) rest.hits = recording;
         const printed = new Set(logLevels.map(number));
         const sink = {};
@@ -196,10 +196,10 @@ class SwitchCraftDemo {
         const levels = [...new Set([...RECORDED, ...logLevels.map(l => Number.isNaN(number(l)) ? l : number(l))])];
         this.logger = createDevLogger({ sink, levels });
 
-        this.switchCraft = createSwitchCraft({
+        this.logicTapcraft = createLogicTapcraft({
             config: { ...rest, logLevels: levels },
             logger: this.logger,
-            // The host serves the rule set; here, the package's file store over the module's rules.json, as
+            // The host serves the Tap Rules; here, the package's file store over the module's rules.json, as
             // read when the demo opened and as edited on the page since (the engine orders the set and
             // skips a switched-off rule).
             rules: createFileRuleSource(() => ({ rules: this.rules })),
@@ -240,13 +240,13 @@ class SwitchCraftDemo {
         return this.def.sources.filter(s => s.kind === 'loader');
     }
 
-    get ruleset() {
-        return this.def.ruleset;
+    get tap() {
+        return this.def.tap;
     }
 
     /** The set's rules, in sequence order. */
     get setRules() {
-        const { type, area } = this.ruleset;
+        const { type, area } = this.tap;
         return this.rules.filter(r => r.type === type && r.area === area).sort((a, b) => a.sequence - b.sequence);
     }
 
@@ -254,43 +254,43 @@ class SwitchCraftDemo {
 
     render() {
         fill(this.root,
-            el('header', { class: 'scd-intro' },
-                el('h1', { text: 'See SwitchCraft work' }),
-                el('p', { class: 'scd-lead' },
-                    'An ordinary time-off form. Its rules aren\'t in its code: they\'re data that SwitchCraft loads at set moments, ',
+            el('header', { class: 'ltcd-intro' },
+                el('h1', { text: 'See Logic Tapcraft work' }),
+                el('p', { class: 'ltcd-lead' },
+                    'An ordinary time-off form. Its rules aren\'t in its code: they\'re data that Tapcraft loads at set moments, ',
                     'and the values they compare come from three outside sources the form doesn\'t have: the HR system, the Policies and the Holiday schedule.')),
             this.renderFlow(),
-            el('div', { class: 'scd-top' },
-                this.formSlot = el('section', { class: 'scd-card scd-form-slot', 'aria-label': 'The form' }),
-                this.saysPanel = el('section', { class: 'scd-card scd-says', 'aria-label': 'What SwitchCraft says' })),
-            el('div', { class: 'scd-bottom' },
-                this.rulesPanel = el('section', { class: 'scd-card scd-rules', 'aria-label': 'The rules behind this form' }),
-                this.processedPanel = el('section', { class: 'scd-card scd-processed', 'aria-label': 'What was processed' })),
-            el('p', { class: 'scd-footnote', text: 'The rules and the data are files beside this page; nothing here changes them.' }),
+            el('div', { class: 'ltcd-top' },
+                this.formSlot = el('section', { class: 'ltcd-card ltcd-form-slot', 'aria-label': 'The form' }),
+                this.saysPanel = el('section', { class: 'ltcd-card ltcd-says', 'aria-label': 'What Tapcraft says' })),
+            el('div', { class: 'ltcd-bottom' },
+                this.rulesPanel = el('section', { class: 'ltcd-card ltcd-rules', 'aria-label': 'The rules behind this form' }),
+                this.processedPanel = el('section', { class: 'ltcd-card ltcd-processed', 'aria-label': 'What was processed' })),
+            el('p', { class: 'ltcd-footnote', text: 'The rules and the data are files beside this page; nothing here changes them.' }),
             // The verdict alone is said to a screen reader, and only when it changes: the panel is drawn again on every
             // keystroke's run, and reading all of it each time would drown the form.
-            this.verdictSaid = el('p', { class: 'scd-visually-hidden', role: 'status' }));
+            this.verdictSaid = el('p', { class: 'ltcd-visually-hidden', role: 'status' }));
         this.lastVerdict = null;
     }
 
     /** The three moments: the form opens (its data loads), the form's rules run, Submit. */
     renderFlow() {
         const s = this.text.steps;
-        const { type, area } = this.ruleset;
+        const { type, area } = this.tap;
         const active = this.setRules.filter(r => r.active).length;
         const step = (key, def, meta) => {
-            const node = el('li', { class: 'scd-step' },
-                el('span', { class: 'scd-step-n', text: String(def.step) }),
+            const node = el('li', { class: 'ltcd-step' },
+                el('span', { class: 'ltcd-step-n', text: String(def.step) }),
                 el('div', {},
                     el('strong', { text: def.heading }),
-                    el('p', { class: 'scd-step-does', text: def.does }),
-                    el('p', { class: 'scd-step-meta' }, ...meta)));
+                    el('p', { class: 'ltcd-step-does', text: def.does }),
+                    el('p', { class: 'ltcd-step-meta' }, ...meta)));
             this.flow[key] = { node };
             return node;
         };
-        return el('ol', { class: 'scd-flow', 'aria-label': 'When the rules run' },
+        return el('ol', { class: 'ltcd-flow', 'aria-label': 'When the rules run' },
             step('load', s.load, this.loaders.flatMap((l, i) => [i ? ' → ' : '', this.pill(l)])),
-            step('set', s.ruleset, [el('code', { text: `${type} · ${area}` }), ' ', `${active} active rule${active === 1 ? '' : 's'}`]),
+            step('set', s.tap, [el('code', { text: `${type} · ${area}` }), ' ', `${active} active rule${active === 1 ? '' : 's'}`]),
             step('submit', s.submit, [el('code', { text: `${type} · ${area}` }), ' again']));
     }
 
@@ -343,7 +343,7 @@ class SwitchCraftDemo {
         return error.dropped.map(d => `${Number.isInteger(d.rule.sequence) || d.rule.sequence === null ? 'Rule' : 'Sub-rule'} ${d.rule.sequence ?? '?'}: ${d.message}`);
     }
 
-    /* ------------------------------------------------------------ What SwitchCraft says */
+    /* ------------------------------------------------------------ What Tapcraft says */
 
     renderSays() {
         const r = this.last?.result;
@@ -370,22 +370,22 @@ class SwitchCraftDemo {
             this.verdictSaid.textContent = said;
         }
         fill(this.saysPanel,
-            el('h2', { text: 'What SwitchCraft says' }),
-            el('p', { class: `scd-verdict scd-verdict-${tone}` }, dot(tone), el('span', { text: lead }), ' ', el('strong', { text: verdict })),
-            restricts.length ? el('div', { class: 'scd-box scd-box-red' }, el('strong', { text: 'What stops it' }), this.messages(restricts)) : null,
-            errors.length ? el('div', { class: 'scd-box scd-box-amber scd-unchecked' },
+            el('h2', { text: 'What Tapcraft says' }),
+            el('p', { class: `ltcd-verdict ltcd-verdict-${tone}` }, dot(tone), el('span', { text: lead }), ' ', el('strong', { text: verdict })),
+            restricts.length ? el('div', { class: 'ltcd-box ltcd-box-red' }, el('strong', { text: 'What stops it' }), this.messages(restricts)) : null,
+            errors.length ? el('div', { class: 'ltcd-box ltcd-box-amber ltcd-unchecked' },
                 el('strong', { text: "Not checked: these couldn't run, so they stop nothing (the rest still apply)" }),
                 el('ul', {}, ...errors.map(t => el('li', { text: t })))) : null,
-            n ? el('div', { class: 'scd-box scd-box-amber' }, el('strong', { text: 'Warnings' }), this.messages(warnings)) : null,
-            restricts.length || n ? el('p', { class: 'scd-hint', text: 'Click a message to open its rule.' }) : null,
-            el('p', { class: 'scd-legend' },
+            n ? el('div', { class: 'ltcd-box ltcd-box-amber' }, el('strong', { text: 'Warnings' }), this.messages(warnings)) : null,
+            restricts.length || n ? el('p', { class: 'ltcd-hint', text: 'Click a message to open its rule.' }) : null,
+            el('p', { class: 'ltcd-legend' },
                 el('span', {}, dot('red'), 'stops the submit'), el('span', {}, dot('amber'), 'warns'),
                 el('span', {}, dot('green'), 'satisfied'), el('span', {}, dot('grey'), "doesn't apply")));
     }
 
     /** Each message, with the comparison that produced it, and a click that opens its rule. */
     messages(items) {
-        return el('ul', { class: 'scd-msgs' }, ...items.map(m => {
+        return el('ul', { class: 'ltcd-msgs' }, ...items.map(m => {
             const rule = this.setRules.find(x => x.sequence === m.sequence);
             if (!rule) return el('li', { text: m.text });
             const sub = m.sub !== undefined ? rule.sub_rule?.find(s => samePlace(s.sequence, m.sub)) : null;
@@ -393,11 +393,11 @@ class SwitchCraftDemo {
                 ? [sub.depends, sub.operator_name, sub.criteria, `Checked (sub-rule ${m.sub}):`]
                 : [rule.target, rule.operator_name, rule.criteria, 'Checked:'];
             return el('li', {},
-                el('button', { type: 'button', class: 'scd-msg', onclick: () => this.showRule(ruleKey(rule)), title: 'Open this rule' },
-                    el('span', { class: 'scd-msg-text', text: m.text }),
-                    el('span', { class: 'scd-why' }, el('span', { class: 'scd-why-k', text: label }),
-                        this.sentence(paths, op, crit), el('span', { class: 'scd-why-k', text: '→ not met' })),
-                    el('span', { class: 'scd-msg-open' }, 'Open rule', el('span', { 'aria-hidden': 'true', text: ' ›' }))));
+                el('button', { type: 'button', class: 'ltcd-msg', onclick: () => this.showRule(ruleKey(rule)), title: 'Open this rule' },
+                    el('span', { class: 'ltcd-msg-text', text: m.text }),
+                    el('span', { class: 'ltcd-why' }, el('span', { class: 'ltcd-why-k', text: label }),
+                        this.sentence(paths, op, crit), el('span', { class: 'ltcd-why-k', text: '→ not met' })),
+                    el('span', { class: 'ltcd-msg-open' }, 'Open rule', el('span', { 'aria-hidden': 'true', text: ' ›' }))));
         }));
     }
 
@@ -405,11 +405,11 @@ class SwitchCraftDemo {
     showRule(key) {
         this.open.add(key);
         this.renderRules();
-        const row = [...this.rulesPanel.querySelectorAll('.scd-rule')].find(li => li.dataset.key === key);
+        const row = [...this.rulesPanel.querySelectorAll('.ltcd-rule')].find(li => li.dataset.key === key);
         if (!row) return;
         if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ behavior: scrolling(), block: 'center' });
         // The focus goes with the eye: to the rule's own button, where a keyboard or a screen reader reads on.
-        row.querySelector('.scd-rule-head')?.focus();
+        row.querySelector('.ltcd-rule-head')?.focus();
         row.classList.remove('is-flash');
         void row.offsetWidth;
         row.classList.add('is-flash');
@@ -418,15 +418,15 @@ class SwitchCraftDemo {
     /* ------------------------------------------------------------ The rules behind this form */
 
     renderRules() {
-        const { type, area } = this.ruleset;
-        const step = this.text.steps.ruleset;
+        const { type, area } = this.tap;
+        const step = this.text.steps.tap;
         fill(this.rulesPanel,
             el('h2', { text: 'The rules behind this form' }),
-            el('p', { class: 'scd-muted', text: 'Open a rule to see what it checks and where each value comes from.' }),
-            el('div', { class: 'scd-rule-group' },
-                el('h3', {}, el('span', { class: 'scd-step-n scd-step-n-small', text: String(step.step) }),
+            el('p', { class: 'ltcd-muted', text: 'Open a rule to see what it checks and where each value comes from.' }),
+            el('div', { class: 'ltcd-rule-group' },
+                el('h3', {}, el('span', { class: 'ltcd-step-n ltcd-step-n-small', text: String(step.step) }),
                     step.heading, ' ', el('code', { text: `${type} · ${area}` })),
-                el('ol', { class: 'scd-rule-list' }, ...this.setRules.map(r => this.renderRule(r)))));
+                el('ol', { class: 'ltcd-rule-list' }, ...this.setRules.map(r => this.renderRule(r)))));
     }
 
     light(rule, e) {
@@ -442,28 +442,28 @@ class SwitchCraftDemo {
         const e = this.evaluationFor(rule);
         const isOpen = this.open.has(key);
         const head = el('button', {
-            type: 'button', class: 'scd-rule-head', 'aria-expanded': String(isOpen),
+            type: 'button', class: 'ltcd-rule-head', 'aria-expanded': String(isOpen),
             onclick: () => {
                 isOpen ? this.open.delete(key) : this.open.add(key);
                 this.renderRules();
                 // The list is drawn again: the focus stays on this rule's button, not lost to the page.
-                [...this.rulesPanel.querySelectorAll('.scd-rule')].find(n => n.dataset.key === key)?.querySelector('.scd-rule-head')?.focus();
+                [...this.rulesPanel.querySelectorAll('.ltcd-rule')].find(n => n.dataset.key === key)?.querySelector('.ltcd-rule-head')?.focus();
             },
         },
             dot(this.light(rule, e), true),
-            el('span', { class: 'scd-rule-title', text: rule.description || `${rule.area} ${rule.sequence}` }),
+            el('span', { class: 'ltcd-rule-title', text: rule.description || `${rule.area} ${rule.sequence}` }),
             // Only the outside sources: every rule reads the form, so a Form badge would say nothing.
-            el('span', { class: 'scd-rule-srcs' }, ...this.sourcesOf(rule).filter(src => src.kind !== 'form').map(src => this.pill(src, true))),
-            !rule.active ? el('span', { class: 'scd-tag', text: 'off' }) : null,
-            el('span', { class: 'scd-chevron', 'aria-hidden': 'true', text: isOpen ? '▾' : '▸' }));
-        return el('li', { class: `scd-rule${isOpen ? ' is-open' : ''}`, 'data-key': key }, head, isOpen ? this.renderDetail(rule, e) : null);
+            el('span', { class: 'ltcd-rule-srcs' }, ...this.sourcesOf(rule).filter(src => src.kind !== 'form').map(src => this.pill(src, true))),
+            !rule.active ? el('span', { class: 'ltcd-tag', text: 'off' }) : null,
+            el('span', { class: 'ltcd-chevron', 'aria-hidden': 'true', text: isOpen ? '▾' : '▸' }));
+        return el('li', { class: `ltcd-rule${isOpen ? ' is-open' : ''}`, 'data-key': key }, head, isOpen ? this.renderDetail(rule, e) : null);
     }
 
     /* ---------- colour per source: what gets measured against what */
 
     /** A small badge in its source's colour, with the source's name (colour is never the only cue). */
     pill(src, short = false) {
-        return el('span', { class: 'scd-pill', style: `--c:${src.color}`, text: short ? src.short : src.label });
+        return el('span', { class: 'ltcd-pill', style: `--c:${src.color}`, text: short ? src.short : src.label });
     }
 
     /** The sources a rule reads, in the order they're listed: its target, its criteria, its sub-rules. */
@@ -504,8 +504,8 @@ class SwitchCraftDemo {
     /** A value chip: the path names the value, the colour says which source it lives in. */
     chip(path) {
         const src = this.sourceOf(path);
-        return el('span', { class: `scd-chip${src ? '' : ' scd-chip-rule'}`, style: src ? `--c:${src.color}` : null, title: src?.label },
-            el('code', { class: 'scd-path', text: path }), el('span', { class: 'scd-val', text: ` = ${this.show(this.valueAt(path))}` }));
+        return el('span', { class: `ltcd-chip${src ? '' : ' ltcd-chip-rule'}`, style: src ? `--c:${src.color}` : null, title: src?.label },
+            el('code', { class: 'ltcd-path', text: path }), el('span', { class: 'ltcd-val', text: ` = ${this.show(this.valueAt(path))}` }));
     }
 
     /** The path a criteria entry reads, "{{ source.field }}", or null for a value written in the rule. */
@@ -515,7 +515,7 @@ class SwitchCraftDemo {
     }
 
     literalChip(text) {
-        return el('span', { class: 'scd-chip scd-chip-rule', title: 'Written in the rule' }, el('code', { class: 'scd-path', text }));
+        return el('span', { class: 'ltcd-chip ltcd-chip-rule', title: 'Written in the rule' }, el('code', { class: 'ltcd-path', text }));
     }
 
     criteriaChips(operator, criteria) {
@@ -532,20 +532,20 @@ class SwitchCraftDemo {
     }
 
     sentence(paths, operator, criteria) {
-        return el('span', { class: 'scd-sentence' },
+        return el('span', { class: 'ltcd-sentence' },
             ...paths.map(p => this.chip(p)),
-            el('code', { class: 'scd-op', text: operator, title: OPERATORS[operator]?.words }),
+            el('code', { class: 'ltcd-op', text: operator, title: OPERATORS[operator]?.words }),
             ...this.criteriaChips(operator, criteria));
     }
 
     renderDetail(rule, e) {
-        const code = (t) => el('code', { class: 'scd-path', text: t });
+        const code = (t) => el('code', { class: 'ltcd-path', text: t });
         const crit = (op, c) => OPERATORS[op]?.criteria === 'none' || c === null || c === undefined
-            ? code('NULL') : el('span', { class: 'scd-sentence' }, ...this.criteriaChips(op, c));
+            ? code('NULL') : el('span', { class: 'ltcd-sentence' }, ...this.criteriaChips(op, c));
         const outcome = (onFail) => el('span', {}, dot(OUTCOME[onFail] || 'grey'), code(onFail));
         const message = (node) => node.on_fail === 'WARN' ? ['warn', node.warn] : ['fail', node.fail];
         const rows = [
-            ['target', el('span', { class: 'scd-sentence' }, ...rule.target.map(p => this.chip(p)))],
+            ['target', el('span', { class: 'ltcd-sentence' }, ...rule.target.map(p => this.chip(p)))],
             ['operator_name', code(rule.operator_name)],
             ['criteria', crit(rule.operator_name, rule.criteria)],
             ['on_fail', outcome(rule.on_fail)],
@@ -559,25 +559,25 @@ class SwitchCraftDemo {
             const se = subEvals.find(x => samePlace(x.sequence, sub.sequence));
             const [k, text] = message(sub);
             const subRows = [
-                ['depends', el('span', { class: 'scd-sentence' }, ...sub.depends.map(p => this.chip(p)))],
+                ['depends', el('span', { class: 'ltcd-sentence' }, ...sub.depends.map(p => this.chip(p)))],
                 ['operator_name', code(sub.operator_name)],
                 ['criteria', crit(sub.operator_name, sub.criteria)],
                 ['on_fail', outcome(sub.on_fail)],
                 [k, el('q', { text })],
                 ['result now', el('span', { text: !Number(sub.active) ? 'switched off: never runs' : !e?.passed ? 'not checked (the rule did not pass)' : se ? (se.passed ? 'passes' : 'fails') : 'not evaluated' })],
             ];
-            rows.push([`sub-rule ${sub.sequence}`, el('dl', { class: 'scd-detail scd-detail-sub' }, ...subRows.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', {}, b)]))]);
+            rows.push([`sub-rule ${sub.sequence}`, el('dl', { class: 'ltcd-detail ltcd-detail-sub' }, ...subRows.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', {}, b)]))]);
         });
         for (const rx of rule.reaction || []) {
-            rows.push(['reaction', el('span', { class: 'scd-sentence' },
+            rows.push(['reaction', el('span', { class: 'ltcd-sentence' },
                 code(rx.action), code((rx.ids || []).join(', ')), code(rx.on_condition))]);
         }
         rows.push(['result now', el('span', { text: !rule.active ? 'active is 0: not evaluated.' : e ? (e.passed ? 'passes' : 'fails') : 'not evaluated' })]);
 
-        return el('div', { class: 'scd-rule-body' },
-            el('dl', { class: 'scd-detail' }, ...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])),
-            el('div', { class: 'scd-actions' },
-                el('code', { class: 'scd-key', text: `${rule.type} · ${rule.area} · ${rule.sequence}` })));
+        return el('div', { class: 'ltcd-rule-body' },
+            el('dl', { class: 'ltcd-detail' }, ...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', {}, v)])),
+            el('div', { class: 'ltcd-actions' },
+                el('code', { class: 'ltcd-key', text: `${rule.type} · ${rule.area} · ${rule.sequence}` })));
     }
 
     /* ------------------------------------------------------------ What was processed */
@@ -589,7 +589,7 @@ class SwitchCraftDemo {
     renderProcessed() {
         const run = this.last;
         const r = run.result;
-        const { type, area } = this.ruleset;
+        const { type, area } = this.tap;
 
         const sourceRow = (src) => {
             let from;
@@ -601,12 +601,12 @@ class SwitchCraftDemo {
                 status = run.sources[src.name] === null ? "couldn't be loaded" : 'loaded';
             }
             return el('tr', {}, el('th', {}, this.pill(src)), el('td', {}, from),
-                el('td', { class: status === "couldn't be loaded" ? 'scd-red' : null, text: status }));
+                el('td', { class: status === "couldn't be loaded" ? 'ltcd-red' : null, text: status }));
         };
 
         const values = this.def.data_fields.map(f =>
-            el('tr', {}, el('th', {}, el('code', { class: 'scd-path', text: f.path }), el('span', { class: 'scd-th-note', text: f.label })),
-                el('td', { class: 'scd-val', style: `--c:${this.sourceOf(f.path)?.color}`, text: this.show(this.valueAt(f.path)) })));
+            el('tr', {}, el('th', {}, el('code', { class: 'ltcd-path', text: f.path }), el('span', { class: 'ltcd-th-note', text: f.label })),
+                el('td', { class: 'ltcd-val', style: `--c:${this.sourceOf(f.path)?.color}`, text: this.show(this.valueAt(f.path)) })));
 
         const evaluations = r.evaluations || [];
         const active = this.setRules.filter(x => x.active).length;
@@ -627,25 +627,25 @@ class SwitchCraftDemo {
 
         fill(this.processedPanel,
             el('h2', { text: 'What was processed' }),
-            el('p', { class: 'scd-muted scd-small', text: run.submitted ? 'The run Submit asked for.' : 'The last run, on the form\'s latest change.' }),
+            el('p', { class: 'ltcd-muted ltcd-small', text: run.submitted ? 'The run Submit asked for.' : 'The last run, on the form\'s latest change.' }),
             el('h3', { text: 'The sources it read' }),
-            el('table', { class: 'scd-table' }, ...this.def.sources.map(sourceRow)),
+            el('table', { class: 'ltcd-table' }, ...this.def.sources.map(sourceRow)),
             el('h3', { text: 'The values the rules can name' }),
-            el('table', { class: 'scd-table' }, ...values),
+            el('table', { class: 'ltcd-table' }, ...values),
             el('h3', { text: 'The rules it ran' }),
-            el('ul', { class: 'scd-facts' },
+            el('ul', { class: 'ltcd-facts' },
                 el('li', {}, el('code', { text: `${type} · ${area}` }), `: ${active} active rule${active === 1 ? '' : 's'}`),
                 el('li', { text: `${evaluations.length} evaluated: ${passed} passed, ${evaluations.length - passed} failed${failedBy(evaluations)}` }),
-                dropped ? el('li', { class: 'scd-red', text: `${dropped} dropped out (see What SwitchCraft says)` }) : null,
+                dropped ? el('li', { class: 'ltcd-red', text: `${dropped} dropped out (see What Tapcraft says)` }) : null,
                 el('li', { text: reactions.length
                     ? `Reactions: ${reactions.map(x => `${x.action} ${(x.ids || []).join(', ')} (rule ${x.sequence})`).join('; ')}`
                     : 'Reactions: none' }),
                 el('li', {}, 'Verdict: ', el('code', { text: `success ${r.success}` }), ' ', r.conclusion_notice ?? '')),
-            el('details', { class: 'scd-log' },
+            el('details', { class: 'ltcd-log' },
                 el('summary', { text: `The log it wrote (${lines.length} line${lines.length === 1 ? '' : 's'}: errors, warnings and the summary)` }),
                 el('ol', {}, ...lines.map(l => el('li', {},
-                    el('span', { class: `scd-tag scd-tag-${l.level.toLowerCase()}`, text: l.level }), ' ', lineText(l),
-                    l.args.length > 1 ? el('pre', { class: 'scd-sql', text: JSON.stringify(l.args.slice(1), null, 2) }) : null)))));
+                    el('span', { class: `ltcd-tag ltcd-tag-${l.level.toLowerCase()}`, text: l.level }), ' ', lineText(l),
+                    l.args.length > 1 ? el('pre', { class: 'ltcd-sql', text: JSON.stringify(l.args.slice(1), null, 2) }) : null)))));
     }
 }
 

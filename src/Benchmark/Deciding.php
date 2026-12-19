@@ -5,26 +5,26 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 use Closure;
 use Psr\Log\NullLogger;
 use RuntimeException;
-use SwitchCraft\Cases\RuleCases;
-use SwitchCraft\Services\EvaluationMethod;
-use SwitchCraft\Services\SwitchCraftService;
+use LogicTapcraft\Cases\RuleCases;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\LogicTapcraftService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
 
 /**
  * How long the PHP engine takes to decide, the rules and the data already in hand, no I/O
- * (vendor/bin/switchcraft-benchmark decide). One decision is what a request makes: the engine built over the
+ * (vendor/bin/logictapcraft-benchmark decide). One decision is what a request makes: the engine built over the
  * rows and the data, then the evaluation.
  *
  * Two kinds of row, each a label and Stats::summary()'s numbers with its count of cases:
  *
- *   - a rules folder's cases (the layout vendor/bin/switchcraft-cases reads): each case timed for its own
+ *   - a rules folder's cases (the layout vendor/bin/logictapcraft-cases reads): each case timed for its own
  *     minimum, a set's row across its cases, each case by its own median, so a fast case (which fits more
  *     calls in its time) never outweighs a slow one; and a row across every case;
  *   - sets of 1 to 999 copies of one gate-and-limit rule (scale-rule.json beside this class), every copy
@@ -93,7 +93,7 @@ final class Deciding
                 $rule['sub_rule'][0]['sequence'] = $i + 0.1;
                 $rules[] = $rule;
             }
-            $decide = static fn(): array => (new SwitchCraftService(new EvaluationMethod($logger, $now), $logger, $rules, $sources))->runEvaluation();
+            $decide = static fn(): array => (new LogicTapcraftService(new EvaluationMethod($logger, $now), $logger, $rules, $sources))->runEvaluation();
             $label = "a set of {$size} rule" . ($size === 1 ? '' : 's');
             $rows[$label] = ['cases' => 1] + Stats::summary($this->sample($decide, $label));
         }

@@ -5,47 +5,47 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Config;
+namespace LogicTapcraft\Config;
 
 use Closure;
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Access\ConfiguredAccessControl;
-use SwitchCraft\DataSources\MemoryCache;
-use SwitchCraft\Editor\ReservedSets;
-use SwitchCraft\Hits\RuleHitRepository;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\RuleHitsReportInterface;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Repositories\JsonFilePracticeDataRepository;
-use SwitchCraft\Repositories\JsonFileRuleRepository;
-use SwitchCraft\Repositories\PracticeDataRepository;
-use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
-use SwitchCraft\Repositories\RuleRepository;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Repositories\RuleSetCache;
-use SwitchCraft\Repositories\RuleSourceInterface;
-use SwitchCraft\Services\DataSourceService;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Access\ConfiguredAccessControl;
+use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\Editor\ReservedSets;
+use LogicTapcraft\Hits\RuleHitRepository;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\RuleHitsReportInterface;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Repositories\JsonFilePracticeDataRepository;
+use LogicTapcraft\Repositories\JsonFileRuleRepository;
+use LogicTapcraft\Repositories\PracticeDataRepository;
+use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
+use LogicTapcraft\Repositories\RuleRepository;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\TapRulesCache;
+use LogicTapcraft\Repositories\RuleSourceInterface;
+use LogicTapcraft\Services\DataSourceService;
 use InvalidArgumentException;
 use PDO;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 
 /**
- * What a SwitchCraftConfig names, built: the one place that chooses storage. Each is built once, the first
+ * What a LogicTapcraftConfig names, built: the one place that chooses storage. Each is built once, the first
  * time it is asked for, so a request that never reads a rule never opens a connection.
  *
  * The package opens no connection of its own: the host passes its connector in, and Services hands it
  * the config's settings. A config that names MySQL without the connector is refused when the rules are
  * first asked for.
  *
- *   $services = new Services(SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php'),
+ *   $services = new Services(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'),
  *       pdo: fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']));
  *   $rules = $services->rules();                         // JsonFileRuleRepository, or RuleRepository on MySQL
  *   $data = $services->dataSources($logger, $cache);     // a DataSourceService on the host's PSR-16 cache
  *   $data->register(new FileDataSource('employee', $services->dataSourceFolder(), 'employee.json', recordKey: 'foreign_key'));
  *   $access = $services->access(fn(): string => $currentUser->email);   // the starter access control (the config's access)
  *   $reserved = $services->reserved();                    // the reserved sets, for EditorController and RuleApiController
- *   $sets = $services->ruleSets($cache, $logger);         // where evaluations read rule sets: the rule cache, or the store
+ *   $sets = $services->tapRules($cache, $logger);         // where evaluations read Tap Rules: the rule cache, or the store
  *   $deploy = $services->ruleCache($cache, $logger);      // the rule cache (null when off), for EditorController's Deploy
  *   $hits = $services->phpHits();                         // where the PHP engine records its runs (null when off), for EvaluationController
  *
@@ -67,12 +67,12 @@ final class Services
      * @param (Closure(array<string, mixed>): PDO)|null $pdo the host's: connects to a store's MySQL, given its settings (dsn, user, password)
      */
     public function __construct(
-        private readonly SwitchCraftConfig $config,
+        private readonly LogicTapcraftConfig $config,
         private readonly ?Closure $pdo = null,
     ) {
     }
 
-    public function config(): SwitchCraftConfig
+    public function config(): LogicTapcraftConfig
     {
         return $this->config;
     }
@@ -84,7 +84,7 @@ final class Services
     }
 
     /**
-     * The Practice Lane's rule store, kept apart from the rules: the rule sets a rule author imports and
+     * The Practice Lane's rule store, kept apart from the rules: the Tap Rules a rule author imports and
      * practises on. Refused when the config names no practice store.
      */
     public function practice(): RuleRepositoryInterface
@@ -93,8 +93,8 @@ final class Services
     }
 
     /**
-     * The Practice Lane's data source, beside its rules: in MySQL, the switchcraft_practice_data table of
-     * the practice store's database; in files, switchcraft-practice.data.json beside its rule file
+     * The Practice Lane's data source, beside its rules: in MySQL, the logictapcraft_practice_data table of
+     * the practice store's database; in files, logictapcraft-practice.data.json beside its rule file
      * (JsonFilePracticeDataRepository::besideRules()). Refused when the config names no practice store.
      */
     public function practiceData(): PracticeDataRepositoryInterface
@@ -110,7 +110,7 @@ final class Services
     private function practiceSettings(): array
     {
         if ($this->config->practice === null) {
-            throw new InvalidArgumentException('SwitchCraft config names no practice store: add a practice key, shaped as rules, to use the Practice Lane');
+            throw new InvalidArgumentException('LogicTapcraft config names no practice store: add a practice key, shaped as rules, to use the Practice Lane');
         }
         return $this->config->practice;
     }
@@ -172,22 +172,22 @@ final class Services
     /**
      * The rule cache in front of the rule store, on the host's PSR-16 cache (shared by every server that
      * evaluates), when the config's ruleCache switches it on; null when off or left out. Hand it to
-     * EditorController (its Deploy and Re-Deploy) and use it, or ruleSets(), where evaluations read rule sets.
+     * EditorController (its Deploy and Re-Deploy) and use it, or tapRules(), where evaluations read Tap Rules.
      */
-    public function ruleCache(CacheInterface $cache, LoggerInterface $logger): ?RuleSetCache
+    public function ruleCache(CacheInterface $cache, LoggerInterface $logger): ?TapRulesCache
     {
         $settings = $this->config->ruleCache;
         if ($settings === null || !$settings['enabled']) {
             return null;
         }
-        return new RuleSetCache($this->rules(), $cache, $settings['ttl'], $this->logger($logger));
+        return new TapRulesCache($this->rules(), $cache, $settings['ttl'], $this->logger($logger));
     }
 
     /**
-     * Where evaluations read rule sets (EvaluationController, RuleSetController): the rule cache when the
+     * Where evaluations read Tap Rules (EvaluationController, TapRulesController): the rule cache when the
      * config switches it on, else the rule store itself.
      */
-    public function ruleSets(CacheInterface $cache, LoggerInterface $logger): RuleSourceInterface
+    public function tapRules(CacheInterface $cache, LoggerInterface $logger): RuleSourceInterface
     {
         return $this->ruleCache($cache, $logger) ?? $this->rules();
     }
@@ -225,7 +225,7 @@ final class Services
     }
 
     /**
-     * The reserved sets the config names (its `reserved` key), or the shipped prefix, SC_, closed to authors:
+     * The reserved sets the config names (its `reserved` key), or the shipped prefix, LTC_, closed to authors:
      * what to hand EditorController and RuleApiController.
      */
     public function reserved(): ReservedSets
@@ -243,7 +243,7 @@ final class Services
     private static function connected(string $key, string $name, ?Closure $connector, array $settings, string $class): object
     {
         if ($connector === null) {
-            throw new InvalidArgumentException("SwitchCraft config $key.store is {$settings['store']}: pass Services the host's $name connector (the package opens no connection of its own)");
+            throw new InvalidArgumentException("LogicTapcraft config $key.store is {$settings['store']}: pass Services the host's $name connector (the package opens no connection of its own)");
         }
         $connection = $connector($settings);
         if (!$connection instanceof $class) {
@@ -257,7 +257,7 @@ final class Services
     {
         $folder = realpath($this->config->dataSources['folder']);
         if ($folder === false || !is_dir($folder)) {
-            throw new InvalidArgumentException('SwitchCraft config dataSources.folder is not a folder: ' . $this->config->dataSources['folder']);
+            throw new InvalidArgumentException('LogicTapcraft config dataSources.folder is not a folder: ' . $this->config->dataSources['folder']);
         }
         return $folder;
     }

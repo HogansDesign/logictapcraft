@@ -5,19 +5,19 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Repositories\RuleRepository;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Repositories\RuleSourceInterface;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\RuleRepository;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\RuleSourceInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Throwable;
 
 /**
- * The rule store check: holds a rule store of yours to keeping a rule exactly as SwitchCraft reads it.
+ * The rule store check: holds a rule store of yours to keeping a rule exactly as LogicTapcraft reads it.
  * Extend it once per store, in your own PHPUnit suite, and give the store, empty, as your host builds it
  * for a test (a fresh table, a new file):
  *
@@ -37,7 +37,7 @@ use Throwable;
  * type by type. A RuleRepositoryInterface store is written through save(), as the Rule Editor saves; for
  * a store written another way (a loader of your own beside a RuleSourceInterface), give write().
  *
- * What it checks: every rule reads back as written, none lost and none extra; a rule set is its
+ * What it checks: every rule reads back as written, none lost and none extra; a tap's rules are its
  * switched-on rules; (type, area) is matched exactly, so "kit" or "KIT " is never "KIT". Every check
  * runs. A store the Rule Editor writes to (a RuleRepositoryInterface) extends RuleRepositoryContractTestCase
  * instead, which adds that an update changes the rule in place.
@@ -46,7 +46,7 @@ abstract class RuleStoreContractTestCase extends TestCase
 {
     /**
      * The rules every check writes, in stored form, and the (type, area) pairs that must match nothing:
-     * the same file the JS kit's checkBackend() reads a rule set against.
+     * the same file the JS kit's checkBackend() reads a tap's rules against.
      */
     public const string RULES = __DIR__ . '/../public/testing/rule-store-check.json';
 
@@ -75,7 +75,7 @@ abstract class RuleStoreContractTestCase extends TestCase
     /** Who the rules are written as (updated_by): any text your store takes. */
     protected function author(): string
     {
-        return 'switchcraft-kit';
+        return 'logictapcraft-kit';
     }
 
     #[Test]
@@ -99,32 +99,32 @@ abstract class RuleStoreContractTestCase extends TestCase
     }
 
     #[Test]
-    final public function aRuleSetIsItsSwitchedOnRules(): void
+    final public function aTapsRulesAreItsSwitchedOnRules(): void
     {
         $written = self::rules()['rules'];
         $store = $this->store();
         $this->write($store, $written);
         $active = array_values(array_map(self::sequence(...), array_filter($written, static fn(array $row): bool => (int) $row['active'] === 1)));
-        $set = array_map(self::sequence(...), $store->ruleSet(self::TYPE, self::AREA));
+        $set = array_map(self::sequence(...), $store->tapRules(self::TYPE, self::AREA));
 
         if ($store instanceof RuleRepositoryInterface) {
-            self::assertSame($active, $set, 'ruleSet() answers the switched-on rules of the set, in sequence order, and no other.');
+            self::assertSame($active, $set, 'tapRules() answers the switched-on rules of the set, in sequence order, and no other.');
             return;
         }
         sort($set);
-        self::assertSame([], array_values(array_diff($active, $set)), 'ruleSet() answers every switched-on rule of the set.');
-        self::assertSame([], array_values(array_diff($set, array_map(self::sequence(...), $written))), 'ruleSet() answers no rule of another set.');
+        self::assertSame([], array_values(array_diff($active, $set)), 'tapRules() answers every switched-on rule of the set.');
+        self::assertSame([], array_values(array_diff($set, array_map(self::sequence(...), $written))), 'tapRules() answers no rule of another set.');
     }
 
     #[Test]
-    final public function aRuleSetIsMatchedExactly(): void
+    final public function aTapsRulesAreMatchedExactly(): void
     {
         $store = $this->store();
         $this->write($store, self::rules()['rules']);
 
         foreach (self::rules()['probes'] as [$type, $area]) {
-            self::assertSame([], $store->ruleSet($type, $area),
-                'A rule set is matched exactly, byte for byte: ' . json_encode([$type, $area], JSON_UNESCAPED_UNICODE)
+            self::assertSame([], $store->tapRules($type, $area),
+                'A tap\'s rules are matched exactly, byte for byte: ' . json_encode([$type, $area], JSON_UNESCAPED_UNICODE)
                 . ' is not ' . json_encode([self::TYPE, self::AREA]) . '. A case- or accent-insensitive comparison (a database\'s default collation) breaks it.');
         }
     }
@@ -136,14 +136,14 @@ abstract class RuleStoreContractTestCase extends TestCase
     }
 
     /**
-     * Every row of the set, switched off too: all() of a RuleRepositoryInterface, or the source's ruleSet().
+     * Every row of the set, switched off too: all() of a RuleRepositoryInterface, or the source's tapRules().
      *
      * @return list<array<string, mixed>>
      */
     protected static function everyRow(RuleSourceInterface $store): array
     {
         if (!$store instanceof RuleRepositoryInterface) {
-            return $store->ruleSet(self::TYPE, self::AREA);
+            return $store->tapRules(self::TYPE, self::AREA);
         }
         return array_values(array_filter($store->all(), static fn(array $row): bool => $row['type'] === self::TYPE && $row['area'] === self::AREA));
     }
@@ -178,7 +178,7 @@ abstract class RuleStoreContractTestCase extends TestCase
         } catch (Throwable $e) {
             $refused = $e;
         }
-        self::assertNull($refused, "{$which} reads back as a row SwitchCraft refuses: " . $refused?->getMessage());
+        self::assertNull($refused, "{$which} reads back as a row LogicTapcraft refuses: " . $refused?->getMessage());
         return $rule;
     }
 

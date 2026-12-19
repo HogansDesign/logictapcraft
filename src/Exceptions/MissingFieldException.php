@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use RuntimeException;
 
@@ -14,9 +14,9 @@ use RuntimeException;
  * the way, isn't there). The engine can't check it: the rule (or sub-rule) drops out of the set,
  * nothing under it runs, and engine_error names the field (field_missing); the rest of the set still
  * runs. A field that is there and holds nothing is blank (BlankFieldException), not missing. Mirrors
- * SwitchCraftMissingField in the JS engine.
+ * LogicTapcraftMissingField in the JS engine.
  */
-final class MissingFieldException extends RuntimeException implements SwitchCraftException
+final class MissingFieldException extends RuntimeException implements LogicTapcraftException
 {
     /** @param list<string> $paths the fields that are not in the data */
     public function __construct(public readonly array $paths)

@@ -3,7 +3,7 @@
 
 /**
  * The config's debug switch, in front of the host's logger: what the engine and the browser parts log
- * through (createSwitchCraft() builds it from the config's `debug`). Logging/DebugGate.php in the PHP
+ * through (createLogicTapcraft() builds it from the config's `debug`). Logging/DebugGate.php in the PHP
  * port, the same rule.
  *
  * Debug on: the host's logger itself, every line as it is.
@@ -16,7 +16,7 @@
 /** The context key whose entries a line keeps only with debug on. */
 export const DETAIL = 'debug';
 
-/** An error's name for a line with debug off: its class (SwitchCraftEngineError, TypeError), never its text. */
+/** An error's name for a line with debug off: its class (LogicTapcraftEngineError, TypeError), never its text. */
 function errorName(err) {
     return err.constructor?.name || err.name || 'Error';
 }

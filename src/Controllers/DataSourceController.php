@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Controllers;
+namespace LogicTapcraft\Controllers;
 
-use SwitchCraft\Exceptions\DataSourceException;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Services\DataSourceService;
-use SwitchCraft\Services\JsonData;
+use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Services\DataSourceService;
+use LogicTapcraft\Services\JsonData;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -23,7 +23,7 @@ use Throwable;
  * DataSourceException's: its message as `error` (text written to be shown), its reason as `error_code`
  * (one of DataSourceException::REASONS), its httpStatus(). Anything else that fails is answered as
  * fetch_failed, with that factory's fixed text, the cause sent only to the log. So the browser can read
- * a refusal with a known reason as SwitchCraft's own text.
+ * a refusal with a known reason as LogicTapcraft's own text.
  */
 final class DataSourceController
 {

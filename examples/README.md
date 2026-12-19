@@ -1,6 +1,6 @@
 # Worked Examples
 
-_Last updated: 2026-12-14 23:42:10 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
 These are complete rule folders, written as illustrations, laid out as your rules folder is: the rule
 folders, each set's cases in [`cases/`](cases/) and every case's recorded result in [`results/`](results/)

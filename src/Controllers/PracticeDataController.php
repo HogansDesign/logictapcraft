@@ -5,17 +5,17 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Controllers;
+namespace LogicTapcraft\Controllers;
 
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Access\Gate;
-use SwitchCraft\Editor\RuleRefused;
-use SwitchCraft\Editor\RuleSaver;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Repositories\PracticeData;
-use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Access\Gate;
+use LogicTapcraft\Editor\RuleRefused;
+use LogicTapcraft\Editor\RuleSaver;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Repositories\PracticeData;
+use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Services\Values;
 use Psr\Log\LoggerInterface;
 use stdClass;
 use Throwable;
@@ -86,7 +86,7 @@ final class PracticeDataController
                 default => [404, ['error' => "Unknown practice action: $method $action"]],
             };
         } catch (Throwable $e) {
-            $this->logger->error('SwitchCraft practice data request failed', ['method' => $method, 'action' => $action, 'user' => $user ?? null, 'exception' => $e]);
+            $this->logger->error('LogicTapcraft practice data request failed', ['method' => $method, 'action' => $action, 'user' => $user ?? null, 'exception' => $e]);
             return [500, ['error' => 'The practice request failed. The details are in the server log.'] + DebugGate::detail($this->logger, $e)];
         }
     }
@@ -105,7 +105,7 @@ final class PracticeDataController
         return [200, self::shown($this->data->save($input->data, $user))];
     }
 
-    /** What an import adds to a rule set's type and area: a copy is named as one. */
+    /** What an import adds to a tap's type and area: a copy is named as one. */
     public const string COPY = '_COPY';
 
     /** @return array{0: int, 1: array<string, mixed>} */
@@ -232,7 +232,7 @@ final class PracticeDataController
                 $this->data->save($earlier['data'], $user);
             }
         } catch (Throwable $e) {
-            $this->logger->error('SwitchCraft practice import could not take back its rules.', ['user' => $user, 'ids' => array_map(static fn(array $r): int => (int) $r['id'], $saved), 'exception' => $e]);
+            $this->logger->error('LogicTapcraft practice import could not take back its rules.', ['user' => $user, 'ids' => array_map(static fn(array $r): int => (int) $r['id'], $saved), 'exception' => $e]);
         }
     }
 

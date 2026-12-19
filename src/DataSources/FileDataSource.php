@@ -5,9 +5,9 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\DataSources;
+namespace LogicTapcraft\DataSources;
 
-use SwitchCraft\Exceptions\DataSourceException;
+use LogicTapcraft\Exceptions\DataSourceException;
 use JsonException;
 use RuntimeException;
 use stdClass;

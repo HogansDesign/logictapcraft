@@ -5,15 +5,15 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
-use SwitchCraft\Models\Rule;
+use LogicTapcraft\Models\Rule;
 use InvalidArgumentException;
 use JsonException;
 use stdClass;
 
 /**
- * The numbering a rule store keeps, checked before anything is written: a rule set (type, area) runs
+ * The numbering a rule store keeps, checked before anything is written: a tap's rules (type, area) runs
  * 1 … n with no gap, at most Rule::MOST_RULES (999) rules, and a rule's sub-rules run 1 … n under it, as every save numbers them (5.1 … 5.9;
  * 5.01 … once there are ten: Rule::subSequence()). A store refuses a write that would break either, in
  * these words, and stores nothing of it. Both shipped stores (RuleRepository, ArrayRuleRepository) ask here.
@@ -33,7 +33,7 @@ final class Numbering
             self::refuseFullSet($type, $area, $highest);
             if ($sequence !== $highest + 1) {
                 throw new InvalidArgumentException("A new rule in $type · $area goes at the end, sequence " . ($highest + 1) . ", not $sequence:"
-                    . ' a rule set runs 1 … n with no gap. place() puts a rule anywhere in its set, moving the rest.');
+                    . ' a tap\'s rules run 1 … n with no gap. place() puts a rule anywhere in its set, moving the rest.');
             }
             return;
         }
@@ -53,7 +53,7 @@ final class Numbering
     {
         if ($held >= Rule::MOST_RULES) {
             throw new InvalidArgumentException("$type · $area already holds " . Rule::MOST_RULES
-                . ' rules, the most a rule set may have: a rule can join it only once one leaves.');
+                . ' rules, the most a tap may have: a rule can join it only once one leaves.');
         }
     }
 

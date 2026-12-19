@@ -1,5 +1,5 @@
 {
-  "about": "The rule store check's rules (SwitchCraft\\Testing\\RuleStoreContractTestCase): rows in stored form, each the awkward text or shape a store must keep exactly (apostrophes and quotes, backslashes, accents, emoji, newlines, two data paths, data references, sub-rules, reactions, a bare reaction object, messages at their full length, criteria at its full length, a switched-off rule, tags with that same awkward text). All in KIT \u00b7 STORE; probes are (type, area) pairs that must match nothing, since a set is matched exactly. Never production rules: load them into a test store only.",
+  "about": "The rule store check's rules (LogicTapcraft\\Testing\\RuleStoreContractTestCase): rows in stored form, each the awkward text or shape a store must keep exactly (apostrophes and quotes, backslashes, accents, emoji, newlines, two data paths, data references, sub-rules, reactions, a bare reaction object, messages at their full length, criteria at its full length, a switched-off rule, tags with that same awkward text). All in KIT \u00b7 STORE; probes are (type, area) pairs that must match nothing, since a set is matched exactly. Never production rules: load them into a test store only.",
   "rules": [
     {
       "active": 1,
@@ -205,7 +205,7 @@
       "pass": "No comment",
       "fail": "A comment is not expected yet",
       "warn": "",
-      "description": "Switched off: a store keeps it, and a rule set leaves it out."
+      "description": "Switched off: a store keeps it, and its Tap Rules leave it out."
     }
   ],
   "probes": [

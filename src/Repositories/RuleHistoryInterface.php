@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 /**
  * A rule store that keeps each rule's history: one entry per save, the rule as that save left it. The first

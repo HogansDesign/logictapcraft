@@ -1,11 +1,11 @@
 <!-- audience: adopter, author · depth: start -->
-<!-- summary: What SwitchCraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports -->
-# SwitchCraft — Overview
+<!-- summary: What Tapcraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports -->
+# Logic Tapcraft — Overview
 
-_Last updated: 2026-12-17 00:55:40 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The host asks once, at a point in its execution it chooses (`evaluate(type, area)`, with its
-data): may this go on, may this be sent, is this record complete? The rule set for that point answers.
+data): may this go on, may this be sent, is this record complete? The Tap Rules for that point answer.
 Its rules run in sequence, a rule's sub-rules only when it holds, each reading the data the host
 supplied; together they reach one verdict, block, warn or proceed, with the reactions that follow, on
 the page or in a handler of the host's on the server, which can reach any system the host connects.
@@ -14,7 +14,7 @@ the page or in a handler of the host's on the server, which can reach any system
 around it. IT taps the point once; after that a rule is added, changed or switched off as configuration, tried
 against cases first, with no release. It is one package (both engines, the Rule Editor, templates, samples and
 documentation) that runs inside the host's own application, not a hosted service. Each tap does one bounded
-job: [when not to use SwitchCraft](when-not-to-use.md).
+job: [when not to use Logic Tapcraft](when-not-to-use.md).
 
 > **About the examples.** The examples are illustrations, credited to no one: a deploy step, a data
 > import, a checkout and, through most of these pages, the demo's time-off request. They show how a host
@@ -25,7 +25,7 @@ job: [when not to use SwitchCraft](when-not-to-use.md).
 ## What it does
 
 ```text
- host page / service                      SwitchCraft
+ host page / service                      LogicTapcraft
 ┌────────────────────────┐   data     ┌─────────────────────────────┐
 │ "user is moving this   │ ─────────▶ │ load the rules for          │
 │  record to APPROVED"   │            │ (type, area), evaluate each │
@@ -50,7 +50,7 @@ permission, a model's answer); a rule checks it; once the verdict is settled, a 
 result and the data to a handler the host registered by name, and the handler acts.
 
 ```text
- a data source              the rule set                       the host's handler
+ a data source              the Tap Rules                      the host's handler
 ┌───────────────────┐      ┌───────────────────────────┐      ┌─────────────────────────┐
 │ office:           │ ───▶ │ exists office.payroll_    │ ───▶ │ notifyOfficePayroll     │ ───▶ the office's
 │  payroll_webhook: │      │   webhook? passes         │      │   (reaction, data):     │      payroll system
@@ -95,8 +95,8 @@ sits; what it reaches is your data sources and handlers.
 | A page hit counter | Each page view | The count so far, from your store | Proceed; warn past a threshold | A handler adds one; other taps' rules read the count |
 | A rule that changes by date | Any tap above | A regulation's effective date | Warn before it, restrict after it | The same reactions, with no release on the day |
 
-Each row is one synchronous pass per tap; rules affect one another only through your data, as the hit
-counter does ([when not to use SwitchCraft](when-not-to-use.md)).
+Each evaluation of a tap is one synchronous pass; rules affect one another only through your data, as the hit
+counter does ([when not to use Tapcraft](when-not-to-use.md)).
 
 Inside one application, the demo's time-off request:
 
@@ -110,14 +110,14 @@ Inside one application, the demo's time-off request:
 
 ## Who does what
 
-SwitchCraft is a package a codebase adopts, not the codebase. It decides nothing about where it runs
+Tapcraft is a package a codebase adopts, not the codebase. It decides nothing about where it runs
 or whom to trust.
 
 | Who | Does | Decides |
 |---|---|---|
-| **IT** (the adopter's developers) | Installs the package, loads the data the rules read, and calls `evaluate(type, area)` at the points it chooses: a save button, a status change, a form load. Wires its own sign-in and ACL into the starter code through `AccessControlInterface` ([access](../reference/php-config.md#access)). Tests its own pages for accessibility; the screens it takes start accessible ([accessibility](../guides/accessibility.md)) | Where and when rule sets are evaluated; who may author rules, and what they may write (scripts and calls included, and reactions, which reach any element of the page by its id) |
+| **IT** (the adopter's developers) | Installs the package, loads the data the rules read, and calls `evaluate(type, area)` at the points it chooses: a save button, a status change, a form load. Wires its own sign-in and ACL into the starter code through `AccessControlInterface` ([access](../reference/php-config.md#access)). Tests its own pages for accessibility; the screens it takes start accessible ([accessibility](../guides/accessibility.md)) | Where and when Tap Rules are evaluated; who may author rules, and what they may write (scripts and calls included, and reactions, which reach any element of the page by its id) |
 | **The rule author** | Writes, tries and switches on rules for the areas IT has wired. Each save records who last changed the rule and when (`updated_by`, `updated_at`) | What each checkpoint requires, within what IT allows |
-| **SwitchCraft** | Evaluates the rule set it is asked for and answers with a verdict and the reactions it triggered. Its starter code asks the host's access control before each section (Rule Editor, Practice Lane, demo) does anything | Nothing about trust: it has no login, password, session or sandbox, decides no one's identity, and protects no host from its own authors. Its `ConfiguredAccessControl` is hard-coded, only to show where IT's ACL plugs in |
+| **Tapcraft** | Evaluates the Tap Rules it is asked for and answers with a verdict and the reactions it triggered. Its starter code asks the host's access control before each section (Rule Editor, Practice Lane, demo) does anything | Nothing about trust: it has no login, password, session or sandbox, decides no one's identity, and protects no host from its own authors. Its `ConfiguredAccessControl` is hard-coded, only to show where IT's ACL plugs in |
 
 A rule for an area no code evaluates does nothing. Once IT has wired an area, a change to what it
 requires is an add, remove or change of a rule, live when it is switched on, with no code change or
@@ -126,7 +126,7 @@ distribution page. With that page's area wired, the author adds one rule that re
 with a reaction that locks the button for everyone else.
 
 Each rule's history is kept by the shipped stores: its origin, the rule as first saved, and its last 50
-revisions ([the history table](../reference/rule-schema.md#history-switchcraft_rule_history)). An author rolls
+revisions ([the history table](../reference/rule-schema.md#history-logictapcraft_rule_history)). An author rolls
 a rule back in the Rule Editor: steps back through its versions and brings one back with a save
 ([rule manager › history](../guides/rule-manager.md#the-editor-as-shipped)). It is one rule's undo, not an
 audit trail or an approval step: anything older, and a deleted rule's, is the adopter's to keep (back up the
@@ -146,7 +146,7 @@ approves a change is the adopter's to decide.
 
 ## Two engines, one contract
 
-SwitchCraft ships two engines that implement the same rule semantics:
+Tapcraft ships two engines that implement the same rule semantics:
 
 | Port | Where it runs | Use |
 |---|---|---|
@@ -164,7 +164,7 @@ in them runs or is served unless the host mounts it.
 
 ## Next
 
-- [Evaluation model](evaluation-model.md): how a rule set reaches a verdict
-- [When not to use SwitchCraft](when-not-to-use.md): the narrow job, and when logic belongs in code
+- [Evaluation model](evaluation-model.md): how a tap's rules reach a verdict
+- [When not to use Tapcraft](when-not-to-use.md): the narrow job, and when logic belongs in code
 - [Glossary](glossary.md)
 - [Rule authoring](../guides/rule-authoring.md)

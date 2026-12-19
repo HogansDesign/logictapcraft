@@ -1,5 +1,5 @@
 {
-  "about": "The headless demo's requests (vendor/bin/switchcraft-demo). Each one is the Time Off Request form filled in by the signed-in user (user, a key of employee.json); a field left out takes the form's default from module.json. start is +N (N days from today, moved past the office's holidays, as the form's default is) or next-holiday (the employee's office's next company holiday).",
+  "about": "The headless demo's requests (vendor/bin/logictapcraft-demo). Each one is the Time Off Request form filled in by the signed-in user (user, a key of employee.json); a field left out takes the form's default from module.json. start is +N (N days from today, moved past the office's holidays, as the form's default is) or next-holiday (the employee's office's next company holiday).",
   "cases": [
     {
       "label": "Sam asks for 6 days of vacation, three weeks out",

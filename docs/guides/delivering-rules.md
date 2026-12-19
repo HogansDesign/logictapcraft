@@ -2,7 +2,7 @@
 <!-- summary: Changing rules safely: switched off until ready, tried in the Practice Lane, deployed when you say, kept by export -->
 # Delivering Rules
 
-_Last updated: 2026-12-13 17:29:47 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 Software stands on three legs: **code, configuration and data**, and if any one is wrong, the software is
 broken. A rule is **configuration**, stored in a database or in files: never your code, never your data (it
@@ -12,7 +12,7 @@ approval state: it is **switched on or off**, and that switch is how you change 
 
 | Step | How |
 |---|---|
-| **Draft it switched off** | An inactive rule is never evaluated ([evaluation model](../concepts/evaluation-model.md#rule-sets)). Save it as often as you like until it is ready |
+| **Draft it switched off** | An inactive rule is never evaluated ([evaluation model](../concepts/evaluation-model.md#tap-rules)). Save it as often as you like until it is ready |
 | **Try it** | Export it, import it into the [Practice Lane](practice-lane.md), and run it there on data of your own, in both engines |
 | **Switch it on** | Save it switched on, then deploy it (next). If it misbehaves, switch it off again and deploy that too: with the rule cache on, a rule switched off keeps running until its set is deployed |
 | **Deploy it** | With the rule cache on, nothing you save reaches production until you **Deploy** it, or its time runs out ([below](#you-decide-when-a-rule-is-deployed)). With it off, a save is live on the next evaluation |
@@ -25,14 +25,14 @@ approval state: it is **switched on or off**, and that switch is how you change 
 
 With the rule cache on (your IT's choice, in the PHP configuration's
 [`ruleCache`](../reference/php-config.md#the-rule-cache)), **you, the rule author, decide when a saved rule
-reaches production.** Production reads every rule set from the cache; a save changes the stored rule and
-leaves the cache alone, so the rule set production reads stays exactly as it was until you deploy.
+reaches production.** Production reads every tap's rules from the cache; a save changes the stored rule and
+leaves the cache alone, so the Tap Rules production reads stay exactly as they were until you deploy.
 
 | In the Rule Editor | What production reads next |
 |---|---|
 | **Save** | Nothing changes yet: the set as it was last deployed |
 | **Deploy** (on an open rule) | That rule's whole set (its type and area), every rule in it as saved |
-| **Re-Deploy** (at the top of the editor) | Every rule set, as saved |
+| **Re-Deploy** (at the top of the editor) | Every tap's rules, as saved |
 | No one deploys | The set as saved once its time in the cache runs out (the config's `ttl`; a day as shipped) |
 
 - **A set is deployed whole.** Every rule saved in it since it was last deployed goes with it, your
@@ -68,14 +68,14 @@ shows it. Treat the rules with the care you give your code.
 
 | Duty | What it takes |
 |---|---|
-| **Back them up** | The stored rules are your configuration, and where you keep their source of truth is yours to decide. SwitchCraft keeps no copy beyond each rule's history (its first version and its last 50 revisions; none for a deleted rule). Back up the rule table, and export what you want to keep |
+| **Back them up** | The stored rules are your configuration, and where you keep their source of truth is yours to decide. Logic Tapcraft keeps no copy beyond each rule's history (its first version and its last 50 revisions; none for a deleted rule). Back up the rule table, and export what you want to keep |
 | **Know where each acts** | For every (type, area), the screens and calls that evaluate it, and for every reaction, the page elements it touches |
 | **Describe every parent rule** | Its `description` says what the rule and each of its sub-rules check, and why ([rule schema](../reference/rule-schema.md)). One good description covers the whole rule |
 | **Make the descriptions searchable** | Anyone who might report a bug can read them freely, before reporting it |
 | **Ask "is a rule causing this?"** | A rule acts out of sight of the application's code. Every troubleshooting process checks the rules, and their definitions, before the code ([diagnostics](diagnostics.md)) |
 | **Use `script` and `call` deliberately** | They are code: a script runs on the page, a call runs your server's handler. Use one only when it is the rule's purpose, let only IT write it, and document it for yourself, your peers and anyone affected ([who writes reactions](../reference/reactions.md#who-writes-reactions)) |
 
-Who approves a change, and how, is yours to decide: SwitchCraft records who last saved each rule and when,
+Who approves a change, and how, is yours to decide: Tapcraft records who last saved each rule and when,
 and asks your access control before any save.
 
 ## Testing your rules as files (optional)
@@ -96,7 +96,7 @@ It is a choice, never a requirement.
 
 ## Across environments
 
-How rules travel between your environments is your process, and SwitchCraft assumes none: a pipeline, a
+How rules travel between your environments is your process, and Tapcraft assumes none: a pipeline, a
 database copy, rule files in a release, or by hand.
 
 - **A rule is identified by Type · Area · Sequence · Target, never by row id.** Each environment has its
@@ -109,7 +109,7 @@ database copy, rule files in a release, or by hand.
 - **A saved rule reaches an environment's evaluations once nothing cached stands in front of it.** The
   starter rule cache keeps a set until it is deployed or its time runs out
   ([above](#you-decide-when-a-rule-is-deployed)); with no cache, on the next evaluation; with a cache of your
-  own, when you clear it. A page already open keeps the rule set it read until it is loaded again.
+  own, when you clear it. A page already open keeps the Tap Rules it read until it is loaded again.
 - **To prove two environments run the same rules,** compare fingerprints, not row counts
   ([comparing environments](diagnostics.md#comparing-environments)).
 

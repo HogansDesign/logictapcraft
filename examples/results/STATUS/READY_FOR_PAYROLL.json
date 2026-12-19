@@ -6,7 +6,7 @@
       "result": {
         "success": true,
         "conclusion_by": null,
-        "conclusion_notice": "This rule set Passed.",
+        "conclusion_notice": "These Tap Rules Passed.",
         "evaluations": [
           {
             "id": 0,
@@ -68,7 +68,7 @@
       "result": {
         "success": true,
         "conclusion_by": null,
-        "conclusion_notice": "This rule set Passed.",
+        "conclusion_notice": "These Tap Rules Passed.",
         "evaluations": [
           {
             "id": 0,
@@ -111,7 +111,7 @@
       "result": {
         "success": true,
         "conclusion_by": null,
-        "conclusion_notice": "This rule set Passed.",
+        "conclusion_notice": "These Tap Rules Passed.",
         "evaluations": [
           {
             "id": 0,

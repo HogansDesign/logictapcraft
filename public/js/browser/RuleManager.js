@@ -2,18 +2,18 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 import Rule from '../Rule.js';
-import { SwitchCraftError } from '../engine/errors.js';
+import { LogicTapcraftError } from '../engine/errors.js';
 
 /**
  * Rule record management (the engine's data interface).
  *
  * Talks to the host's backend through its transport, transport(payloadJson, onSuccess, onError, signal), and
- * caches each rule set for the life of the page (invalidated on every write).
+ * caches each tap's rules for the life of the page (invalidated on every write).
  *
  * @param {object}   host
  * @param {function} host.transport  (payloadJson, onSuccess, onError, signal): the host's backend call; signal aborts it
  * @param {object}   host.log        a devLogger-shaped logger
- * @returns {{getRuleSet: function(string, string): Promise<object[]>, getAllRules: function(): Promise<Rule[]>,
+ * @returns {{getTapRules: function(string, string): Promise<object[]>, getAllRules: function(): Promise<Rule[]>,
  *         updateRule: function(object): Promise<object>, deleteRule: function(number): Promise<object>,
  *         invalidateCache: function(): void}}
  */
@@ -64,41 +64,41 @@ export function createRuleManager({ transport, log }) {
     }
 
     /**
-     * The error a failed exchange rejects with. SwitchCraft's own (a SwitchCraftError the transport handed
+     * The error a failed exchange rejects with. LogicTapcraft's own (a LogicTapcraftError the transport handed
      * on, such as timedTransport's "no answer within …") keeps its words; anything else is foreign (the
      * network's, the server's, the host's): a plain Error, so failureDetail() shows its text only with
      * the config's debug on, as the PHP port never shows a store's.
      */
     function transportError(what, jqXHR, textStatus, errorThrown) {
-        const ours = [jqXHR, errorThrown].find(e => e instanceof SwitchCraftError);
-        if (ours) return new SwitchCraftError(`${what}: ${ours.message}`);
+        const ours = [jqXHR, errorThrown].find(e => e instanceof LogicTapcraftError);
+        if (ours) return new LogicTapcraftError(`${what}: ${ours.message}`);
         return new Error(`${what}: ${transportFailure(jqXHR, textStatus, errorThrown)}`);
     }
 
     /**
      * The stored rows for (type, area), as the backend sent them: the engine reads each through Rule as
-     * it reaches it, so a row Rule refuses drops out of the set alone. Rejects when the rule set can't
+     * it reaches it, so a row Rule refuses drops out of the set alone. Rejects when the Tap Rules can't
      * be loaded. It must never answer with an empty array on failure: zero rules evaluates as a clean
      * pass, so "could not load the checklist" and "the checklist is satisfied" would be the same
-     * answer. switchCraft.evaluate() turns the rejection into an unevaluated result (success stays
+     * answer. logicTapcraft.evaluate() turns the rejection into an unevaluated result (success stays
      * true, engine_error carries the reason).
      */
-    async function getRuleSet(type, area) {
+    async function getTapRules(type, area) {
         // (type, area) as JSON: a type or area may hold ':', so joining them as text could make two sets one key.
-        const key = `switchcraft:rules:set:${JSON.stringify([type, area])}`;
+        const key = `logictapcraft:rules:set:${JSON.stringify([type, area])}`;
         return getOrFetch(key, () => new Promise((resolve, reject) => {
-            const payload = { action: 'get_rule_set', type, area };
+            const payload = { action: 'get_tap_rules', type, area };
             transport(
                 JSON.stringify(payload),
                 function (response) {
                     if (response && response.success && Array.isArray(response.data)) {
                         resolve(response.data);
                     } else {
-                        reject(new SwitchCraftError(`Rule set ${type}:${area} was not returned.`));
+                        reject(new LogicTapcraftError(`Tap Rules ${type}:${area} were not returned.`));
                     }
                 },
                 function (jqXHR, textStatus, errorThrown) {
-                    reject(transportError(`Rule set ${type}:${area} could not be fetched`, jqXHR, textStatus, errorThrown));
+                    reject(transportError(`Tap Rules ${type}:${area} could not be fetched`, jqXHR, textStatus, errorThrown));
                 }
             );
         }));
@@ -106,23 +106,23 @@ export function createRuleManager({ transport, log }) {
 
     /** Every rule, for Rule Manager. Resolves [] when they can't be loaded. */
     async function getAllRules() {
-        const key = 'switchcraft:rules:all';
+        const key = 'logictapcraft:rules:all';
         try {
             return await getOrFetch(key, () => new Promise((resolve, reject) => {
                 transport(
-                    JSON.stringify({ action: 'get_all_switchcraft_rules' }),
+                    JSON.stringify({ action: 'get_all_logictapcraft_rules' }),
                     function (response) {
-                        // Settled explicitly either way, as in getRuleSet: a row Rule refuses throws here,
+                        // Settled explicitly either way, as in getTapRules: a row Rule refuses throws here,
                         // inside a callback, and would otherwise leave the promise pending in the cache.
                         try {
                             if (response && response.success) {
                                 resolve(response.data.map(rule => Rule.fromObject(rule)));
                             } else {
-                                reject(new SwitchCraftError('All rules were not returned.'));
+                                reject(new LogicTapcraftError('All rules were not returned.'));
                             }
                         } catch (err) {
                             const why = err?.message || (typeof err === 'string' ? err : 'no reason given');
-                            reject(new SwitchCraftError(`The rules hold one this client cannot parse: ${why}`));
+                            reject(new LogicTapcraftError(`The rules hold one this client cannot parse: ${why}`));
                         }
                     },
                     function (jqXHR, textStatus, errorThrown) {
@@ -142,13 +142,13 @@ export function createRuleManager({ transport, log }) {
 
         return new Promise((resolve, reject) => {
             transport(
-                JSON.stringify({ action: 'upsert_switchcraft_rule', data: rule }),
+                JSON.stringify({ action: 'upsert_logictapcraft_rule', data: rule }),
                 function (response) {
                     if (response?.success === true) {
                         invalidateCache();
                         resolve(response);
                     } else {
-                        reject(new SwitchCraftError(response?.error || 'The rule was not saved.'));
+                        reject(new LogicTapcraftError(response?.error || 'The rule was not saved.'));
                     }
                 },
                 function (jqXHR, textStatus, errorThrown) {
@@ -164,13 +164,13 @@ export function createRuleManager({ transport, log }) {
 
         return new Promise((resolve, reject) => {
             transport(
-                JSON.stringify({ action: 'delete_switchcraft_rule', data: ruleId }),
+                JSON.stringify({ action: 'delete_logictapcraft_rule', data: ruleId }),
                 function (response) {
                     if (response?.success === true) {
                         invalidateCache();
                         resolve(response);
                     } else {
-                        reject(new SwitchCraftError(response?.error || 'The rule was not deleted.'));
+                        reject(new LogicTapcraftError(response?.error || 'The rule was not deleted.'));
                     }
                 },
                 function (jqXHR, textStatus, errorThrown) {
@@ -182,7 +182,7 @@ export function createRuleManager({ transport, log }) {
 
     return {
         getAllRules,
-        getRuleSet,
+        getTapRules,
         updateRule,
         deleteRule,
         invalidateCache,

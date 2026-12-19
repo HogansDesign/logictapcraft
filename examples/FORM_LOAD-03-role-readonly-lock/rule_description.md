@@ -11,7 +11,7 @@ _An example._
 ## 2. What it does
 
 When a time-off request at Ready for Payroll is opened by a user in the `manager` role, the payroll
-fields are read-only: payroll staff own them from here. They are greyed out (`switchcraft-readonly`) and can't be changed. Other roles, and
+fields are read-only: payroll staff own them from here. They are greyed out (`logictapcraft-readonly`) and can't be changed. Other roles, and
 other statuses, see no change.
 
 **The shape:**

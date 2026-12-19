@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Access;
+namespace LogicTapcraft\Access;
 
 /**
  * How a shipped section asks AccessControlInterface before it does anything: the user acting, or the

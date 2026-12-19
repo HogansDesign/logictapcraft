@@ -5,14 +5,14 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Logging;
+namespace LogicTapcraft\Logging;
 
 use Psr\Log\InvalidArgumentException;
 use Psr\Log\LogLevel;
 
 /**
- * The road sign that marks each log level, the same in both ports: the theme's --sc-sign-* tokens
- * (public/css/switchcraft-theme.css), which the JS engine's DevLogger prints (public/js/DevLogger.js
+ * The road sign that marks each log level, the same in both ports: the theme's --ltc-sign-* tokens
+ * (public/css/logictapcraft-theme.css), which the JS engine's DevLogger prints (public/js/DevLogger.js
  * SIGNS); a test holds all three alike. The engine logs through PSR-3 and formats nothing itself: a
  * host's log formatter calls tag() to lead each line as the DevLogger does ("⛔ ERROR").
  *

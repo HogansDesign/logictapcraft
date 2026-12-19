@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Services\Values;
 use Closure;
 use InvalidArgumentException;
 use JsonException;
@@ -18,7 +18,7 @@ use RuntimeException;
 use stdClass;
 
 /**
- * The switchcraft tables over PDO (MySQL 8.4): the shipped RuleRepositoryInterface. The host passes its
+ * The logictapcraft tables over PDO (MySQL 8.4): the shipped RuleRepositoryInterface. The host passes its
  * own connection. For another store, implement RuleRepositoryInterface yourself.
  *
  * Reads join the operator catalog with a LEFT JOIN, so a rule whose operator row is missing still shows
@@ -36,17 +36,17 @@ use stdClass;
  *
  * Nothing is repaired or guessed. A column that isn't what its type says (text that is not JSON, a
  * JSON scalar where a list belongs, a non-numeric id) throws, naming the rule and the column, so a
- * broken row stops its rule set instead of quietly losing its sub-rules or reactions.
+ * broken row stops its Tap Rules instead of quietly losing its sub-rules or reactions.
  *
- * A write that numbers a set (save(), place(), delete()) first locks every rule set it touches, in one
+ * A write that numbers a set (save(), place(), delete()) first locks every tap's rules it touches, in one
  * order (lockSets()), and reads what it numbers with locking reads (FOR UPDATE), which see what is
  * committed whatever snapshot its transaction holds: two connections writing into one set take turns,
  * and the second numbers the set as the first left it, never from an older picture of it.
  *
  * Each rule's history (RuleHistoryInterface) is kept by the schema file's triggers in
- * switchcraft_rule_history. A write sets @switchcraft_change once for its whole call, so every step of it
+ * logictapcraft_rule_history. A write sets @logictapcraft_change once for its whole call, so every step of it
  * (a rule parked past its set's end, the rest shifted and stamped) folds into one entry per rule, and calls
- * switchcraft_history_settle() as it ends, which drops an entry the call left unchanged and trims each rule to
+ * logictapcraft_history_settle() as it ends, which drops an entry the call left unchanged and trims each rule to
  * its origin and its last 50 revisions.
  */
 final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterface
@@ -62,9 +62,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
 
     public function __construct(
         private readonly PDO $pdo,
-        private readonly string $ruleTable = 'switchcraft_rule',
-        private readonly string $operatorTable = 'switchcraft_operator',
-        private readonly string $historyTable = 'switchcraft_rule_history',
+        private readonly string $ruleTable = 'logictapcraft_rule',
+        private readonly string $operatorTable = 'logictapcraft_operator',
+        private readonly string $historyTable = 'logictapcraft_rule_history',
     ) {
         foreach ([$ruleTable, $operatorTable, $historyTable] as $name) {
             if (!preg_match('/^[A-Za-z0-9_]+$/D', $name)) {
@@ -85,7 +85,7 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         return array_map(self::fromRow(...), $rows);
     }
 
-    public function ruleSet(string $type, string $area): array
+    public function tapRules(string $type, string $area): array
     {
         $stmt = $this->pdo->prepare(
             "SELECT g.*, o.name AS operator_name FROM `{$this->ruleTable}` g
@@ -481,7 +481,7 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         } catch (\Throwable $e) {
             $this->pdo->rollBack();
             if ($e instanceof PDOException && in_array((int) ($e->errorInfo[1] ?? 0), self::CONFLICTS, true)) {
-                throw new WriteConflictException('Another write reached this rule set at the same moment; nothing was stored.', 0, $e);
+                throw new WriteConflictException('Another write reached these Tap Rules at the same moment; nothing was stored.', 0, $e);
             }
             throw $e;
         }
@@ -501,8 +501,8 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
     }
 
     /**
-     * Runs $work as one change to the history: @switchcraft_change set for its every statement, so the
-     * triggers keep one entry per rule it touches, then switchcraft_history_settle() for it. A call made inside
+     * Runs $work as one change to the history: @logictapcraft_change set for its every statement, so the
+     * triggers keep one entry per rule it touches, then logictapcraft_history_settle() for it. A call made inside
      * another joins the outer change. The variable is cleared after, so SQL run later on the same connection
      * is never taken for part of it.
      *
@@ -517,13 +517,13 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         }
         $this->change = bin2hex(random_bytes(16));
         try {
-            $this->pdo->prepare('SET @switchcraft_change = :change')->execute(['change' => $this->change]);
+            $this->pdo->prepare('SET @logictapcraft_change = :change')->execute(['change' => $this->change]);
             $result = $work();
-            $this->pdo->prepare('CALL switchcraft_history_settle(:change)')->execute(['change' => $this->change]);
+            $this->pdo->prepare('CALL logictapcraft_history_settle(:change)')->execute(['change' => $this->change]);
             return $result;
         } finally {
             $this->change = null;
-            $this->pdo->exec('SET @switchcraft_change = NULL');
+            $this->pdo->exec('SET @logictapcraft_change = NULL');
         }
     }
 

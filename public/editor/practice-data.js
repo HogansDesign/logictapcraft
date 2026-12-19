@@ -218,7 +218,7 @@ export class DataEditor {
     /** @param {Array<{key: string, type: string, text: string}>} rows */
     constructor(rows) {
         this.list = rows.map(row => ({ ...row }));
-        this.root = el('div', { class: 'sc-data-editor' });
+        this.root = el('div', { class: 'ltc-data-editor' });
     }
 
     rows() {
@@ -232,19 +232,19 @@ export class DataEditor {
 
     /** The rows beside the Practice Data Source; returns the root to place. */
     render() {
-        this.dataRoot = el('div', { class: 'sc-data' });
-        this.preview = el('pre', { class: 'sc-data-json', tabindex: 0, role: 'region', 'aria-label': 'The Practice Data Source, as JSON' });
+        this.dataRoot = el('div', { class: 'ltc-data' });
+        this.preview = el('pre', { class: 'ltc-data-json', tabindex: 0, role: 'region', 'aria-label': 'The Practice Data Source, as JSON' });
         this.root.replaceChildren(
-            el('div', { class: 'sc-row-between sc-data-head' },
+            el('div', { class: 'ltc-row-between ltc-data-head' },
                 el('h4', {}, 'Your data'),
-                el('button', { class: 'sc-btn sc-btn-sm', type: 'button', onclick: () => this.add() }, '+ Add a value')),
-            el('p', { class: 'sc-help-text' }, 'One value per field, written source.field. Pick its type. Empty is a field that holds nothing: a rule that reads it drops out.'),
+                el('button', { class: 'ltc-btn ltc-btn-sm', type: 'button', onclick: () => this.add() }, '+ Add a value')),
+            el('p', { class: 'ltc-help-text' }, 'One value per field, written source.field. Pick its type. Empty is a field that holds nothing: a rule that reads it drops out.'),
             // The rows and the data they build, side by side: each value beside what the engine reads.
-            el('div', { class: 'sc-data-side' },
+            el('div', { class: 'ltc-data-side' },
                 this.dataRoot,
-                el('div', { class: 'sc-data-source' },
+                el('div', { class: 'ltc-data-source' },
                     el('h4', {}, 'Practice Data Source'),
-                    el('p', { class: 'sc-help-text' }, 'What the engine reads: the data built from your values, one record per source. Run it sends exactly this to both engines.'),
+                    el('p', { class: 'ltc-help-text' }, 'What the engine reads: the data built from your values, one record per source. Run it sends exactly this to both engines.'),
                     this.preview)));
         this.renderRows();
         return this.root;
@@ -252,16 +252,16 @@ export class DataEditor {
 
     /** The rows. Drawn again only when rows come or go, so typing in one keeps its place. */
     renderRows() {
-        this.dataRoot.replaceChildren(...this.list.map((row, i) => el('div', { class: 'sc-data-row', role: 'group', 'aria-label': `Value ${i + 1}`, dataset: { row: String(i) } },
-            el('input', { class: 'sc-input sc-input-sm sc-data-key', type: 'text', value: row.key, placeholder: 'source.field', 'aria-label': `Value ${i + 1}: key`,
+        this.dataRoot.replaceChildren(...this.list.map((row, i) => el('div', { class: 'ltc-data-row', role: 'group', 'aria-label': `Value ${i + 1}`, dataset: { row: String(i) } },
+            el('input', { class: 'ltc-input ltc-input-sm ltc-data-key', type: 'text', value: row.key, placeholder: 'source.field', 'aria-label': `Value ${i + 1}: key`,
                 oninput: (e) => { row.key = e.target.value; this.changed(); } }),
             this.renderValue(row, i),
             row.type === 'KEPT'
-                ? el('span', { class: 'sc-muted' }, row.text === '{}' ? 'no fields' : row.key.includes('.') ? 'a list' : 'not a record')
-                : el('select', { class: 'sc-input sc-input-sm sc-data-type', 'aria-label': `Value ${i + 1}: type`, onchange: (e) => this.retype(row, e.target.value) },
+                ? el('span', { class: 'ltc-muted' }, row.text === '{}' ? 'no fields' : row.key.includes('.') ? 'a list' : 'not a record')
+                : el('select', { class: 'ltc-input ltc-input-sm ltc-data-type', 'aria-label': `Value ${i + 1}: type`, onchange: (e) => this.retype(row, e.target.value) },
                     TYPES.map(([type, label]) => el('option', { value: type, selected: type === row.type }, label))),
-            el('button', { class: 'sc-btn sc-btn-sm sc-data-remove', type: 'button', 'aria-label': `Remove value ${i + 1}`, onclick: () => this.remove(row) }, '×'),
-            el('span', { class: 'sc-error sc-data-error', id: `sc-data-error-${i}` }))));
+            el('button', { class: 'ltc-btn ltc-btn-sm ltc-data-remove', type: 'button', 'aria-label': `Remove value ${i + 1}`, onclick: () => this.remove(row) }, '×'),
+            el('span', { class: 'ltc-error ltc-data-error', id: `ltc-data-error-${i}` }))));
         this.changed();
     }
 
@@ -269,13 +269,13 @@ export class DataEditor {
     renderValue(row, i) {
         const set = (text) => { row.text = text; this.changed(); };
         const label = `Value ${i + 1}: value`;
-        if (row.type === 'KEPT') return el('code', { class: 'sc-data-value', title: 'Kept as it is: a list, a record with no fields, or a source that is not a record, is not edited here' }, row.text);
-        if (row.type === 'EMPTY') return el('span', { class: 'sc-muted sc-data-value' }, 'holds nothing');
+        if (row.type === 'KEPT') return el('code', { class: 'ltc-data-value', title: 'Kept as it is: a list, a record with no fields, or a source that is not a record, is not edited here' }, row.text);
+        if (row.type === 'EMPTY') return el('span', { class: 'ltc-muted ltc-data-value' }, 'holds nothing');
         if (row.type === 'YESNO') {
-            return el('select', { class: 'sc-input sc-input-sm sc-data-value', 'aria-label': label, onchange: (e) => set(e.target.value) },
+            return el('select', { class: 'ltc-input ltc-input-sm ltc-data-value', 'aria-label': label, onchange: (e) => set(e.target.value) },
                 ['yes', 'no'].map(v => el('option', { value: v, selected: v === row.text }, v)));
         }
-        return el('input', { class: 'sc-input sc-input-sm sc-data-value', type: row.type === 'DATE' ? 'date' : 'text', value: row.text, 'aria-label': label,
+        return el('input', { class: 'ltc-input ltc-input-sm ltc-data-value', type: row.type === 'DATE' ? 'date' : 'text', value: row.text, 'aria-label': label,
             inputmode: row.type === 'NUMBER' ? 'decimal' : null, oninput: (e) => set(e.target.value) });
     }
 
@@ -285,7 +285,7 @@ export class DataEditor {
         if (type === 'YESNO' && row.text !== 'yes' && row.text !== 'no') row.text = 'yes';
         const at = this.list.indexOf(row);
         this.renderRows();
-        this.dataRoot.querySelectorAll('.sc-data-row')[at]?.querySelector('.sc-data-type')?.focus();
+        this.dataRoot.querySelectorAll('.ltc-data-row')[at]?.querySelector('.ltc-data-type')?.focus();
     }
 
     /** A row removed: the focus goes to the key of the row now in its place, else the row before it, else + Add a value. */
@@ -293,8 +293,8 @@ export class DataEditor {
         const at = this.list.indexOf(row);
         this.list.splice(at, 1);
         this.renderRows();
-        const rows = this.dataRoot.querySelectorAll('.sc-data-row');
-        const next = (rows[at] ?? rows[at - 1])?.querySelector('.sc-data-key')
+        const rows = this.dataRoot.querySelectorAll('.ltc-data-row');
+        const next = (rows[at] ?? rows[at - 1])?.querySelector('.ltc-data-key')
             ?? [...this.root.querySelectorAll('button')].find(b => b.textContent === '+ Add a value');
         next?.focus();
     }
@@ -302,17 +302,17 @@ export class DataEditor {
     add() {
         this.list.push({ key: '', type: 'TEXT', text: '' });
         this.renderRows();
-        this.dataRoot.querySelector('.sc-data-row:last-child .sc-data-key')?.focus();
+        this.dataRoot.querySelector('.ltc-data-row:last-child .ltc-data-key')?.focus();
     }
 
     /** After any change: each row's error, then the Practice Data Source. */
     changed() {
         const { data, errors } = this.data();
-        this.dataRoot.querySelectorAll('.sc-data-row').forEach((node, i) => {
-            const error = node.querySelector('.sc-data-error');
+        this.dataRoot.querySelectorAll('.ltc-data-row').forEach((node, i) => {
+            const error = node.querySelector('.ltc-data-error');
             error.textContent = errors[i] ?? '';
             // The row's key and value say what is wrong with them, read with the field.
-            for (const field of node.querySelectorAll('.sc-data-key, input.sc-data-value, select.sc-data-value')) {
+            for (const field of node.querySelectorAll('.ltc-data-key, input.ltc-data-value, select.ltc-data-value')) {
                 if (errors[i]) {
                     field.setAttribute('aria-invalid', 'true');
                     field.setAttribute('aria-describedby', error.id);
@@ -337,14 +337,14 @@ export class DataEditor {
  */
 export function openDataSource({ data, save, onSaved, docs = DOCS }) {
     const editor = new DataEditor(rowsFrom(data));
-    const status = el('p', { class: 'sc-help-text sc-data-status', role: 'status' });
-    const body = el('div', { class: 'sc-modal-body' },
-        el('p', { class: 'sc-help-text' }, 'The data your practice rules run on. Change a value, add your own, then Save. Run it uses what is saved. ',
+    const status = el('p', { class: 'ltc-help-text ltc-data-status', role: 'status' });
+    const body = el('div', { class: 'ltc-modal-body' },
+        el('p', { class: 'ltc-help-text' }, 'The data your practice rules run on. Change a value, add your own, then Save. Run it uses what is saved. ',
             docsLink(docs, 'guides/practice-lane#the-practice-lane-datasource')),
         editor.render(), status);
     return modal('Practice Lane DataSource', body, (close) => [
-        el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Close'),
-        el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: async () => {
+        el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Close'),
+        el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: async () => {
             const { data: built, errors } = editor.data();
             const wrong = errors.filter(Boolean).length;
             if (wrong) {

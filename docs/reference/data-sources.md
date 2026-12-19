@@ -2,7 +2,7 @@
 <!-- summary: A data source is JSON: a source that can't be had, paths, kinds of source, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-10 19:39:40 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -23,7 +23,7 @@ Every source a rule reads must be JSON, in both ports, wherever it comes from. A
 refused before any rule reads it, naming the value. Nothing is converted: a date object is not read as
 its text, and `NaN` is not read as 0.
 
-SwitchCraft reads and answers JSON only. XML, SOAP and other markup are not supported, and will not
+Logic Tapcraft reads and answers JSON only. XML, SOAP and other markup are not supported, and will not
 be: a source whose system answers in another form converts it to JSON in its `fetch()`.
 
 | Accepted | Refused (the message's `<path> is ...`) |
@@ -40,7 +40,7 @@ one named.
 | Where it is checked | A source that is not JSON |
 |---|---|
 | PHP `DataSourceService::load()`, on every answer, fresh or from the cache | Throws `DataSourceException` (`invalid_data_format`): `The data source "policy" answered in the wrong form: a data source is JSON, and policy.office is text that is not valid Unicode`. Nothing is cached; `POST /evaluate` evaluates without it ([below](#a-source-that-cant-be-had)) |
-| PHP `SwitchCraftService`, for data handed to it directly | The source is left out, and the rules that read it drop out (`source_unavailable`), each with the message `data source "request" is unavailable (invalid_data_format: request.days is NaN, not a finite number); it reads "request.days"` |
+| PHP `LogicTapcraftService`, for data handed to it directly | The source is left out, and the rules that read it drop out (`source_unavailable`), each with the message `data source "request" is unavailable (invalid_data_format: request.days is NaN, not a finite number); it reads "request.days"` |
 | JS `evaluate()`, for every source set (`setDataSources()`, `addDataSource()`, `load()`, its `sources` argument) | The same, the same message |
 
 <!-- /audience -->
@@ -61,7 +61,7 @@ A source is a dependency of the rules that read it, never of the run. When it ca
 rules (or sub-rules) drop out of the set, and every other rule still applies, a `RESTRICT` included:
 a third party that is down costs the rules that depend on it, never the user's work.
 
-| Why | PHP (`POST /evaluate`, `load`) | JS (`switchCraft.load()`) | Reason |
+| Why | PHP (`POST /evaluate`, `load`) | JS (`logicTapcraft.load()`) | Reason |
 |---|---|---|---|
 | The source does not trust the request | `notAuthorized`, from the source's `validate()` | The backend answers `error_code: "not_authorized"` | `not_authorized`, with the source's sentence |
 | Nothing exists for the key | `noRecord` | The backend answers `success: false` (with no `error_code`, or `no_record`) | `no_record` |
@@ -89,7 +89,7 @@ or a change the page makes to its own objects meanwhile, is read by the next eva
 ## How paths resolve
 
 ```javascript
-switchCraft.setDataSources({
+logicTapcraft.setDataSources({
     request:  { days: 3, start: "2026-11-12" },
     employee: { years: 4, office: "harbor" }
 });
@@ -102,7 +102,7 @@ switchCraft.setDataSources({
 | A path not in the data drops its rule out, naming it (`field_missing`) | So does a field that is there and holds nothing (`null`, `""`, blank text, `[]`): `field_blank`, or holds an object: `field_not_a_value`. Only `exists` answers these, and `is_empty`, `in_set` and `not_in_set` a field that is there and holds nothing. See [operators](operators.md#a-field-not-in-the-data-or-holding-nothing) |
 | A number is a JSON number, or its text: `12`, `"12"`, `" 12 "`, `"1e3"` | Not hex, binary, octal, `Infinity`, a thousands comma or a Unicode space; anything else a `num_*`, `between` or `outside` rule reads drops it, `field_not_a_number`. See [operators › Numbers](operators.md#numbers) |
 | A long identifier is text: `"9007199254740993"`, not `9007199254740993` | A number a `str_*`, set or `regex` rule reads is written as text only from `0.000001` to `9007199254740991` either side of 0; outside it the rule drops, `field_number_out_of_range`. See [operators › Numbers as text](operators.md#numbers-as-text) |
-| A date is text with no zone: `2026-11-15` or `2026-11-15 20:00:00` | SwitchCraft converts no time. A source holding timestamps converts them to the business's time and writes them so; anything else a date operator reads drops its rule, `field_not_a_date`. See [operators › Dates](operators.md#dates) |
+| A date is text with no zone: `2026-11-15` or `2026-11-15 20:00:00` | Tapcraft converts no time. A source holding timestamps converts them to the business's time and writes them so; anything else a date operator reads drops its rule, `field_not_a_date`. See [operators › Dates](operators.md#dates) |
 | A path reads only the data's own fields and list items | `items.0` is a list's first item; an index is `0` or a number with no leading zero, so `items.01` is a missing path, as are `items.length` and `form.constructor`, in both ports |
 | `setDataSources(obj)` **merges** | Sources registered earlier (for example, lazily loaded ones) survive a later base setup. Each must be JSON |
 | `addDataSource(key, value)` | Adds or replaces one source |
@@ -114,7 +114,7 @@ switchCraft.setDataSources({
 | Kind | Fetched by | Cached | Example |
 |---|---|---|---|
 | **Base** | The host, on every evaluation | — | `request`: the serialized form |
-| **Loader** | `switchCraft.load(name, key, {params})`, or `switchCraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `office_policy` (office + region → merged policy); `user_authorization` (current user → roles/groups/titles matrix) |
+| **Loader** | `logicTapcraft.load(name, key, {params})`, or `logicTapcraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `office_policy` (office + region → merged policy); `user_authorization` (current user → roles/groups/titles matrix) |
 | **Lazy** | The call site, only while an active rule in that area reads it | Usually not (`{cache: false}`) | `employee_documents` (a doctor's note on file); `payroll_entries` (`leave_paid`) |
 | **Alias** | The same loader registered under a second key | As the loader | `host_office_policy`: `office_policy` for the office the employee visits |
 | **Composite** | Built at the call site | — | `status_change = { from, to, scope }`, with `scope = "SICK:APPROVED"` |
@@ -152,7 +152,7 @@ from the data.
 One contract, both sides:
 
 ```text
-JS:  switchCraft.load('holidays', 'harbor')
+JS:  logicTapcraft.load('holidays', 'harbor')
        → the host's transport: {action: "fetch_requested_data_source", dataset_name, foreign_key, ...params}
          (the shipped httpTransport POSTs it to the config's endpoints.dataSource, {name} = holidays)
        → the host's backend: POST /data-source/holidays  {"foreign_key": "harbor"}
@@ -171,14 +171,14 @@ PHP:     → DataSourceService::load('holidays', ['foreign_key' => 'harbor'])
   is answered `fetch_failed` with that factory's fixed text, the cause only in the log.
 - **The browser trusts a refusal by its reason.** An `error_code` in `DataSourceException::REASONS`
   (`not_found`, `already_registered`, `invalid_criteria`, `fetch_failed`, `invalid_data_format`,
-  `not_authorized`, `no_record`; the JS `SOURCE_REASONS`) is SwitchCraft's own, its text written to be
+  `not_authorized`, `no_record`; the JS `SOURCE_REASONS`) is Tapcraft's own, its text written to be
   shown: the envelope's `detail` (what was wrong, or `null`, as `DataSourceController` sends it) is the
   source's `detail` in `engine_error`, the same the PHP engine reports; an envelope with no `detail` gives
   its `error` instead. Any other `error_code` is your
   backend's own: its text is kept only with the config's [debug](php-config.md#debug) on, as any
   foreign error's is. A backend that answers a known reason with text of its own is trusted as
   written: answer through `DataSourceController` and it never does.
-  `switchCraft.load()` records the source as unavailable with that reason (and detail); with no
+  `logicTapcraft.load()` records the source as unavailable with that reason (and detail); with no
   `error_code`, or `no_record`, it is `no_record`. An HTTP error whose body holds an `error` and no
   `error_code` is `fetch_failed`, its text your backend's own: kept as the detail only with debug on.
 - The engine has no per-source code. A host registers each source with its `DataSourceService`, a

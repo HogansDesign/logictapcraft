@@ -2,9 +2,9 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-16 23:30:00 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
-A rule set is only worth what it does in your runtime. Rule hits record it: every evaluation either engine makes,
+A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
 whether it decided the set, the first of its sub-rules that did not pass, its own time). Read together, they say
 which rules are never met, which are met hardest, which keep saying no, where a rule's sub-rules miss, and what each
@@ -13,8 +13,8 @@ rule costs, measured in your system on your traffic, not ours.
 ```text
 an evaluation (PHP or JS) ──▶ its result, as always
         │
-        └──▶ recorder ──▶ switchcraft_rule_runs   one row per evaluation: the set, the engine, the verdict, the time
-                     └──▶ switchcraft_rule_hits   one row per parent rule: outcome, blocked, the sub-rule that missed, its time
+        └──▶ recorder ──▶ logictapcraft_rule_runs   one row per evaluation: the set, the engine, the verdict, the time
+                     └──▶ logictapcraft_rule_hits   one row per parent rule: outcome, blocked, the sub-rule that missed, its time
                                    ▲
            Rule Hits report ───────┘  never met · met hardest · blocking most · sub-rules failing most · slowest
 ```
@@ -22,14 +22,14 @@ an evaluation (PHP or JS) ──▶ its result, as always
 ## Switch it on
 
 Rule hits are kept in MySQL, beside your rules: the schema file builds both tables
-([rule schema › rule hits](../reference/rule-schema.md#rule-hits-switchcraft_rule_runs-and-switchcraft_rule_hits)).
+([rule schema › rule hits](../reference/rule-schema.md#rule-hits-logictapcraft_rule_runs-and-logictapcraft_rule_hits)).
 Each engine has its own switch, so you choose which runtime you measure.
 
 | Where | Setting | What it does |
 |---|---|---|
-| `switchcraft.config.php` | `'hits' => ['keepDays' => 90, 'php' => true, 'practice' => false]` | Records the PHP engine's evaluations (`php`) and the Practice Lane's (`practice`), each run kept `keepDays` days ([PHP configuration › rule hits](../reference/php-config.md#rule-hits)) |
+| `logictapcraft.config.php` | `'hits' => ['keepDays' => 90, 'php' => true, 'practice' => false]` | Records the PHP engine's evaluations (`php`) and the Practice Lane's (`practice`), each run kept `keepDays` days ([PHP configuration › rule hits](../reference/php-config.md#rule-hits)) |
 | Your PHP wiring | `hits: $services->phpHits()` to `EvaluationController` | The PHP engine's runs reach the recorder |
-| `switchcraft.config.js` | `hits: true`, and `endpoints.hits` | The JS engine sends each run to `POST /hits` ([JS engine › rule hits](../reference/js-engine.md#rule-hits)) |
+| `logictapcraft.config.js` | `hits: true`, and `endpoints.hits` | The JS engine sends each run to `POST /hits` ([JS engine › rule hits](../reference/js-engine.md#rule-hits)) |
 | Your routes | `new HitsController($services->ruleHits(), …)` at `POST /hits` | The browser's runs are recorded ([HTTP API › data](../reference/http-api.md#data)) |
 | The report | `hitsReport: $services->ruleHitsReport()` to your `EditorController` | `POST {editor}/hits` answers the report |
 
@@ -51,12 +51,12 @@ the engine writes one line per rule dropped when it happens (its names; the whol
 
 ## The report
 
-`SwitchCraftHitsReport` (`public/editor/hits-report.js`, starter code beside the Rule Editor) reads the report over
+`LogicTapcraftHitsReport` (`public/editor/hits-report.js`, starter code beside the Rule Editor) reads the report over
 the last day, 7, 30 or 90 days. It asks the editor's own route, so the same access control guards it.
 
 ```js
-import { SwitchCraftHitsReport } from '/switchcraft/editor/hits-report.js';
-new SwitchCraftHitsReport(document.getElementById('rule-hits'), { config, fetchOptions: { headers } }).mount();
+import { LogicTapcraftHitsReport } from '/logictapcraft/editor/hits-report.js';
+new LogicTapcraftHitsReport(document.getElementById('rule-hits'), { config, fetchOptions: { headers } }).mount();
 ```
 
 | View | What it measures, and its columns | What to do with it |
@@ -76,37 +76,37 @@ on that page, read the id from the address and, when it is a whole number above 
 `rule` option: the link opens the rule, its set listed.
 
 ```js
-new SwitchCraftHitsReport(root, { config, ruleLink: '/rules?rule={id}' }).mount();
+new LogicTapcraftHitsReport(root, { config, ruleLink: '/rules?rule={id}' }).mount();
 ```
 
 ## Your own questions
 
-The tables are yours to query. The indexes serve a window by time, one rule over time, and one rule set over time.
+The tables are yours to query. The indexes serve a window by time, one rule over time, and one tap's rules over time.
 
 ```sql
 -- Rules of one set that failed most often this week, with the sub-rule behind it
 SELECT rule_id, sequence, sub_rule, sub_outcome, COUNT(*) AS n
-FROM switchcraft_rule_hits
+FROM logictapcraft_rule_hits
 WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND hit_at > NOW() - INTERVAL 7 DAY AND outcome = 'PASS' AND sub_rule IS NOT NULL
 GROUP BY rule_id, sequence, sub_rule, sub_outcome ORDER BY n DESC;
 
 -- What a set costs your requests, by engine, in your own runtime: data sources included where PHP timed them
 SELECT port, COUNT(*) AS runs, ROUND(AVG(elapsed_us)) AS avg_us, MAX(elapsed_us) AS max_us
-FROM switchcraft_rule_runs WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND ran_at > NOW() - INTERVAL 1 DAY
+FROM logictapcraft_rule_runs WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND ran_at > NOW() - INTERVAL 1 DAY
 GROUP BY port;
 
 -- When a rule last dropped out, and in which run: its log line at that time says why
-SELECT h.hit_at, h.run_id, r.port FROM switchcraft_rule_hits h JOIN switchcraft_rule_runs r ON r.id = h.run_id
+SELECT h.hit_at, h.run_id, r.port FROM logictapcraft_rule_hits h JOIN logictapcraft_rule_runs r ON r.id = h.run_id
 WHERE h.rule_id = 42 AND h.outcome = 'DROPPED' ORDER BY h.hit_at DESC LIMIT 1;
 ```
 
 ## Your own benchmark, every day
 
-`vendor/bin/switchcraft-benchmark` measures the engine on your machine, on cases you hand it
+`vendor/bin/logictapcraft-benchmark` measures the engine on your machine, on cases you hand it
 ([measuring what it costs](measuring-cost.md)). Rule hits measure it where it matters: in your runtime, on the data
 your users send, with your own implementation around it. A run's `elapsed_us` counts what the PHP engine's caller
 timed (`EvaluationController` times from before your data sources load), so your sources' cost is in it; a hit's
-counts its rule alone. Read the two side by side: what SwitchCraft costs, and what your integration around it costs.
+counts its rule alone. Read the two side by side: what Logic Tapcraft costs, and what your integration around it costs.
 
 | Rule | Detail |
 |---|---|

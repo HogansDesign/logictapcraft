@@ -2,28 +2,28 @@
   "name": "time-off-request",
   "label": "Employee Time Off Request",
   "title": "Time Off Request",
-  "ruleset": {
-    "type": "SC_DEMO_FORM_LOAD",
+  "tap": {
+    "type": "LTC_DEMO_FORM_LOAD",
     "area": "TIME_OFF_REQUEST"
   },
   "sources": [
     {
       "name": "request",
-      "color": "var(--sc-source-1, #466a90)",
+      "color": "var(--ltc-source-1, #466a90)",
       "short": "Form",
       "label": "The form",
       "kind": "form"
     },
     {
       "name": "page",
-      "color": "var(--sc-source-2, #5f6670)",
+      "color": "var(--ltc-source-2, #5f6670)",
       "short": "Page",
       "label": "The page",
       "kind": "page"
     },
     {
       "name": "employee",
-      "color": "var(--sc-source-3, #3b7163)",
+      "color": "var(--ltc-source-3, #3b7163)",
       "short": "HR",
       "label": "HR system",
       "kind": "loader",
@@ -33,7 +33,7 @@
     },
     {
       "name": "policy",
-      "color": "var(--sc-source-4, #6b6194)",
+      "color": "var(--ltc-source-4, #6b6194)",
       "short": "Policies",
       "label": "Policies",
       "kind": "loader",
@@ -43,7 +43,7 @@
     },
     {
       "name": "holidays",
-      "color": "var(--sc-source-5, #9a5a42)",
+      "color": "var(--ltc-source-5, #9a5a42)",
       "short": "Holidays",
       "label": "Holiday schedule",
       "kind": "loader",

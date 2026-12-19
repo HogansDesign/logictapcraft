@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Editor;
+namespace LogicTapcraft\Editor;
 
 use InvalidArgumentException;
 

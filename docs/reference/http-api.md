@@ -1,8 +1,8 @@
 <!-- audience: adopter · depth: reference -->
-<!-- summary: The Rule Editor's routes, the data and rule-set endpoints, evaluation, rule administration, the OpenAPI spec -->
+<!-- summary: The Rule Editor's routes, the data and tap-rules endpoints, evaluation, rule administration, the OpenAPI spec -->
 # HTTP API
 
-_Last updated: 2026-12-16 23:12:41 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 This is the API the PHP port exposes. There are three groups:
 - **the Rule Editor and data**, used by Rule Manager and the JS engine;
@@ -16,12 +16,12 @@ change a path where you mount a controller elsewhere. Its version is the package
 
 The routes are the Rule Editor's (`Controllers\EditorController`), `POST /evaluate`
 (`Controllers\EvaluationController`), `POST /data-source/{name}`
-(`Controllers\DataSourceController`, over the host's `DataSourceService`), `POST /rule-set`
-(`Controllers\RuleSetController`, over where the host reads rule sets), `POST /hits` (`Controllers\HitsController`,
+(`Controllers\DataSourceController`, over the host's `DataSourceService`), `POST /tap-rules`
+(`Controllers\TapRulesController`, over where the host reads Tap Rules), `POST /hits` (`Controllers\HitsController`,
 over the host's rule hits), rule administration (`Controllers\RuleApiController`) and
 the Practice Lane's (`Controllers\PracticeController`, [the Practice Lane › the practice store](../guides/practice-lane.md#the-practice-store)).
-A host mounts them at the paths it chooses. SwitchCraft has no login: each controller but evaluation, the
-data sources, the rule sets and the hits (whose routes the host guards itself) asks the host's access control first (`AccessControlInterface`, [access](php-config.md#access)) and answers
+A host mounts them at the paths it chooses. Logic Tapcraft has no login: each controller but evaluation, the
+data sources, the Tap Rules and the hits (whose routes the host guards itself) asks the host's access control first (`AccessControlInterface`, [access](php-config.md#access)) and answers
 `403` to a request with no user (`NO_USER`), a user longer than 255 characters (`USER_TOO_LONG`) or one the user may not make (`NOT_ALLOWED`).
 
 **Rule Editor routes.** The package's `EditorController` serves them; a host chooses the prefix
@@ -37,10 +37,10 @@ first; one labelled JSON it cannot send without a CORS preflight, which the host
 | `POST /editor/save` | `{"rule": {...}, "make_room"?: true}`; no `id` inserts, an `id` (a whole number of 1 or more, or its digits as text) updates | `200 {rule, renumbered, shifted}` (plus `warning` if the host's change hook failed). How the sequences number and move, with `make_room` (the editor's move) and without it, is [sequences](../guides/rule-manager.md#sequences). `shifted` lists every other rule moved, `{id, type, area, from, to}`; `renumbered` each change to the rule's own sequence or a sub-rule's, `{field, from, to, message}` (`[]` when none). `422 {error, errors}` with errors keyed by field path (`sub_rule.0.warn`), or by `rule` when `Rule` refuses the rule as it would be stored ([what a save checks](../guides/rule-manager.md#validation-on-save)); a missing sequence is a `422`, a place already used is not. `400` with no `rule` object (`Send {"rule": {...}}.`), or an `id` that isn't a whole number of 1 or more, at most 18 digits; `404` for an unknown id; `403` without the host's user or its grant (below). A rule in a reserved set, or one saved into it, is `422 {error, error_code: "RESERVED", errors}`, its reason under `rule`, `type` or `area`, unless the config opens them ([reserved sets](php-config.md#reserved-sets)) |
 | `POST /editor/history` | `{"id": N}` | `200 {history}`: the rule's saved versions, oldest first, each `{id, kind, rule}`: `kind` is `origin` (the rule as first saved) or `revision`, `rule` the rule then, in editor form; the newest is the rule as it stands. A read: nothing changes, and a rule in a reserved set is read as any other. `404 {error, error_code: "NO_HISTORY"}` from a store that keeps none; `404` for an unknown id; `400` (`Send {"id": N}.`) with no `id`, or one that isn't a whole number; `403` without the host's user or its grant (below) |
 | `POST /editor/delete` | `{"id": N}` | `200 {deleted, shifted}`: its (type, area) closes up, 1 … n with no gap; `403 {error, error_code: "RESERVED"}` for a rule in a reserved set; `409` while the rule is active (as the store holds it when it deletes: a rule another author switched on meanwhile is refused); `400` (`Send {"id": N}.`) with no `id`, or one that isn't a whole number of 1 or more, at most 18 digits (`0` and `007` are not); `404` for an unknown id, or one another author deleted first; `403` without the host's user or its grant (below). Every rule a save or a delete shifts records that user in `updated_by`, and the time |
-| `POST /editor/deploy` | `{"type": …, "area": …}` | `200 {deployed: {type, area}}`: the rule cache forgets that rule set, so the next evaluation of it reads what is saved ([the rule cache](php-config.md#the-rule-cache)). A reserved set may be deployed: it changes no rule. `400` (`Send {"type": …, "area": …}: the rule set to deploy.`) unless both are text; `404 {error, error_code: "NO_RULE_CACHE"}` when the config's `ruleCache` is off; `503 {error, error_code: "RULE_CACHE_FAILED"}` when the cache could not forget it: nothing is deployed |
-| `POST /editor/redeploy` | `{}` | `200 {redeployed: true}`: every rule set forgotten; `404 NO_RULE_CACHE` and `503 RULE_CACHE_FAILED` as Deploy's |
+| `POST /editor/deploy` | `{"type": …, "area": …}` | `200 {deployed: {type, area}}`: the rule cache forgets that tap's rules, so the tap's next evaluation reads what is saved ([the rule cache](php-config.md#the-rule-cache)). A reserved set may be deployed: it changes no rule. `400` (`Send {"type": …, "area": …}: the Tap Rules to deploy.`) unless both are text; `404 {error, error_code: "NO_RULE_CACHE"}` when the config's `ruleCache` is off; `503 {error, error_code: "RULE_CACHE_FAILED"}` when the cache could not forget it: nothing is deployed |
+| `POST /editor/redeploy` | `{}` | `200 {redeployed: true}`: every tap's rules forgotten; `404 NO_RULE_CACHE` and `503 RULE_CACHE_FAILED` as Deploy's |
 | `POST /editor/hits` | `{"days": N}` | `200 {hits}`: the store's [rule hits](../guides/rule-hits.md) over the last N days (1 to 3650): `days`, `runs`, `hits`, `recording_since`, and the views `never_met` (`{count, rules}`), `met_hardest`, `blocking_most`, `failing_sub_rules` and `slowest`, each at most 100 rules named as they stand now. A read. `400` (`Send {"days": N}: whole days, 1 to 3650.`); `404 {error, error_code: "NO_HITS"}` when the controller was given no report (the config has no `hits`); `503 {error, error_code: "HITS_FAILED"}` when it could not be read. The Practice Lane's store answers it too, at `/practice/hits`, when the config's `hits.practice` is on |
-| any route, asked by a user the access control refuses | | `403 {error, error_code}`, before anything else is read: `NO_USER` with no user, `NOT_ALLOWED` (`The user "demo@switchcraft.pkg" may not use the rules section.`) when the user may not use `rules` (`practice` for the Practice Lane's store) |
+| any route, asked by a user the access control refuses | | `403 {error, error_code}`, before anything else is read: `NO_USER` with no user, `NOT_ALLOWED` (`The user "demo@logictapcraft.pkg" may not use the rules section.`) when the user may not use `rules` (`practice` for the Practice Lane's store) |
 | a POST not labelled JSON | | `415 {error}`: `The editor accepts JSON only: send the request with Content-Type: application/json.` |
 | a body that is not a JSON object (a list, a number, text, `null`, or not JSON) | | `400 {error}`: `The request body is not a JSON object.` |
 | any other method or path | | `404 {error}`: `Unknown editor action: <method> <action>` |
@@ -63,7 +63,7 @@ The data and evaluation routes answer in one envelope:
 |---|---|---|
 | `POST /data-source/{name}` | Fetch a data source | The body is the request's criteria (`{"foreign_key": "harbor"}`), answered by `DataSourceController::handle($name, $body)` through `DataSourceService` over the sources the host registers. `200` with `data`; `403 not_authorized` (the source's `validate()` does not trust the request); `404 not_found` / `no_record`; `422 invalid_criteria` (a body that is not a JSON object among them, and criteria holding what JSON can't carry: `1e400` reads as infinity, `The request to "policy" is not valid: criteria.big is Infinity, not a finite number.`); `502 fetch_failed` / `invalid_data_format` (`DataSourceException::httpStatus()`). A refusal's `error` is only ever a `DataSourceException`'s message and its `error_code` one of `DataSourceException::REASONS`; it adds `detail`, what was wrong in the refusal's own words (the source's reason for `not_authorized`, the problems for `invalid_criteria` and `invalid_data_format`) or `null`, which a rule that reads the source reports in `engine_error` in either engine; anything else that fails is `502 fetch_failed` with fixed text, the cause only in the log |
 
-| `POST /rule-set` | Fetch a rule set, for the JS engine in the browser | The body is `{"type": …, "area": …}`, answered by `RuleSetController::handle($body)` from the source the host gives it (`$services->ruleSets(…)`: the rule cache when the config's [`ruleCache`](php-config.md#the-rule-cache) is on, else the store; the browser never knows which). `200` with `data` the rows of that exact (type, area) as stored, `[]` for a set with no rules; `422 VALIDATION_ERROR` unless both are text; `503 RULES_UNAVAILABLE` when the store can't be read, its cause only in the log. The shipped `httpTransport` sends the engine's rule sets here (`endpoints.ruleSet`) |
+| `POST /tap-rules` | Fetch a tap's rules, for the JS engine in the browser | The body is `{"type": …, "area": …}`, answered by `TapRulesController::handle($body)` from the source the host gives it (`$services->tapRules(…)`: the rule cache when the config's [`ruleCache`](php-config.md#the-rule-cache) is on, else the store; the browser never knows which). `200` with `data` the rows of that exact (type, area) as stored, `[]` for a set with no rules; `422 VALIDATION_ERROR` unless both are text; `503 RULES_UNAVAILABLE` when the store can't be read, its cause only in the log. The shipped `httpTransport` sends the engine's Tap Rules here (`endpoints.tapRules`) |
 | `POST /hits` | Record one run of the JS engine | The body is the run, `{"type", "area", "result", "elapsed_us", "rule_elapsed_us"}`, answered by `HitsController::handle($body, $contentType)` over the recorder the host gives it (`$services->ruleHits()`): read into a run of port `js` and its hits, the result itself never kept ([rule hits](php-config.md#rule-hits)). `200` with `data` `{"hits": n}`; `404 HITS_OFF` when the config has no `hits` (the page then stops sending); `415 NOT_JSON` unless labelled `application/json`; `422 VALIDATION_ERROR`, naming what is wrong, for a body that is not a run, a set the engine could not evaluate, or a run naming a rule outside its set (`Invalid run: rule 8 is not a rule of its set, FORM_LOAD · TIME_OFF_REQUEST: nothing was recorded`); `503 HITS_UNAVAILABLE` when the record fails, its cause only in the log. The shipped `httpTransport` sends here (`endpoints.hits`) when the JS config's `hits` is on |
 
 Anything other than the engine (a script, a test, a headless browser) asks the same route the same way:
@@ -101,7 +101,7 @@ The evaluation group is one endpoint, `POST /evaluate`: one question, one conclu
 3. The rules are evaluated. The response `data` is exactly the
    [result shape](results-and-failure-semantics.md), including `engine_error`.
 
-Each evaluation writes one line to the host's info log: the message `Rule set evaluated.`, with the
+Each evaluation writes one line to the host's info log: the message `Tap Rules evaluated.`, with the
 context `{type, area, success, conclusion_by, rules, warnings}` (and `engine_error`, its message, when
 there is one). The type and area are the caller's text, so they go in the context as sent, never in the
 message: a placeholder or line break of their own is never part of a message.
@@ -126,7 +126,7 @@ is off), and `405` to any method but `POST`. Those routes, its saved data source
 `PracticeController` ([the practice store](../guides/practice-lane.md#the-practice-store)).
 
 One request asks one question, (type, area) over its data, and gets one conclusion. There is no batch
-route: to evaluate several rule sets or several records, ask once for each.
+route: to evaluate several taps or several records, ask once for each.
 
 ## Rule administration
 
@@ -144,7 +144,7 @@ $api = new RuleApiController($services->rules(), $services->access(fn() => $curr
 | Method · Path | `data` on success | Notes |
 |---|---|---|
 | `GET /rules` | every rule, in editor form, ordered by type, area and sequence | |
-| `GET /rules?type=&area=` | one rule set: its **active** rules, in sequence order | Matched exactly (`status` is not `STATUS`). An empty set is `success: true`, `data: []`. Only one of the two given is `422 VALIDATION_ERROR` |
+| `GET /rules?type=&area=` | one tap's rules: its **active** rules, in sequence order | Matched exactly (`status` is not `STATUS`). An empty set is `success: true`, `data: []`. Only one of the two given is `422 VALIDATION_ERROR` |
 | `GET /rule/{id}` | the rule | `404 NOT_FOUND`; an id that is not a whole number of 1 or more is `400 BAD_REQUEST` |
 | `POST /rule` | `{rule, shifted, renumbered}`, as the editor's save | The body is the rule itself, labelled `application/json` (`415 NOT_JSON` otherwise). No `id` inserts, an `id` updates. A place already taken sends the rule to the end of its set: the API never makes room. A refused rule is `422 VALIDATION_ERROR` with `data.errors` keyed by field, as the editor shows them; one in a reserved set, or saved into one, `422 RESERVED` |
 | `DELETE /rule/{id}` | `{deleted: its id, shifted}` | `403 RESERVED` for a rule in a reserved set; `409 RULE_ACTIVE` while the rule is active: switch it off first. Its set closes up |
@@ -153,7 +153,7 @@ $api = new RuleApiController($services->rules(), $services->access(fn() => $curr
 
 | `error_code` | Status | When |
 |---|---|---|
-| `VALIDATION_ERROR` | 422 | the rule is refused, or a rule set is half named |
+| `VALIDATION_ERROR` | 422 | the rule is refused, or a tap's rules are half named |
 | `BAD_REQUEST` | 400 | an id that isn't one; a body that isn't a JSON object |
 | `NOT_JSON` | 415 | a `POST` not labelled `application/json` |
 | `NO_USER` | 403 | any request when the host supplied no user (blank, or only spaces) |
@@ -161,7 +161,7 @@ $api = new RuleApiController($services->rules(), $services->access(fn() => $curr
 | `NOT_ALLOWED` | 403 | any request from a user the access control does not let use the `rules` section |
 | `NOT_FOUND` | 404 | no such rule; no such route |
 | `RULE_ACTIVE` | 409 | a delete of an active rule |
-| `RESERVED` | 422, 403 | a save into a reserved set or of a rule in one (`422`, `data.errors`), or its delete (`403`): its type or area starts the reserved prefix, `SC_` unless your config says otherwise ([reserved sets](php-config.md#reserved-sets)) |
+| `RESERVED` | 422, 403 | a save into a reserved set or of a rule in one (`422`, `data.errors`), or its delete (`403`): its type or area starts the reserved prefix, `LTC_` unless your config says otherwise ([reserved sets](php-config.md#reserved-sets)) |
 | `FAILED` | 500 | anything else: a generic message; the details go to the host's PSR-3 logger |
 
 The `RULE_ACTIVE` and `RESERVED` checks are made again inside the store's delete, of the rule as the store holds it

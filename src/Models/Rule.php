@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Models;
+namespace LogicTapcraft\Models;
 
 use Closure;
-use SwitchCraft\Exceptions\InvalidRule;
-use SwitchCraft\Services\Pattern;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Exceptions\InvalidRule;
+use LogicTapcraft\Services\Pattern;
+use LogicTapcraft\Services\Values;
 use JsonException;
 use stdClass;
 
@@ -59,7 +59,7 @@ final class Rule
 
     public readonly int $id;
     public readonly bool $active;
-    /** A grouping the host targets rule sets with, like area: free text, never a fixed list. */
+    /** A grouping the host targets Tap Rules with, like area: free text, never a fixed list. */
     public readonly string $type;
     public readonly string $area;
     public readonly int $sequence;
@@ -268,7 +268,7 @@ final class Rule
     public const string SET_NUMBER_RANGE = 'a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, "9007199254740993"';
 
     /**
-     * type or area: text that is not blank and has no surrounding spaces. A rule set is found by an
+     * type or area: text that is not blank and has no surrounding spaces. A tap's rules are found by an
      * exact (type, area) match, so " APPROVED" is never "APPROVED"; nothing trims it quietly.
      *
      * @throws InvalidRule
@@ -346,7 +346,7 @@ final class Rule
     public const int MOST_SUB_RULES = 999;
 
     /**
-     * The most rules a rule set may have, so a rule's sequence is 1 to 999, as a rule's sub-rules are .001
+     * The most rules a tap may have, so a rule's sequence is 1 to 999, as a rule's sub-rules are .001
      * to .999. The column has room above it (SMALLINT UNSIGNED): the stores' own, to move a rule.
      */
     public const int MOST_RULES = 999;
@@ -390,7 +390,7 @@ final class Rule
     /* ------------------------------------------------------------ normalizing */
 
     /**
-     * The evaluation order within the rule set (type, area): a whole number from 1 to MOST_RULES (999),
+     * The evaluation order within the Tap Rules (type, area): a whole number from 1 to MOST_RULES (999),
      * required (left out, it is refused); anything else (null, 0, a negative, a fraction, a boolean,
      * other text, a number past 999) is refused. Text of digits is a stored row's form and is read as its
      * number, and so is a DECIMAL column's "3.000": trailing zeros are insignificant. Mirrors
@@ -920,7 +920,7 @@ final class Rule
      */
     public static function criteriaProblem(string $operator, mixed $criteria, ?int $depends = null): ?string
     {
-        $isRef = static fn(mixed $e): bool => ($p = \SwitchCraft\Services\Values::reference($e)) !== null && preg_match(self::REFERENCE, $p) === 1;
+        $isRef = static fn(mixed $e): bool => ($p = \LogicTapcraft\Services\Values::reference($e)) !== null && preg_match(self::REFERENCE, $p) === 1;
         $braces = static fn(mixed $e): bool => is_string($e) && (str_contains($e, '{{') || str_contains($e, '}}'));
         $isNumber = static fn(mixed $e): bool => (is_int($e) || is_float($e)) && is_finite($e);
         $isText = static fn(mixed $e): bool => is_string($e) && trim($e) !== '' && !$braces($e)
@@ -932,7 +932,7 @@ final class Rule
             if ($e === '') {
                 return 'the empty text "": an empty value drops its rule, so it is never compared';
             }
-            if (\SwitchCraft\Services\Values::reference($e) !== null && !$isRef($e)) {
+            if (\LogicTapcraft\Services\Values::reference($e) !== null && !$isRef($e)) {
                 return 'a data reference names a path, {{ source.field }}: ' . self::jsonText($e);
             }
             if ($braces($e) && !$isRef($e)) {

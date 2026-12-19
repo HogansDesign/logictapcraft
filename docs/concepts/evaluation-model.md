@@ -1,20 +1,24 @@
 <!-- audience: adopter, author · depth: guide -->
-<!-- summary: Rule sets, parent and sub-rules and reactions, gates, missing and empty fields, what a rule can express -->
+<!-- summary: Tap Rules, parent and sub-rules and reactions, gates, missing and empty fields, what a rule can express -->
 # Evaluation Model
 
-_Last updated: 2026-12-06 20:39:59 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
-This page explains how a rule set reaches a verdict. Both engine ports implement this model. Where a
+This page explains how a tap's rules reach a verdict. Both engine ports implement this model. Where a
 port differs, the difference is listed in [two engines › where the engines differ](two-engines.md#where-the-engines-differ).
 
 ---
 
-## Rule sets
+## Tap Rules
 
-A caller evaluates one **(type, area)** pair. The engine loads every **active** rule whose type
+A **tap** is the place in your code that asks: where it calls `evaluate(type, area)`. Its **Tap Rules** are the
+rules written for that type and area. Two places that ask for the same pair share them, and rules written for a
+pair nobody asks for wait, unused.
+
+An evaluation is one run of one tap's rules. The engine loads every **active** rule whose type
 matches and whose area matches exactly; there is no global area. The engine then evaluates the
-rules in **sequence** order. An inactive rule never reaches an evaluation: a rule store's rule set
-leaves it out, and the engine skips one handed to it anyway, before reading the rest of its row, so it
+rules in **sequence** order. An inactive rule never reaches an evaluation: a rule store's Tap Rules
+leave it out, and the engine skips one handed to it anyway, before reading the rest of its row, so it
 is never in the result, its reactions or `engine_error`.
 
 **Type and area are free text** the host chooses: groupings, never a fixed list. For example:
@@ -137,7 +141,7 @@ After every rule has evaluated, the engine:
 2. Aggregates the `WARN` messages from parents and sub-rules (an inactive sub-rule warns of nothing).
 3. Concludes on the first failed `RESTRICT`, in sequence order, a parent before its own sub-rules:
    `success: false`, `conclusion_by` its sequence (a sub-rule's own, `5.1`) and `conclusion_notice`
-   its `fail` message. With none, `success: true`; `conclusion_notice` is `This rule set Passed.`, or
+   its `fail` message. With none, `success: true`; `conclusion_notice` is `These Tap Rules Passed.`, or
    `null` when nothing evaluated.
 4. Counts what failed and blocked nothing (`failed_without_blocking`: `warned`, `logged`), so a pass over
    failures can be told from a clean one.

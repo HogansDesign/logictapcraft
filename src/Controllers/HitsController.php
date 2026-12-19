@@ -5,14 +5,14 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Controllers;
+namespace LogicTapcraft\Controllers;
 
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use stdClass;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\Run;
-use SwitchCraft\Logging\DebugGate;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\Run;
+use LogicTapcraft\Logging\DebugGate;
 use Throwable;
 
 /**
@@ -24,7 +24,7 @@ use Throwable;
  *    "elapsed_us": 1250, "rule_elapsed_us": {"1": 40, "2": 300}}
  *
  * recorded as a Run of port js (its hits; the result itself is never kept). The host's route checks who is asking
- * first, as for the rule sets (the demo section, in the starter code). A run is only as true as the page that sent
+ * first, as for the Tap Rules (the demo section, in the starter code). A run is only as true as the page that sent
  * it: what the browser says it decided is what is recorded, but only against rules of the set it names.
  *
  * The answer is the standard envelope {success, data, error, error_code}: data {"hits": n}, the hits recorded. With

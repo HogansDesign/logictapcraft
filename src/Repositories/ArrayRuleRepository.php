@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use Closure;
 use InvalidArgumentException;
@@ -145,7 +145,7 @@ abstract class ArrayRuleRepository implements RuleRepositoryInterface, RuleHisto
         });
     }
 
-    public function ruleSet(string $type, string $area): array
+    public function tapRules(string $type, string $area): array
     {
         return $this->unit(false, function () use ($type, $area): array {
             $set = array_values(array_filter($this->rules, static fn(array $r): bool =>

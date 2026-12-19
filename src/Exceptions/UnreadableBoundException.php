@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use RuntimeException;
 
@@ -14,7 +14,7 @@ use RuntimeException;
  * a list of only those). The rule (or sub-rule) can't be evaluated: it drops out of the set alone, and
  * engine_error names the field.
  */
-final class UnreadableBoundException extends RuntimeException implements SwitchCraftException
+final class UnreadableBoundException extends RuntimeException implements LogicTapcraftException
 {
     public function __construct(public readonly string $path)
     {

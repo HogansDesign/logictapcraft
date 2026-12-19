@@ -5,7 +5,7 @@
  * The 21 operators, by a rule's `operator_name`. Each takes (values, criteria) and returns a boolean.
  * Rule.OPERATOR_ENUM lists exactly these names. The PHP port's are in Services/EvaluationMethod.
  */
-import { SwitchCraftError, SwitchCraftMissingField, SwitchCraftUnreadableBound, notAPattern, notASet, notAValue, numberOutOfRange, rangeReversed, severalValues as severalValuesError } from './errors.js';
+import { LogicTapcraftError, LogicTapcraftMissingField, LogicTapcraftUnreadableBound, notAPattern, notASet, notAValue, numberOutOfRange, rangeReversed, severalValues as severalValuesError } from './errors.js';
 import { patternProblem, PATTERN_VALUE_MAX } from './pattern.js';
 import { DAY_MS, firstScalar, holdsNumberOutOfTextRange, includes, isBlank, oneValue, severalValues, referencePath, dateEpoch, toFlatList, toNumber, toText, utcDayEpoch } from './values.js';
 
@@ -19,7 +19,7 @@ import { DAY_MS, firstScalar, holdsNumberOutOfTextRange, includes, isBlank, oneV
 export function createOperators({ paths, now, log }) {
     /**
      * A criteria entry as its value: a data reference, "{{ source.field }}", resolves, and one that
-     * resolves to nothing (isBlank: [] and [null] included) throws SwitchCraftUnreadableBound, so a missing
+     * resolves to nothing (isBlank: [] and [null] included) throws LogicTapcraftUnreadableBound, so a missing
      * setting can never stand in as "" or as text, and one that resolves to
      * an object (or a list with one in it) drops the rule naming the path (field_not_a_value), one that
      * holds several values drops it too (field_several_values), never judged on its first, never
@@ -32,7 +32,7 @@ export function createOperators({ paths, now, log }) {
         if (path === null) return entry;
         const resolved = paths.get(path)[0];
         if (isBlank(resolved)) {
-            throw new SwitchCraftUnreadableBound(path);
+            throw new LogicTapcraftUnreadableBound(path);
         }
         if (toFlatList(resolved).some(v => v !== null && typeof v === 'object')) throw notAValue([path]);
         if (severalValues(resolved)) throw severalValuesError([path]);
@@ -93,7 +93,7 @@ export function createOperators({ paths, now, log }) {
      * that holds a number outside isTextSafeNumber() is out of range (field_number_out_of_range).
      */
     function referenceMembers(path) {
-        if (paths.missing([path]).length > 0) throw new SwitchCraftMissingField([path]);
+        if (paths.missing([path]).length > 0) throw new LogicTapcraftMissingField([path]);
         const resolved = paths.get(path)[0];
         if (toFlatList(resolved).some(v => v !== null && typeof v === 'object')) throw notAValue([path]);
         if (!Array.isArray(resolved)) throw notASet([path]);
@@ -231,14 +231,14 @@ export function createOperators({ paths, now, log }) {
                 }
                 // A value past the most a pattern is matched against drops the rule out: a match never runs long.
                 const length = Array.from(value).length;
-                if (length > PATTERN_VALUE_MAX) throw new SwitchCraftError(`the value is ${length} characters, too long to match (at most ${PATTERN_VALUE_MAX})`);
+                if (length > PATTERN_VALUE_MAX) throw new LogicTapcraftError(`the value is ${length} characters, too long to match (at most ${PATTERN_VALUE_MAX})`);
                 const result = new RegExp(`^(?:${pattern})$`, 'u').test(value);
                 return result;
             } catch (err) {
-                if (err instanceof SwitchCraftError) throw err;
+                if (err instanceof LogicTapcraftError) throw err;
                 // The engine could not run the match: the check never ran, so the rule drops out
                 // rather than failing as if the value had not matched (as PCRE giving up does in PHP).
-                throw new SwitchCraftError(`the pattern could not be matched (${err.message})`);
+                throw new LogicTapcraftError(`the pattern could not be matched (${err.message})`);
             }
         },
         // Numeric comparisons

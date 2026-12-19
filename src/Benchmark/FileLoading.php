@@ -5,14 +5,14 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 use InvalidArgumentException;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\Repositories\JsonFileRuleRepository;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\Repositories\JsonFileRuleRepository;
 
 /**
- * What the package's file store and file data sources cost (vendor/bin/switchcraft-benchmark files), on data
+ * What the package's file store and file data sources cost (vendor/bin/logictapcraft-benchmark files), on data
  * built for the run in a folder the caller gives and removes. The sizes are the ones measured while each was
  * tuned: a rule file of 500 rules with 50 revisions each (about 10 MB), a JSON data source of 20,000 records
  * (about 9 MB) and a CSV one of 10,000 rows (about 0.5 MB).
@@ -58,7 +58,7 @@ final class FileLoading
         $store = "{$work}/rules.json";
         $seed = new JsonFileRuleRepository($store);
         for ($n = 1; $n <= $count; $n++) {
-            $seed->save(['active' => 1, 'type' => 'SC_BENCHMARK', 'area' => 'A' . intdiv($n - 1, 10), 'sequence' => ($n - 1) % 10 + 1,
+            $seed->save(['active' => 1, 'type' => 'LTC_BENCHMARK', 'area' => 'A' . intdiv($n - 1, 10), 'sequence' => ($n - 1) % 10 + 1,
                 'target' => ['d.n'], 'operator_name' => 'num_>', 'criteria' => '[5]', 'sub_rule' => null, 'on_fail' => 'RESTRICT',
                 'on_pass' => 'CONTINUE', 'reaction' => null, 'pass' => 'p', 'fail' => 'f', 'warn' => null, 'description' => null], 'benchmark');
         }
@@ -73,12 +73,12 @@ final class FileLoading
         clearstatcache();
 
         $rows['file store: a set of 10, a new store each read'] = $this->row($this->slow, static fn(): array => (new JsonFileRuleRepository($store))
-            ->ruleSet('SC_BENCHMARK', $last), number_format($count) . " rules, {$revisions} revisions each, {$mb($store)}");
+            ->tapRules('LTC_BENCHMARK', $last), number_format($count) . " rules, {$revisions} revisions each, {$mb($store)}");
         $kept = new JsonFileRuleRepository($store);
-        $rows['file store: a set of 10, one store kept'] = $this->row($this->slow, static fn(): array => $kept->ruleSet('SC_BENCHMARK', $last),
+        $rows['file store: a set of 10, one store kept'] = $this->row($this->slow, static fn(): array => $kept->tapRules('LTC_BENCHMARK', $last),
             'what it last read is kept, keyed by the file\'s hash');
         $rows['file store: one save into that file'] = $this->row($this->slow, static function () use ($kept): void {
-            $rule = $kept->ruleSet('SC_BENCHMARK', 'A0')[0];
+            $rule = $kept->tapRules('LTC_BENCHMARK', 'A0')[0];
             $rule['pass'] = 'p' . random_int(0, PHP_INT_MAX);
             $kept->save($rule, 'benchmark');
         }, 'a revision written, the file rewritten');

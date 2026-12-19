@@ -6,7 +6,7 @@ _A generic example._
 
 | Change | Type · Area · Sequence · Target | Needs deployed first |
 |---|---|---|
-| NEW | ACTION · FORM_LOAD · 2 · `["record.status"]` (`in_set`, LOG gate) | The `record` data source with `status`, `hold_reason` and `hold_contact`; styles for `.switchcraft-banner` |
+| NEW | ACTION · FORM_LOAD · 2 · `["record.status"]` (`in_set`, LOG gate) | The `record` data source with `status`, `hold_reason` and `hold_contact`; styles for `.logictapcraft-banner` |
 
 ## 2. What it does
 
@@ -44,4 +44,4 @@ on the whole set, in both engines, and on a page in the browser engine.
 | Element | Used by |
 |---|---|
 | `#record_form` | `reaction-1.js` (the banner goes at its top) |
-| `#on-hold-banner`, `.switchcraft-banner` | `reaction-1.js` (created) |
+| `#on-hold-banner`, `.logictapcraft-banner` | `reaction-1.js` (created) |

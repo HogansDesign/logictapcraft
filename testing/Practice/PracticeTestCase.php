@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
 use Closure;
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Access\ConfiguredAccessControl;
-use SwitchCraft\Testing\Support\RecordingLogger;
-use SwitchCraft\Testing\Support\TestHelpers;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Access\ConfiguredAccessControl;
+use LogicTapcraft\Testing\Support\RecordingLogger;
+use LogicTapcraft\Testing\Support\TestHelpers;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 

@@ -55,13 +55,13 @@ jobs:
           {
             "name": "example/adopter",
             "type": "project",
-            "repositories": [{"type": "path", "url": "/package", "options": {"symlink": false, "versions": {"hogansdesign/switchcraft": "0.0.0"}}}],
-            "require": {"hogansdesign/switchcraft": "*"}
+            "repositories": [{"type": "path", "url": "/package", "options": {"symlink": false, "versions": {"hogansdesign/logictapcraft": "0.0.0"}}}],
+            "require": {"hogansdesign/logictapcraft": "*"}
           }
           JSON
           docker run --rm -v "$PWD/package:/package:ro" -v "$PWD/project:/project" -w /project composer:2 sh -c '
             set -e
             composer validate --no-check-publish /package/composer.json
             composer install --no-interaction --no-progress
-            vendor/bin/switchcraft-demo
-            vendor/bin/switchcraft-cases vendor/hogansdesign/switchcraft/examples'
+            vendor/bin/logictapcraft-demo
+            vendor/bin/logictapcraft-cases vendor/hogansdesign/logictapcraft/examples'

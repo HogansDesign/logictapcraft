@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use RuntimeException;
 use Throwable;
@@ -25,11 +25,11 @@ use Throwable;
  * caller: write it as a plain sentence with nothing internal in it. A cause that may hold internals
  * goes to fetchFailed, which keeps it off the message.
  */
-final class DataSourceException extends RuntimeException implements SwitchCraftException
+final class DataSourceException extends RuntimeException implements LogicTapcraftException
 {
     /**
      * Every reason a DataSourceException carries, one per factory: the error_code of a refusal
-     * DataSourceController answers, which the JS engine's DataLoader reads as SwitchCraft's own text
+     * DataSourceController answers, which the JS engine's DataLoader reads as LogicTapcraft's own text
      * (the JS engine's SOURCE_REASONS lists the same reasons, in the same order).
      */
     public const array REASONS = ['not_found', 'already_registered', 'invalid_criteria', 'fetch_failed', 'invalid_data_format', 'not_authorized', 'no_record'];

@@ -23,7 +23,7 @@
 
         const banner = document.createElement('div');
         banner.id = 'on-hold-banner';
-        banner.className = 'switchcraft-banner';
+        banner.className = 'logictapcraft-banner';
         banner.setAttribute('role', 'status');
 
         const title = document.createElement('strong');

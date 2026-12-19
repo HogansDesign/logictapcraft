@@ -5,9 +5,9 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Cases\RuleCases;
+use LogicTapcraft\Cases\RuleCases;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -23,9 +23,9 @@ use PHPUnit\Framework\TestCase;
  *         }
  *     }
  *
- * What it checks: the folder holds its rule sets and a cases file for each, and nothing else; every case
+ * What it checks: the folder holds its Tap Rules and a cases file for each, and nothing else; every case
  * reaches its expect on its whole set; and every case's whole result is the one recorded in results/,
- * to the byte. Record them with SWITCHCRAFT_CASES_RECORD=1 (the first time, and whenever a rule changes on
+ * to the byte. Record them with LOGICTAPCRAFT_CASES_RECORD=1 (the first time, and whenever a rule changes on
  * purpose), then review the diff as you review code: record mode writes, and still checks every expect.
  * Every check runs: a missing cases file or record fails, naming what to add.
  *

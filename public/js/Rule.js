@@ -3,7 +3,7 @@
 
 import { patternProblem } from './engine/pattern.js';
 import { isNumberText, isTextSafeNumber, referencePath } from './engine/values.js';
-import { SwitchCraftError } from './engine/errors.js';
+import { LogicTapcraftError } from './engine/errors.js';
 
 /**
  * @class Rule
@@ -13,7 +13,7 @@ import { SwitchCraftError } from './engine/errors.js';
  * row (the engine, a test) decides what to say about it.
  */
 class Rule {
-    // type and area are free-text groupings the host chooses: it asks for a rule set by
+    // type and area are free-text groupings the host chooses: it asks for a tap's rules by
     // (type, area), e.g. FORM_LOAD · TIME_OFF_REQUEST. Neither is a fixed list.
 
     /** Exactly the operators engine/operators.js implements, in catalog order. */
@@ -70,7 +70,7 @@ class Rule {
         else if (typeof v === 'number' && Number.isInteger(v)) n = v;
         else if (typeof v === 'string' && /^[0-9]+$/.test(v)) n = Number(v);
         if (n === null || n < 0 || n > Number.MAX_SAFE_INTEGER) {
-            throw new SwitchCraftError(Rule.invalid(field, v, 'a whole number from 0 to 9007199254740991'));
+            throw new LogicTapcraftError(Rule.invalid(field, v, 'a whole number from 0 to 9007199254740991'));
         }
         return n;
     }
@@ -78,12 +78,12 @@ class Rule {
     /** updated_at or created_at: text as the store wrote it, or null. Mirrors Rule::asTimestamp. */
     static asTimestamp(v, field) {
         if (v === null || v === undefined) return null;
-        if (typeof v !== 'string') throw new SwitchCraftError(Rule.invalid(field, v, 'text or null'));
+        if (typeof v !== 'string') throw new LogicTapcraftError(Rule.invalid(field, v, 'text or null'));
         return v;
     }
 
     /**
-     * The evaluation order within the rule set (type, area): a whole number from 1 to MOST_RULES (999),
+     * The evaluation order within the Tap Rules (type, area): a whole number from 1 to MOST_RULES (999),
      * required (left out, it is refused, as a sub-rule's is); anything else (null, 0, a negative, a
      * fraction, a boolean, other text, a number past 999) is refused. Text of digits is a stored row's form and is read as its number, and so is
      * a DECIMAL column's "3.000": trailing zeros are insignificant. Mirrors Rule::asSequence in Rule.php.
@@ -93,7 +93,7 @@ class Rule {
         if (typeof v === 'number' && Number.isInteger(v)) n = v;
         else if (typeof v === 'string' && /^[0-9]+(\.0{1,3})?$/.test(v)) n = Number(v);
         if (n === null || n < 1 || n > Rule.MOST_RULES) {
-            throw new SwitchCraftError(Rule.invalid(field, v, `a whole number from 1 to ${Rule.MOST_RULES}`));
+            throw new LogicTapcraftError(Rule.invalid(field, v, `a whole number from 1 to ${Rule.MOST_RULES}`));
         }
         return n;
     }
@@ -108,7 +108,7 @@ class Rule {
         const text = typeof v === 'number' && Number.isFinite(v) ? String(v) : (typeof v === 'string' ? v : null);
         const m = text === null ? null : /^([0-9]+)\.([0-9]{1,3})$/.exec(text);
         if (!m || Number(m[1]) !== parent || /^0+$/.test(m[2])) {
-            throw new SwitchCraftError(Rule.invalid('sub_rule.sequence', v, `a decimal: its rule's sequence, a point, then 1 to 3 digits, not all 0, as ${parent}.1`));
+            throw new LogicTapcraftError(Rule.invalid('sub_rule.sequence', v, `a decimal: its rule's sequence, a point, then 1 to 3 digits, not all 0, as ${parent}.1`));
         }
         return Number(`${m[1]}.${m[2]}`);
     }
@@ -117,7 +117,7 @@ class Rule {
     static MOST_SUB_RULES = 999;
 
     /**
-     * The most rules a rule set may have, so a rule's sequence is 1 to 999, as a rule's sub-rules are .001
+     * The most rules a tap may have, so a rule's sequence is 1 to 999, as a rule's sub-rules are .001
      * to .999. Rule::MOST_RULES.
      */
     static MOST_RULES = 999;
@@ -256,12 +256,12 @@ class Rule {
     }
 
     /**
-     * type or area: text that is not blank and has no surrounding spaces. A rule set is found by an
+     * type or area: text that is not blank and has no surrounding spaces. A tap's rules are found by an
      * exact (type, area) match, so " APPROVED" is never "APPROVED"; nothing trims it quietly.
      */
     static identity(v, field) {
         if (typeof v !== 'string' || Rule.trimText(v) === '' || Rule.EDGE_SPACE.test(v)) {
-            throw new SwitchCraftError(Rule.invalid(field, v, 'text, not blank, without surrounding spaces'));
+            throw new LogicTapcraftError(Rule.invalid(field, v, 'text, not blank, without surrounding spaces'));
         }
         return v;
     }
@@ -273,7 +273,7 @@ class Rule {
     static asActive(v, field = 'active') {
         if (v === true || v === 1 || v === '1') return true;
         if (v === false || v === 0 || v === '0') return false;
-        throw new SwitchCraftError(Rule.invalid(field, v, '1, 0, true or false'));
+        throw new LogicTapcraftError(Rule.invalid(field, v, '1, 0, true or false'));
     }
 
     constructor({
@@ -304,9 +304,9 @@ class Rule {
         // has no default: a missing one reads as null and is refused like any other bad value.
         type = Rule.identity(type, 'type');
         area = Rule.identity(area, 'area');
-        if (!Rule.OPERATOR_ENUM.includes(operator_name)) throw new SwitchCraftError(Rule.invalid('operator_name', operator_name));
-        if (!Rule.ON_FAIL_ENUM.includes(on_fail)) throw new SwitchCraftError(Rule.invalid('on_fail', on_fail));
-        if (!Rule.ON_PASS_ENUM.includes(on_pass)) throw new SwitchCraftError(Rule.invalid('on_pass', on_pass));
+        if (!Rule.OPERATOR_ENUM.includes(operator_name)) throw new LogicTapcraftError(Rule.invalid('operator_name', operator_name));
+        if (!Rule.ON_FAIL_ENUM.includes(on_fail)) throw new LogicTapcraftError(Rule.invalid('on_fail', on_fail));
+        if (!Rule.ON_PASS_ENUM.includes(on_pass)) throw new LogicTapcraftError(Rule.invalid('on_pass', on_pass));
 
         this.id = Rule.asId(id, 'id');
         this.active = Rule.asActive(active);
@@ -314,14 +314,14 @@ class Rule {
         this.area = area;
         this.sequence = Rule.asSequence(sequence);
         this.target = Rule.normalizeJson(target, 'target');
-        if (this.target === null) throw new SwitchCraftError(Rule.invalid('target', target, 'a non-empty array of data paths'));
+        if (this.target === null) throw new LogicTapcraftError(Rule.invalid('target', target, 'a non-empty array of data paths'));
         const count = Rule.valuesProblem(operator_name, this.target.length, false);
-        if (count !== null) throw new SwitchCraftError(Rule.invalid('target', this.target, count));
+        if (count !== null) throw new LogicTapcraftError(Rule.invalid('target', this.target, count));
         this.operator_id = Rule.asId(operator_id, 'operator_id');
         this.operator_name = operator_name;
         this.criteria = Rule.normalizeJson(criteria, 'criteria');
         const problem = Rule.criteriaProblem(operator_name, this.criteria);
-        if (problem !== null) throw new SwitchCraftError(Rule.invalid('criteria', this.criteria, problem));
+        if (problem !== null) throw new LogicTapcraftError(Rule.invalid('criteria', this.criteria, problem));
         this.sub_rule = Rule.normalizeJson(sub_rule, 'sub_rule', this.sequence);
         this.on_fail = on_fail;
         this.on_pass = on_pass;
@@ -363,7 +363,7 @@ class Rule {
             };
             deep = walk(value, 1);
         }
-        if (deep) throw new SwitchCraftError(`Invalid ${field} value: it is nested more than ${Rule.MOST_DEPTH} levels deep`);
+        if (deep) throw new LogicTapcraftError(`Invalid ${field} value: it is nested more than ${Rule.MOST_DEPTH} levels deep`);
     }
 
     /** Whether a parsed value holds a number that is not finite, at any depth. */
@@ -405,23 +405,23 @@ class Rule {
                 } catch (err) {
                     // The parser's own words ("Unexpected token...") differ by parser and by port, so
                     // they ride as the cause, never in the message both ports share.
-                    throw new SwitchCraftError(Rule.invalid(field, input, 'not valid JSON'), { cause: err });
+                    throw new LogicTapcraftError(Rule.invalid(field, input, 'not valid JSON'), { cause: err });
                 }
                 // JSON.parse takes a lone surrogate (\ud800), which PHP's parser refuses: refused here too.
-                if (Rule.holdsLoneSurrogate(input)) throw new SwitchCraftError(Rule.invalid(field, text, 'not valid JSON'));
+                if (Rule.holdsLoneSurrogate(input)) throw new LogicTapcraftError(Rule.invalid(field, text, 'not valid JSON'));
             }
         } else if (typeof input === 'object') {
             Rule.refuseDeep(field, input);
         }
         // A number too large to be one (1e400 reads as Infinity), wherever it sits: refused with no value in
         // the message (JSON.stringify writes it null), as the PHP port refuses it.
-        if (Rule.holdsNonFinite(input)) throw new SwitchCraftError(`Invalid ${field} value: it holds a number too large to read (not valid JSON)`);
+        if (Rule.holdsNonFinite(input)) throw new LogicTapcraftError(`Invalid ${field} value: it holds a number too large to read (not valid JSON)`);
 
         switch (field) {
             case 'target': {
-                if (!Rule.isListOfStrings(input)) throw new SwitchCraftError(Rule.invalid('target', input, 'a non-empty array of data paths'));
+                if (!Rule.isListOfStrings(input)) throw new LogicTapcraftError(Rule.invalid('target', input, 'a non-empty array of data paths'));
                 if (!input.every(item => Rule.REFERENCE.test(item))) {
-                    throw new SwitchCraftError(Rule.invalid('target', input, 'each path is source.field: letters, digits, _ and -'));
+                    throw new LogicTapcraftError(Rule.invalid('target', input, 'each path is source.field: letters, digits, _ and -'));
                 }
 
                 return clone(input);
@@ -485,7 +485,7 @@ class Rule {
         const problem = Rule.tagsProblem(tags);
         if (problem !== null) {
             const [at, why] = problem;
-            throw new SwitchCraftError(Rule.invalid('tags', tags ?? value, at === null ? why : `tag ${at + 1}: ${why}`));
+            throw new LogicTapcraftError(Rule.invalid('tags', tags ?? value, at === null ? why : `tag ${at + 1}: ${why}`));
         }
         return tags;
     }
@@ -498,7 +498,7 @@ class Rule {
      */
     static normalizeText(value, field) {
         if (value === null || value === undefined) return null;
-        if (typeof value !== 'string') throw new SwitchCraftError(Rule.invalid(field, value, 'text or null'));
+        if (typeof value !== 'string') throw new LogicTapcraftError(Rule.invalid(field, value, 'text or null'));
 
         const normalized = Rule.trimText(value);
         return (normalized === '' || normalized.toLowerCase() === 'null') ? null : normalized;
@@ -512,7 +512,7 @@ class Rule {
     static message(value, field, required, why) {
         const text = Rule.normalizeText(value, field);
         if (required && text === null) {
-            throw new SwitchCraftError(Rule.invalid(field, value, `${why}: ${field.split('.').pop()} is required`));
+            throw new LogicTapcraftError(Rule.invalid(field, value, `${why}: ${field.split('.').pop()} is required`));
         }
         return text;
     }
@@ -527,12 +527,12 @@ class Rule {
      */
     static validateSubRule(sub, parent) {
         if (!Rule.isPlainObject(sub)) {
-            throw new SwitchCraftError('Each sub_rule must be an object.');
+            throw new LogicTapcraftError('Each sub_rule must be an object.');
         }
 
         for (const key of ['active', 'sequence', 'depends', 'operator_name', 'criteria', 'on_fail', 'on_pass', 'fail']) {
             if (!(key in sub)) {
-                throw new SwitchCraftError(`sub_rule missing required key: ${key}`);
+                throw new LogicTapcraftError(`sub_rule missing required key: ${key}`);
             }
         }
         // Each sub-rule is switched on or off, and ordered under its parent, on its own.
@@ -540,20 +540,20 @@ class Rule {
         sub.sequence = Rule.asSubSequence(sub.sequence, parent);
 
         if (!Rule.isListOfStrings(sub.depends) || !sub.depends.every(d => Rule.REFERENCE.test(d))) {
-            throw new SwitchCraftError('sub_rule.depends must be a non-empty array of data paths (source.field).');
+            throw new LogicTapcraftError('sub_rule.depends must be a non-empty array of data paths (source.field).');
         }
         if (!Rule.OPERATOR_ENUM.includes(sub.operator_name)) {
-            throw new SwitchCraftError(`Invalid sub_rule.operator_name value: ${Rule.jsonText(sub.operator_name)}`);
+            throw new LogicTapcraftError(`Invalid sub_rule.operator_name value: ${Rule.jsonText(sub.operator_name)}`);
         }
         const count = Rule.valuesProblem(sub.operator_name, sub.depends.length, true);
-        if (count !== null) throw new SwitchCraftError(Rule.invalid('sub_rule.depends', sub.depends, count));
+        if (count !== null) throw new LogicTapcraftError(Rule.invalid('sub_rule.depends', sub.depends, count));
         const problem = Rule.criteriaProblem(sub.operator_name, sub.criteria, sub.depends.length);
-        if (problem !== null) throw new SwitchCraftError(Rule.invalid('sub_rule.criteria', sub.criteria, problem));
+        if (problem !== null) throw new LogicTapcraftError(Rule.invalid('sub_rule.criteria', sub.criteria, problem));
         if (!Rule.ON_FAIL_ENUM.includes(sub.on_fail)) {
-            throw new SwitchCraftError(`Invalid sub_rule.on_fail value: ${Rule.jsonText(sub.on_fail)}`);
+            throw new LogicTapcraftError(`Invalid sub_rule.on_fail value: ${Rule.jsonText(sub.on_fail)}`);
         }
         if (!Rule.ON_PASS_ENUM.includes(sub.on_pass)) {
-            throw new SwitchCraftError(`Invalid sub_rule.on_pass value: ${Rule.jsonText(sub.on_pass)}`);
+            throw new LogicTapcraftError(`Invalid sub_rule.on_pass value: ${Rule.jsonText(sub.on_pass)}`);
         }
         // Read as a parent's are, and required as a parent's are.
         const canWarn = sub.on_fail === 'WARN' || sub.on_pass === 'WARN';
@@ -565,7 +565,7 @@ class Rule {
         if ('reaction' in sub && sub.reaction !== null) {
             const reactions = Rule.isPlainObject(sub.reaction) ? [sub.reaction] : sub.reaction;
             if (!Array.isArray(reactions)) {
-                throw new SwitchCraftError('sub_rule.reaction must be a reaction object or an array of them.');
+                throw new LogicTapcraftError('sub_rule.reaction must be a reaction object or an array of them.');
             }
             reactions.forEach(reaction => Rule.validateReaction(reaction));
             sub.reaction = reactions;
@@ -581,47 +581,47 @@ class Rule {
      */
     static validateReaction(reaction) {
         if (!Rule.isPlainObject(reaction)) {
-            throw new SwitchCraftError('Each reaction must be an object.');
+            throw new LogicTapcraftError('Each reaction must be an object.');
         }
         if (!('action' in reaction)) {
-            throw new SwitchCraftError('Reaction is missing required key: action');
+            throw new LogicTapcraftError('Reaction is missing required key: action');
         }
         const { action } = reaction;
         if (!Rule.REACTION_ACTION_ENUM.includes(action)) {
-            throw new SwitchCraftError(`Invalid reaction.action value: ${Rule.jsonText(action)}`);
+            throw new LogicTapcraftError(`Invalid reaction.action value: ${Rule.jsonText(action)}`);
         }
         if (Rule.ELEMENT_ACTION_ENUM.includes(action)) {
             if (!('scope' in reaction)) {
-                throw new SwitchCraftError('Reaction is missing required key: scope');
+                throw new LogicTapcraftError('Reaction is missing required key: scope');
             }
             if (!Rule.REACTION_SCOPE_ENUM.includes(reaction.scope)) {
-                throw new SwitchCraftError(`Invalid reaction.scope value: ${Rule.jsonText(reaction.scope)}`);
+                throw new LogicTapcraftError(`Invalid reaction.scope value: ${Rule.jsonText(reaction.scope)}`);
             }
         } else if ('scope' in reaction) {
-            throw new SwitchCraftError(`A ${action} reaction takes no scope: scope is for readonly, hide and remove.`);
+            throw new LogicTapcraftError(`A ${action} reaction takes no scope: scope is for readonly, hide and remove.`);
         }
         for (const key of ['on_condition', 'ids']) {
             if (!(key in reaction)) {
-                throw new SwitchCraftError(`Reaction is missing required key: ${key}`);
+                throw new LogicTapcraftError(`Reaction is missing required key: ${key}`);
             }
         }
         if (!Rule.REACTION_CONDITION_ENUM.includes(reaction.on_condition)) {
-            throw new SwitchCraftError(`Invalid reaction.on_condition value: ${Rule.jsonText(reaction.on_condition)}`);
+            throw new LogicTapcraftError(`Invalid reaction.on_condition value: ${Rule.jsonText(reaction.on_condition)}`);
         }
         if (!Rule.isListOfStrings(reaction.ids)) {
-            throw new SwitchCraftError('reaction.ids must be a non-empty array of non-blank strings.');
+            throw new LogicTapcraftError('reaction.ids must be a non-empty array of non-blank strings.');
         }
         if (action === 'script' && reaction.ids.length !== 1) {
-            throw new SwitchCraftError("A script reaction's ids hold exactly one base64 script.");
+            throw new LogicTapcraftError("A script reaction's ids hold exactly one base64 script.");
         }
         if (action === 'call') {
             const seen = new Set();
             for (const name of reaction.ids) {
                 if (!Rule.HANDLER_NAME.test(name)) {
-                    throw new SwitchCraftError(`Invalid handler name in a call reaction: ${Rule.jsonText(name)} (a letter or _, then letters, digits, _ and .)`);
+                    throw new LogicTapcraftError(`Invalid handler name in a call reaction: ${Rule.jsonText(name)} (a letter or _, then letters, digits, _ and .)`);
                 }
                 if (seen.has(name)) {
-                    throw new SwitchCraftError(`A call reaction names a handler twice: ${Rule.jsonText(name)}`);
+                    throw new LogicTapcraftError(`A call reaction names a handler twice: ${Rule.jsonText(name)}`);
                 }
                 seen.add(name);
             }

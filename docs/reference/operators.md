@@ -2,11 +2,11 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-11 21:40:52 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
-operator is a separate, vetted engine change, made in a new release of SwitchCraft.
+operator is a separate, vetted engine change, made in a new release of Logic Tapcraft.
 
 **The sought value** is the resolved `target` (for a parent) or `depends` (for a sub-rule). Both read a
 field alike: **a list of exactly one value, at any depth, reads as that value**, for every operator
@@ -139,7 +139,7 @@ never stored that the operator would leave unchecked.
 
 `is_true` and `is_false` judge only a value that is there: a field holding `null` or `""` drops the
 rule out (`field_blank`), never read as false. A source that failed to load is never read as `null`
-either: load it with `switchCraft.load()` and the rules that read it drop out, while every other rule
+either: load it with `logicTapcraft.load()` and the rules that read it drop out, while every other rule
 still applies.
 
 **"Today" is the UTC calendar date** for every date operator, in both ports. There is no timezone setting.
@@ -330,7 +330,7 @@ Characters are counted, not bytes: `.{4}` matches `José` and four emoji alike.
 
 ### Dates
 
-A date operator reads a date or a date-time with **no zone**, years 1000 to 9999. SwitchCraft never
+A date operator reads a date or a date-time with **no zone**, years 1000 to 9999. Tapcraft never
 converts a time: it computes every date as UTC, so no zone or daylight-saving rule applies. What time a
 value stands for is the data source's to decide. A source holding timestamps converts them to the
 business's time and writes them in one of these forms; "today" is the UTC date of the host's `now`.
@@ -374,7 +374,7 @@ such as `"{{ settings.notice_days }}"`. A blank setting must never become a boun
 |---|---|
 | A literal (including `0`) | Used as written |
 | A reference that resolves to a [number](#numbers) (`10`, `"10"`, `[10]`) | That number |
-| A reference that resolves to nothing | Throws `SwitchCraftUnreadableBound`: [the rule drops out](#a-reference-that-resolves-to-nothing), `blank_reference` |
+| A reference that resolves to nothing | Throws `LogicTapcraftUnreadableBound`: [the rule drops out](#a-reference-that-resolves-to-nothing), `blank_reference` |
 | A reference that resolves to an object, or a list with one in it | The rule drops out naming the reference, `field_not_a_value`, `context: { fields: ["settings.notice_days"] }` |
 | A reference that resolves to several values (`[1, 2]`, `[9, null]`) | The rule drops out naming the reference, `field_several_values`, `context: { fields: ["settings.notice_days"] }` |
 | A reference that resolves to anything else that is not a number (`true`, `"0x10"`) | The rule drops out naming the reference, `field_not_a_number`, `context: { fields: ["settings.notice_days"] }` |
@@ -386,7 +386,7 @@ A literal bound of `0` or a negative number is a bound like any other: `num_= [0
 
 A `{{ }}` reference in the criteria of any operator but the sets (a bound, a text) that resolves to
 `null`, `""`, blank text, a list holding only those (`[]`, `[null]`, `[""]`, at any depth), or a field
-not in the data throws `SwitchCraftUnreadableBound` (`UnreadableBoundException` in PHP). A list with one
+not in the data throws `LogicTapcraftUnreadableBound` (`UnreadableBoundException` in PHP). A list with one
 value in it (`["", "A"]`) is read. The rule **cannot be evaluated, and drops out of the set**:
 
 | | |

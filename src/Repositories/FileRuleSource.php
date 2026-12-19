@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use JsonException;
 use RuntimeException;
@@ -35,7 +35,7 @@ final class FileRuleSource implements RuleSourceInterface
     }
 
     /** @throws RuntimeException when the file cannot be read or is not a rule file */
-    public function ruleSet(string $type, string $area): array
+    public function tapRules(string $type, string $area): array
     {
         $text = is_file($this->file) ? file_get_contents($this->file) : false;
         if ($text === false) {

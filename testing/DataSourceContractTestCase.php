@@ -5,19 +5,19 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\DataSources\MemoryCache;
-use SwitchCraft\Exceptions\DataSourceException;
-use SwitchCraft\Services\DataSourceService;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Services\DataSourceService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Throwable;
 
 /**
- * The data source check: holds one of your DataSourceInterface sources to the contract SwitchCraft reads
+ * The data source check: holds one of your DataSourceInterface sources to the contract LogicTapcraft reads
  * it by. Extend it once per source, in your own PHPUnit suite, and say how to build the source and which
  * requests to ask it; every one is required, and every check runs:
  *

@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Controllers\PracticeDataController;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
-use SwitchCraft\Repositories\JsonFilePracticeDataRepository;
-use SwitchCraft\Repositories\JsonFileRuleRepository;
-use SwitchCraft\Testing\Support\RecordingLogger;
-use SwitchCraft\Testing\Support\InMemoryRuleRepository;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Controllers\PracticeDataController;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
+use LogicTapcraft\Repositories\JsonFilePracticeDataRepository;
+use LogicTapcraft\Repositories\JsonFileRuleRepository;
+use LogicTapcraft\Testing\Support\RecordingLogger;
+use LogicTapcraft\Testing\Support\InMemoryRuleRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
@@ -22,7 +22,7 @@ use RuntimeException;
 use stdClass;
 
 /**
- * SwitchCraft\Controllers\PracticeDataController: the Practice Lane's data source (GET and POST data) and its
+ * LogicTapcraft\Controllers\PracticeDataController: the Practice Lane's data source (GET and POST data) and its
  * imports (POST import: rules as copies, their values added to the data source), over a practice store and its
  * data source in the test's own files.
  */
@@ -275,7 +275,7 @@ final class PracticeDataControllerTest extends PracticeTestCase
         self::assertSame(500, $status);
         self::assertIdentical($rulesBefore, $this->rules->all(), 'every earlier rule kept, the new ones taken back out');
         self::assertIdentical($dataBefore, $this->data->find(self::user()), 'the data source as it was');
-        self::assertSame(['SwitchCraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
+        self::assertSame(['LogicTapcraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
     }
 
     #[Test]
@@ -292,7 +292,7 @@ final class PracticeDataControllerTest extends PracticeTestCase
 
         self::assertSame(500, $status);
         $errors = array_values(array_filter($this->logger->records, static fn(array $r): bool => $r['level'] === 'error'));
-        self::assertSame(['SwitchCraft practice import could not take back its rules.', 'SwitchCraft practice data request failed'], array_column($errors, 'message'));
+        self::assertSame(['LogicTapcraft practice import could not take back its rules.', 'LogicTapcraft practice data request failed'], array_column($errors, 'message'));
         self::assertSame('the rule store is down too', $errors[0]['context']['exception']->getMessage());
         self::assertSame('the data store is down', $errors[1]['context']['exception']->getMessage(), 'the failure answered is the one that led there');
     }
@@ -322,7 +322,7 @@ final class PracticeDataControllerTest extends PracticeTestCase
         self::assertSame(2, $rules->places, 'the import stopped at the rule the store failed on');
         self::assertIdentical($rulesBefore, $rules->all(), 'the rule saved before the failure taken back out, the earlier rule kept');
         self::assertIdentical($dataBefore, $data->find(self::user()), 'the data source as it was');
-        self::assertSame(['SwitchCraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
+        self::assertSame(['LogicTapcraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
     }
 
     #[Test]

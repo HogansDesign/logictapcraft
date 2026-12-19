@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use Closure;
 
@@ -33,12 +33,12 @@ interface RuleRepositoryInterface extends RuleSourceInterface
     public function all(): array;
 
     /**
-     * One rule set: the ACTIVE rules for (type, area), in sequence order (RuleSourceInterface, narrowed:
+     * One tap's rules: the ACTIVE rules for (type, area), in sequence order (RuleSourceInterface, narrowed:
      * a store that keeps both answers only the switched-on ones).
      *
      * @return list<array<string, mixed>>
      */
-    public function ruleSet(string $type, string $area): array;
+    public function tapRules(string $type, string $area): array;
 
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array;

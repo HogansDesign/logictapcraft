@@ -5,20 +5,20 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Controllers;
+namespace LogicTapcraft\Controllers;
 
 use DateTimeImmutable;
-use SwitchCraft\Exceptions\DataSourceException;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\Run;
-use SwitchCraft\Logging\DebugGate;
+use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\Run;
+use LogicTapcraft\Logging\DebugGate;
 use Psr\Log\LoggerInterface;
 use stdClass;
-use SwitchCraft\Repositories\RuleSourceInterface;
-use SwitchCraft\Services\DataSourceService;
-use SwitchCraft\Services\EvaluationMethod;
-use SwitchCraft\Services\JsonData;
-use SwitchCraft\Services\SwitchCraftService;
+use LogicTapcraft\Repositories\RuleSourceInterface;
+use LogicTapcraft\Services\DataSourceService;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\JsonData;
+use LogicTapcraft\Services\LogicTapcraftService;
 use Throwable;
 
 /**
@@ -31,7 +31,7 @@ use Throwable;
  * A source the host registered is had only through load (its validate() first): data_sources naming one
  * is a VALIDATION_ERROR, so a caller never stands in for it. data_sources carries what is being checked.
  *
- * 1. load the data (rules depend on data sources), 2. fetch the rule set by (type, area), 3. evaluate.
+ * 1. load the data (rules depend on data sources), 2. fetch the Tap Rules by (type, area), 3. evaluate.
  * The answer is data: the result shape, in the API's envelope. What it means is the caller's to decide.
  *
  * engine_error says what could not be done in words the engine chose: a cause from outside it (a
@@ -41,13 +41,13 @@ use Throwable;
  * groups as one.
  *
  * $reactionHandlers are the host's call reaction handlers (name => fn(reaction, dataSources)), handed to
- * SwitchCraftService for every evaluation; none is built in. Each triggered call reports
+ * LogicTapcraftService for every evaluation; none is built in. Each triggered call reports
  * its receipts in the result's reactions; none changes the verdict.
  *
  * Given a recorder ($hits, Services::phpHits()), each evaluation is recorded as a run once its result is computed,
  * before handle() returns (so within the request's time), timed from before its data sources are loaded: the engine
  * times each rule, this records. A record that fails is a
- * WARNING and the answer stands. A rule set that could not be loaded, or evaluated, at all is no run.
+ * WARNING and the answer stands. Tap Rules that could not be loaded, or evaluated, at all is no run.
  *
  * Pass the request body as its raw JSON text. It is decoded twice: as arrays, for the checks; with
  * objects kept, for the data the rules read, so an empty {} in data_sources stays an object (exists
@@ -121,7 +121,7 @@ final class EvaluationController
     }
 
     /**
-     * One evaluation. Never throws: a data source that can't answer, or a rule set that won't load,
+     * One evaluation. Never throws: a data source that can't answer, or a tap's rules that won't load,
      * is a result with engine_error (the rails were down), never a verdict.
      *
      * @param array<string, mixed> $given source name => data, registered as given
@@ -151,20 +151,20 @@ final class EvaluationController
         }
 
         try {
-            $rows = $this->rules->ruleSet($type, $area);
+            $rows = $this->rules->tapRules($type, $area);
         } catch (Throwable $e) {
             // The one line both ports write when nothing was checked, so an alert on UNCHECKED sees either.
-            $reason = "rule set $type · $area could not be loaded; the cause is in the server log.";
-            $this->logger->error('SwitchCraft could not evaluate: proceeding UNCHECKED.', ['type' => $type, 'area' => $area, 'message' => $reason, 'exception' => $e]);
-            return SwitchCraftService::engineUnevaluated($reason);
+            $reason = "Tap Rules $type · $area could not be loaded; the cause is in the server log.";
+            $this->logger->error('LogicTapcraft could not evaluate: proceeding UNCHECKED.', ['type' => $type, 'area' => $area, 'message' => $reason, 'exception' => $e]);
+            return LogicTapcraftService::engineUnevaluated($reason);
         }
         // The rows go to the engine as stored: a row Rule refuses drops out of the set alone.
-        $engine = new SwitchCraftService(new EvaluationMethod($this->logger, $this->now), $this->logger, $rows, $data, $this->reactionHandlers, $unavailable, ['type' => $type, 'area' => $area], $loaded,
+        $engine = new LogicTapcraftService(new EvaluationMethod($this->logger, $this->now), $this->logger, $rows, $data, $this->reactionHandlers, $unavailable, ['type' => $type, 'area' => $area], $loaded,
             timed: $this->hits !== null);
         $result = $engine->runEvaluation();
         $this->record($type, $area, $result, $started, $engine->ruleElapsedUs());
 
-        $this->logger->info('Rule set evaluated.', ['type' => $type, 'area' => $area,
+        $this->logger->info('Tap Rules evaluated.', ['type' => $type, 'area' => $area,
             'success' => $result['success'], 'conclusion_by' => $result['conclusion_by'] ?? null,
             'rules' => count($result['evaluations']), 'warnings' => count($result['warnings'])]
             + (isset($result['engine_error']) ? ['engine_error' => $result['engine_error']['message']] : []));
@@ -189,7 +189,7 @@ final class EvaluationController
             $this->hits->record(new Run($type, $area, 'php', $result, min(Run::MOST_US, max(0, intdiv(hrtime(true) - $started, 1000))), $ruleElapsedUs));
         } catch (Throwable $e) {
             $this->logger->warning('Rule hits could not be recorded; the verdict stands.', [
-                'type' => $type, 'area' => $area, 'message' => SwitchCraftService::failureDetail($e, 'the run could not be recorded', DebugGate::on($this->logger)), 'exception' => $e,
+                'type' => $type, 'area' => $area, 'message' => LogicTapcraftService::failureDetail($e, 'the run could not be recorded', DebugGate::on($this->logger)), 'exception' => $e,
             ]);
         }
     }
