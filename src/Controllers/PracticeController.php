@@ -5,17 +5,17 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Controllers;
+namespace LogicTapcraft\Controllers;
 
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Access\Gate;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\RuleHitsReportInterface;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Logging\RunLog;
-use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Services\DataSourceService;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Access\Gate;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\RuleHitsReportInterface;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Logging\RunLog;
+use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Services\DataSourceService;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -75,7 +75,7 @@ final class PracticeController
         try {
             [, $refused] = Gate::check($this->access, AccessControlInterface::PRACTICE);
         } catch (Throwable $e) {
-            $this->logger->error('SwitchCraft practice request failed', ['method' => $method, 'action' => $action, 'exception' => $e]);
+            $this->logger->error('LogicTapcraft practice request failed', ['method' => $method, 'action' => $action, 'exception' => $e]);
             return [500, ['error' => 'The practice request failed. The details are in the server log.'] + DebugGate::detail($this->logger, $e)];
         }
         if ($refused !== null) {

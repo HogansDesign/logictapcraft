@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\DataSources;
+namespace LogicTapcraft\DataSources;
 
-use SwitchCraft\Exceptions\DataSourceException;
+use LogicTapcraft\Exceptions\DataSourceException;
 
 /**
- * One data source: a system of truth outside SwitchCraft (an HR system's endpoint, a spreadsheet HR drops
+ * One data source: a system of truth outside LogicTapcraft (an HR system's endpoint, a spreadsheet HR drops
  * in a folder, a holiday calendar) that rules read through dotted paths ("policy.max_days").
  *
  * A host implements this once per source and registers it with DataSourceService, which asks it to

@@ -32,7 +32,7 @@ globalThis.fetch = async (url) => {
     return { ok: true, status: 200, json: async () => JSON.parse(body), text: async () => body };
 };
 
-const { createSwitchCraft } = await import(new URL('switchcraft.js', ENGINE_DIR));
+const { createLogicTapcraft } = await import(new URL('logictapcraft.js', ENGINE_DIR));
 const { mount, definition, rules } = await import(new URL('module.js', MODULE));
 const { mountDemo, resolveSchedule } = await import(new URL('demo/demo.js', PUBLIC));
 const RULES = JSON.parse(readFileSync(new URL('rules.json', MODULE), 'utf8')).rules;
@@ -53,7 +53,7 @@ afterEach(() => mock.timers.reset());
 function engine({ missing = [], gate = null } = {}) {
     const transportCalls = [];
     const log = recordingLogger([2]);
-    const switchCraft = createSwitchCraft({
+    const logicTapcraft = createLogicTapcraft({
         rules: async (type, area) => RULES.filter(r => r.type === type && r.area === area),
         transport: (payloadJson, onSuccess, onError) => {
             const p = JSON.parse(payloadJson);
@@ -69,16 +69,16 @@ function engine({ missing = [], gate = null } = {}) {
         logger: log,
         document: dom.window.document,
     });
-    return { switchCraft, transportCalls, log };
+    return { logicTapcraft, transportCalls, log };
 }
 
 const root = () => dom.window.document.getElementById('root');
 const hidden = (id) => dom.window.document.getElementById(id).style.display === 'none';
 
 async function mounted(options = {}) {
-    const { switchCraft, transportCalls } = engine(options);
+    const { logicTapcraft, transportCalls } = engine(options);
     const runs = [];
-    const tor = await mount(root(), { switchCraft, onResult: run => runs.push(run) });
+    const tor = await mount(root(), { logicTapcraft, onResult: run => runs.push(run) });
     return { tor, runs, transportCalls, form: root().querySelector('form') };
 }
 
@@ -105,7 +105,7 @@ test('the demo rules are the module\'s set only', async () => {
     const def = await definition();
     const demo = await rules();
     assert.equal(demo.length, 7);
-    assert.ok(demo.every(r => r.type === def.ruleset.type && r.area === def.ruleset.area), 'every demo rule is the module\'s set');
+    assert.ok(demo.every(r => r.type === def.tap.type && r.area === def.tap.area), 'every demo rule is the module\'s set');
 });
 
 test('every reaction in the demo rules acts on an element the form has', async () => {
@@ -238,9 +238,9 @@ test('signing in as someone else loads their record, then their office\'s, and e
 
 test('a run unmounted while its data is loading reports nothing', async () => {
     const g = gate();
-    const { switchCraft, transportCalls } = engine({ gate: g });
+    const { logicTapcraft, transportCalls } = engine({ gate: g });
     const runs = [];
-    const tor = await mount(root(), { switchCraft, onResult: run => runs.push(run) });
+    const tor = await mount(root(), { logicTapcraft, onResult: run => runs.push(run) });
     const form = root().querySelector('form');
     root().querySelector('#fld_user').value = 'priya';
     g.shut();
@@ -300,11 +300,11 @@ test('the default start is the UTC date three weeks on, across a change of clock
 
 /** A mount whose onResult throws on the next `failures` runs, logging to a recording logger. */
 async function mountedFailing() {
-    const { switchCraft } = engine();
+    const { logicTapcraft } = engine();
     const log = recordingLogger([2]);
     const state = { failures: 0, runs: [] };
     const tor = await mount(root(), {
-        switchCraft, log,
+        logicTapcraft, log,
         onResult: (run) => {
             if (state.failures > 0) { state.failures--; throw new Error('host broke'); }
             state.runs.push(run);
@@ -336,20 +336,20 @@ test('a Submit that fails is logged, never left unhandled, and the form still ev
 });
 
 test('mount refuses a host that gives no engine', async () => {
-    await assert.rejects(mount(root(), {}), /needs \{ switchCraft \}/);
+    await assert.rejects(mount(root(), {}), /needs \{ logicTapcraft \}/);
 });
 
 test('the demo hosts the module: no editing, and What was processed names each source and its key', async () => {
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [] } });
     const page = root();
 
-    assert.equal(page.querySelector('.scd-box-red'), null, page.textContent.slice(0, 200));
-    assert.ok(page.querySelector('.scd-form-slot form.tor'), 'the module form is mounted');
-    assert.equal(page.querySelectorAll('input:not(.scd-form-slot *), select:not(.scd-form-slot *), textarea:not(.scd-form-slot *)').length, 0,
+    assert.equal(page.querySelector('.ltcd-box-red'), null, page.textContent.slice(0, 200));
+    assert.ok(page.querySelector('.ltcd-form-slot form.tor'), 'the module form is mounted');
+    assert.equal(page.querySelectorAll('input:not(.ltcd-form-slot *), select:not(.ltcd-form-slot *), textarea:not(.ltcd-form-slot *)').length, 0,
         'nothing outside the form can be edited');
     assert.ok(![...page.querySelectorAll('button')].some(b => /edit|reset|undo/i.test(b.textContent)), 'no edit, reset or undo button');
 
-    const processed = page.querySelector('.scd-processed');
+    const processed = page.querySelector('.ltcd-processed');
     const text = processed.textContent;
     for (const label of ['The form', 'The page', 'HR system', 'Policies', 'Holiday schedule']) assert.ok(text.includes(label), label);
     assert.ok(text.includes('page.user') && text.includes('sam'), 'the employee is loaded by page.user = sam');
@@ -358,13 +358,13 @@ test('the demo hosts the module: no editing, and What was processed names each s
     assert.ok(key, 'the policies are loaded by employee.office');
     assert.equal(key.innerHTML, 'employee.<wbr>office', 'a key may wrap after its dot, never mid-word, in a narrow column');
     assert.equal([...processed.querySelectorAll('td')].filter(td => td.textContent === 'loaded').length, 3);
-    assert.ok(text.includes('SC_DEMO_FORM_LOAD · TIME_OFF_REQUEST'));
-    const tally = [...processed.querySelectorAll('.scd-facts li')].map(li => li.textContent).find(t => / evaluated: /.test(t));
+    assert.ok(text.includes('LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST'));
+    const tally = [...processed.querySelectorAll('.ltcd-facts li')].map(li => li.textContent).find(t => / evaluated: /.test(t));
     const [, failed, by] = tally.match(/^\d+ evaluated: \d+ passed, (\d+) failed(?: \((.+)\))?$/);
     assert.equal((by ?? '').split(', ').filter(Boolean).reduce((n, part) => n + Number(part.match(/^(\d+) (?:blocked|warned|only logged)$/)[1]), 0), Number(failed),
         `what each failure did adds up to the failures: ${tally}`);
     assert.match(processed.querySelector('details summary').textContent, /\d+ lines?/);
-    assert.ok([...processed.querySelectorAll('.scd-log li')].some(li => li.textContent.includes('Rule set evaluated.')), 'the summary line is in the log');
+    assert.ok([...processed.querySelectorAll('.ltcd-log li')].some(li => li.textContent.includes('Tap Rules evaluated.')), 'the summary line is in the log');
 
     demo.tor.unmount();
 });
@@ -374,10 +374,10 @@ test('the demo shows each run: a change updates the verdict and the rules', asyn
     const form = root().querySelector('form.tor');
     form.elements.days.value = '12';
     await demo.tor.run();
-    assert.match(root().querySelector('.scd-says').textContent, /it would be stopped/);
+    assert.match(root().querySelector('.ltcd-says').textContent, /it would be stopped/);
     form.elements.days.value = '12';
     await demo.tor.submit();
-    assert.match(root().querySelector('.scd-says').textContent, /You pressed Submit:\s*stopped/);
+    assert.match(root().querySelector('.ltcd-says').textContent, /You pressed Submit:\s*stopped/);
     demo.tor.unmount();
 });
 
@@ -386,7 +386,7 @@ test('the host\'s hits: each run handed to the host to record; with no hits give
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [], hits: true }, hits: (run) => { recorded.push(run); } });
     await until(() => recorded.length >= 1, 'the mount\'s run to be recorded');
     assert.deepEqual(Object.keys(recorded[0]), ['type', 'area', 'result', 'elapsed_us', 'rule_elapsed_us']);
-    assert.deepEqual([recorded[0].type, recorded[0].area], ['SC_DEMO_FORM_LOAD', 'TIME_OFF_REQUEST']);
+    assert.deepEqual([recorded[0].type, recorded[0].area], ['LTC_DEMO_FORM_LOAD', 'TIME_OFF_REQUEST']);
     assert.deepEqual(Object.keys(recorded[0].rule_elapsed_us).map(Number), recorded[0].result.evaluations.map(e => e.sequence), 'every demo rule ran, each timed');
     demo.tor.unmount();
 
@@ -399,8 +399,8 @@ test('the host\'s hits: each run handed to the host to record; with no hits give
 test('a screen reader hears the verdict line alone, and only when it changes; Open rule puts the focus on the rule it opens', async () => {
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [] } });
     const doc = dom.window.document;
-    const said = root().querySelector('p.scd-visually-hidden[role="status"]');
-    assert.equal(root().querySelector('.scd-says').hasAttribute('aria-live'), false, 'the panel itself is not live: it would be read whole at each keystroke');
+    const said = root().querySelector('p.ltcd-visually-hidden[role="status"]');
+    assert.equal(root().querySelector('.ltcd-says').hasAttribute('aria-live'), false, 'the panel itself is not live: it would be read whole at each keystroke');
     const form = root().querySelector('form.tor');
     form.elements.days.value = '12';
     await demo.tor.run();
@@ -411,33 +411,33 @@ test('a screen reader hears the verdict line alone, and only when it changes; Op
     await new Promise(r => setTimeout(r, 0));
     assert.equal(writes, 0, 'the same verdict again: nothing said');
 
-    const open = root().querySelector('.scd-msg');
+    const open = root().querySelector('.ltcd-msg');
     assert.ok(open, 'a message that opens its rule');
     open.click();
-    assert.ok(doc.activeElement.classList.contains('scd-rule-head'), 'the focus is on the rule opened');
+    assert.ok(doc.activeElement.classList.contains('ltcd-rule-head'), 'the focus is on the rule opened');
     assert.equal(doc.activeElement.getAttribute('aria-expanded'), 'true');
     demo.tor.unmount();
 });
 
 test('a rule that could not run is said loudly: the verdict turns amber and names it, above the warnings', async () => {
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [] } });
-    const result = (dropped) => ({ success: true, conclusion_by: null, conclusion_notice: 'This rule set Passed.', evaluations: [],
+    const result = (dropped) => ({ success: true, conclusion_by: null, conclusion_notice: 'These Tap Rules Passed.', evaluations: [],
         warnings: [{ level: 'parent', sequence: 3, message: 'Heads up.' }], reactions: [],
         ...(dropped ? { engine_error: { message: '1 rule dropped out of the evaluation', dropped: [{ rule: { id: 1, sequence: 1 }, reason: 'source_unavailable', message: 'policy could not be loaded.' }] } } : {}) });
-    const says = () => root().querySelector('.scd-says');
+    const says = () => root().querySelector('.ltcd-says');
 
     demo.last = { result: result(true), submitted: false };
     demo.renderSays();
-    assert.match(says().querySelector('.scd-verdict').className, /scd-verdict-amber/);
+    assert.match(says().querySelector('.ltcd-verdict').className, /ltcd-verdict-amber/);
     assert.match(says().textContent, /it would go through, with 1 warning, but not every rule could be checked\./);
-    const boxes = [...says().querySelectorAll('.scd-box')];
-    assert.deepEqual(boxes.map(b => b.className), ['scd-box scd-box-amber scd-unchecked', 'scd-box scd-box-amber'], 'not checked comes before the warnings');
+    const boxes = [...says().querySelectorAll('.ltcd-box')];
+    assert.deepEqual(boxes.map(b => b.className), ['ltcd-box ltcd-box-amber ltcd-unchecked', 'ltcd-box ltcd-box-amber'], 'not checked comes before the warnings');
     assert.match(boxes[0].textContent, /^Not checked: these couldn't run, so they stop nothing \(the rest still apply\)Rule 1: policy could not be loaded\.$/);
 
     demo.last = { result: result(false), submitted: true };
     demo.renderSays();
     assert.match(says().textContent, /You pressed Submit:\s*submitted, with 1 warning\./, 'a clean pass says nothing of checks');
-    assert.equal(says().querySelector('.scd-unchecked'), null);
+    assert.equal(says().querySelector('.ltcd-unchecked'), null);
     demo.tor.unmount();
 });
 
@@ -445,10 +445,10 @@ test('the demo reads one file per source and answers the record its key names; a
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [] } });
     const employees = JSON.parse(readFileSync(new URL('demo/data/employee.json', PUBLIC), 'utf8'));
 
-    assert.deepEqual(await demo.switchCraft.load('employee', 'diego', { cache: false }), employees.diego);
-    assert.equal((await demo.switchCraft.load('holidays', 'harbor', { cache: false })).dates.length > 0, true, 'a record of recurring days answers dates');
-    assert.equal(await demo.switchCraft.load('employee', 'nobody', { cache: false }), null, 'no record: no_record, the rules that read it drop out');
-    assert.equal(await demo.switchCraft.load('employee', 'toString', { cache: false }), null, 'only the file\'s own keys are records');
+    assert.deepEqual(await demo.logicTapcraft.load('employee', 'diego', { cache: false }), employees.diego);
+    assert.equal((await demo.logicTapcraft.load('holidays', 'harbor', { cache: false })).dates.length > 0, true, 'a record of recurring days answers dates');
+    assert.equal(await demo.logicTapcraft.load('employee', 'nobody', { cache: false }), null, 'no record: no_record, the rules that read it drop out');
+    assert.equal(await demo.logicTapcraft.load('employee', 'toString', { cache: false }), null, 'only the file\'s own keys are records');
     demo.tor.unmount();
 });
 
@@ -456,22 +456,22 @@ test('a rule\'s light says what it means to a screen reader; opening a rule keep
     const demo = await mountDemo(root(), { base: PUBLIC.href, config: { logLevels: [] } });
     const doc = dom.window.document;
     const MEANS = ['stops the submit: ', 'warns: ', 'satisfied: ', "doesn't apply: "];
-    const heads = () => [...root().querySelectorAll('.scd-rule-head')];
+    const heads = () => [...root().querySelectorAll('.ltcd-rule-head')];
     assert.ok(heads().length > 0);
-    for (const head of heads()) assert.ok(MEANS.includes(head.querySelector('.scd-visually-hidden').textContent), head.textContent);
-    assert.deepEqual([...root().querySelectorAll('section.scd-card')].map(s => s.getAttribute('aria-label')),
-        ['The form', 'What SwitchCraft says', 'The rules behind this form', 'What was processed']);
+    for (const head of heads()) assert.ok(MEANS.includes(head.querySelector('.ltcd-visually-hidden').textContent), head.textContent);
+    assert.deepEqual([...root().querySelectorAll('section.ltcd-card')].map(s => s.getAttribute('aria-label')),
+        ['The form', 'What Tapcraft says', 'The rules behind this form', 'What was processed']);
     const form = root().querySelector('form.tor');
     assert.equal(doc.getElementById(form.getAttribute('aria-labelledby')).textContent, 'Time Off Request', 'the form named by its heading');
     assert.deepEqual(root().querySelector('#fld_user').getAttribute('aria-describedby').split(' ').map(id => doc.getElementById(id).textContent.trim()),
         ['simulated', 'In your app this is the signed-in user; here you pick one to see the form as they would.']);
 
-    const key = heads()[0].closest('.scd-rule').dataset.key;
+    const key = heads()[0].closest('.ltcd-rule').dataset.key;
     heads()[0].focus();
     heads()[0].click();
     assert.equal(heads()[0].getAttribute('aria-expanded'), 'true');
     assert.equal(doc.activeElement, heads()[0], 'the list drawn again, the focus stays on the rule');
-    assert.equal(doc.activeElement.closest('.scd-rule').dataset.key, key);
+    assert.equal(doc.activeElement.closest('.ltcd-rule').dataset.key, key);
     demo.tor.unmount();
 });
 

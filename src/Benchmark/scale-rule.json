@@ -1,7 +1,7 @@
 {
-  "about": "The rule the benchmark copies into sets of 1, 10, 100 and 999 (the most a set holds, Rule::MOST_RULES) (SwitchCraft\\Benchmark\\Deciding; vendor/bin/switchcraft-benchmark), each copy its own id and sequence, to time a set's size alone: a gate on order.number, its one sub-rule a limit on order.total, both passing on the data below at today, so every copy runs in full.",
+  "about": "The rule the benchmark copies into sets of 1, 10, 100 and 999 (the most a set holds, Rule::MOST_RULES) (LogicTapcraft\\Benchmark\\Deciding; vendor/bin/logictapcraft-benchmark), each copy its own id and sequence, to time a set's size alone: a gate on order.number, its one sub-rule a limit on order.total, both passing on the data below at today, so every copy runs in full.",
   "rule": {
-    "active": 1, "type": "SC_BENCHMARK", "area": "SET_SIZE", "target": ["order.number"], "operator_name": "exists",
+    "active": 1, "type": "LTC_BENCHMARK", "area": "SET_SIZE", "target": ["order.number"], "operator_name": "exists",
     "criteria": null, "on_fail": "LOG", "on_pass": "CONTINUE", "reaction": null,
     "pass": "order.number has a value: on to the limit.", "fail": "order.number has no value.", "warn": "",
     "description": "A gate and a limit, copied to size a set.",

@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 use Closure;
 use InvalidArgumentException;
 
 /**
- * How long one call takes, sampled (vendor/bin/switchcraft-benchmark): the call is made a
+ * How long one call takes, sampled (vendor/bin/logictapcraft-benchmark): the call is made a
  * few times to warm up, then again and again, each call timed on its own, until both the time and the count
  * asked for are reached, or the count's ceiling is. The samples are what Stats::summary() reads.
  *

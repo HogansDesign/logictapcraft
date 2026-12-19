@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
-use SwitchCraft\Repositories\PracticeDataRepository;
+use LogicTapcraft\Repositories\PracticeDataRepository;
 use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
 /**
- * SwitchCraft\Repositories\PracticeDataRepository: the switchcraft_practice_data row read from PDO and written
+ * LogicTapcraft\Repositories\PracticeDataRepository: the logictapcraft_practice_data row read from PDO and written
  * back, with no database. MySQL's own part, the foreign key that deletes a data source's rules with it
  * (the schema file's ON DELETE CASCADE), needs a database: test it against yours.
  */
@@ -57,7 +57,7 @@ final class PracticeDataRepositoryTest extends PracticeTestCase
     public function aTableNameMustBeOne(): void
     {
         self::assertSame('Invalid table name: x`; DROP', self::refusal(fn() => new PracticeDataRepository($this->pdo(), 'x`; DROP')));
-        self::assertSame('Invalid table name: g g', self::refusal(fn() => new PracticeDataRepository($this->pdo(), 'switchcraft_practice_data', 'g g')));
+        self::assertSame('Invalid table name: g g', self::refusal(fn() => new PracticeDataRepository($this->pdo(), 'logictapcraft_practice_data', 'g g')));
     }
 
     #[Test]
@@ -65,7 +65,7 @@ final class PracticeDataRepositoryTest extends PracticeTestCase
     {
         $written = [];
         self::assertNull((new PracticeDataRepository($this->pdo([], [], $written)))->find(self::user()));
-        self::assertSame([['SELECT id, student_email, data, updated_by, updated_at, created_at FROM `switchcraft_practice_data` WHERE student_email = :student', ['student' => self::user()]]], $written,
+        self::assertSame([['SELECT id, student_email, data, updated_by, updated_at, created_at FROM `logictapcraft_practice_data` WHERE student_email = :student', ['student' => self::user()]]], $written,
             'the student\'s row alone, by a bound parameter');
         self::assertSame(1, (new PracticeDataRepository($this->pdo([self::row()])))->find(self::user())['id']);
     }
@@ -83,10 +83,10 @@ final class PracticeDataRepositoryTest extends PracticeTestCase
         $saved = (new PracticeDataRepository($this->pdo([self::row()], [], $written)))->save($data, self::user());
 
         self::assertSame([
-            ["INSERT INTO `switchcraft_practice_data` (student_email, data, updated_by) VALUES (:student, :data, :by) AS saved
+            ["INSERT INTO `logictapcraft_practice_data` (student_email, data, updated_by) VALUES (:student, :data, :by) AS saved
              ON DUPLICATE KEY UPDATE data = saved.data, updated_by = saved.updated_by, updated_at = CURRENT_TIMESTAMP",
                 ['student' => self::user(), 'data' => '{"order":{"total":5.0,"name":"O\'Hogan"}}', 'by' => self::user()]],
-            ['SELECT id, student_email, data, updated_by, updated_at, created_at FROM `switchcraft_practice_data` WHERE student_email = :student', ['student' => self::user()]],
+            ['SELECT id, student_email, data, updated_by, updated_at, created_at FROM `logictapcraft_practice_data` WHERE student_email = :student', ['student' => self::user()]],
         ], $written);
         self::assertSame(1, $saved['id']);
     }
@@ -116,8 +116,8 @@ final class PracticeDataRepositoryTest extends PracticeTestCase
     {
         $written = [];
         (new PracticeDataRepository($this->pdo([['id' => 7] + self::row()], [['id' => 3]], $written)))->attachRule(self::user(), 3);
-        self::assertSame(['SELECT id FROM `switchcraft_rule` WHERE id = :rule', ['rule' => 3]], $written[1], 'the rule asked for first');
-        self::assertSame(['UPDATE `switchcraft_rule` SET practice_data_id = :data WHERE id = :rule', ['data' => 7, 'rule' => 3]], $written[2]);
+        self::assertSame(['SELECT id FROM `logictapcraft_rule` WHERE id = :rule', ['rule' => 3]], $written[1], 'the rule asked for first');
+        self::assertSame(['UPDATE `logictapcraft_rule` SET practice_data_id = :data WHERE id = :rule', ['data' => 7, 'rule' => 3]], $written[2]);
 
         $written = [];
         self::assertSame('Rule 4 is not in the practice store: only a rule the store holds is attached to a data source.',

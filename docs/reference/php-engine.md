@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-16 22:02:12 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -16,28 +16,28 @@ It runs `call` reactions through the host's handlers.
 
 ## Structure
 
-The package's `src/` (namespace `SwitchCraft\`, PSR-4), with the JS semantics.
+The package's `src/` (namespace `LogicTapcraft\`, PSR-4), with the JS semantics.
 
 | Class | What it does |
 |---|---|
-| `Services/SwitchCraftService` | Final. One rule set: `runEvaluation()` returns the [result shape](results-and-failure-semantics.md#result-shape) as an array and never throws. Its `unavailable` argument (source name → `DataSourceException::unavailable()`) names the sources that could not be had; a source handed to it that is not [JSON](data-sources.md#a-data-source-is-json) joins them. The rules that read one drop out, each named in `engine_error`, and the rest still apply ([a source that can't be had](data-sources.md#a-source-that-cant-be-had)); `engineUnevaluated($reason)` builds the `engine_error` result for a host that fails before evaluating |
+| `Services/LogicTapcraftService` | Final. One tap's rules: `runEvaluation()` returns the [result shape](results-and-failure-semantics.md#result-shape) as an array and never throws. Its `unavailable` argument (source name → `DataSourceException::unavailable()`) names the sources that could not be had; a source handed to it that is not [JSON](data-sources.md#a-data-source-is-json) joins them. The rules that read one drop out, each named in `engine_error`, and the rest still apply ([a source that can't be had](data-sources.md#a-source-that-cant-be-had)); `engineUnevaluated($reason)` builds the `engine_error` result for a host that fails before evaluating |
 | `Services/EvaluationMethod` | Final. The 21 operators ([operators](operators.md)), each writing one ERROR line when it can't read what it was given, the same as the JS engine's, naming the rule. Its constructor takes the logger and an optional `DateTimeImmutable $now` for the date operators; "today" is the UTC calendar date |
 | `Services/Pattern` | The regex syntax both ports share ([regex patterns](operators.md#regex-patterns)) |
-| `Services/Values` | SwitchCraft's value rules: how a value reads as a number, text, nothing or a date, and set membership. Both ports follow them |
+| `Services/Values` | Logic Tapcraft's value rules: how a value reads as a number, text, nothing or a date, and set membership. Both ports follow them |
 | `Models/Rule` | The rule row, mirroring `Rule.js`: free-text `type` and `area`, JSON columns normalized, sub-rules and reactions validated |
 | `Controllers/DataSourceController` | One data source's data for a host to mount at `POST /data-source/{name}` (`handle($name, $body)`), for the JS `DataLoader`: `DataSourceService::load()`, answered in the envelope. A refusal is only a `DataSourceException`'s message, reason (`DataSourceException::REASONS`) and `httpStatus()`; anything else is `fetch_failed`, its cause only in the log |
-| `Controllers/EvaluationController` | Server-side evaluation for a host to mount at `POST /evaluate` (`handle()`): one rule set, one conclusion. It validates the request, loads its `load` sources, reads the active rule set for (type, area) from a `RuleSourceInterface` (`ruleSet()`: any `RuleRepositoryInterface`, or a `FileRuleSource`), hands its rows to the engine as stored, and answers the envelope. Given the raw request body, so an empty `{}` in `data_sources` stays an object. Its optional `$now` is the clock for every evaluation it answers: leave it out (the current UTC time, read at each evaluation) unless the controller lives no longer than that day, as in a test |
-| `Controllers/RuleSetController` | One rule set's rows for a host to mount at `POST /rule-set` (`handle($body)`, `{"type": …, "area": …}`), for the JS engine in the browser through the shipped `httpTransport` (`endpoints.ruleSet`): read from the source it is given (`$services->ruleSets(…)`: [the rule cache](#the-rule-cache) when it is on, else the store), answered in the envelope, `[]` for a set with no rules. A body that is not two texts is `422 VALIDATION_ERROR`; a store that can't be read is `503 RULES_UNAVAILABLE`, its cause only in the log |
-| `Repositories/RuleSetCache` | [The rule cache](#the-rule-cache): a `RuleSourceInterface` in front of your store on your PSR-16 cache, built by `$services->ruleCache(…)` when the config's [`ruleCache`](php-config.md#the-rule-cache) is on |
+| `Controllers/EvaluationController` | Server-side evaluation for a host to mount at `POST /evaluate` (`handle()`): one tap's rules, one conclusion. It validates the request, loads its `load` sources, reads the active Tap Rules for (type, area) from a `RuleSourceInterface` (`tapRules()`: any `RuleRepositoryInterface`, or a `FileRuleSource`), hands its rows to the engine as stored, and answers the envelope. Given the raw request body, so an empty `{}` in `data_sources` stays an object. Its optional `$now` is the clock for every evaluation it answers: leave it out (the current UTC time, read at each evaluation) unless the controller lives no longer than that day, as in a test |
+| `Controllers/TapRulesController` | One tap's rows for a host to mount at `POST /tap-rules` (`handle($body)`, `{"type": …, "area": …}`), for the JS engine in the browser through the shipped `httpTransport` (`endpoints.tapRules`): read from the source it is given (`$services->tapRules(…)`: [the rule cache](#the-rule-cache) when it is on, else the store), answered in the envelope, `[]` for a set with no rules. A body that is not two texts is `422 VALIDATION_ERROR`; a store that can't be read is `503 RULES_UNAVAILABLE`, its cause only in the log |
+| `Repositories/TapRulesCache` | [The rule cache](#the-rule-cache): a `RuleSourceInterface` in front of your store on your PSR-16 cache, built by `$services->ruleCache(…)` when the config's [`ruleCache`](php-config.md#the-rule-cache) is on |
 | `Services/DataSourceService` | The registry of data sources: validated, cached by every input, JSON out (cached or fresh) |
 | `Services/JsonData` | What a data source must be: `problem($value, $path)` names the first value JSON cannot carry, or answers `null` ([a data source is JSON](data-sources.md#a-data-source-is-json)) |
-| `Exceptions/SwitchCraftException`, `Exceptions/InvalidRule`, `Exceptions/CacheKeyException` | The interface every exception SwitchCraft throws implements: its message is SwitchCraft's own, shown in an answer whatever `debug` says (the log gives its class alone with debug off); any other `Throwable` is foreign, its text shown only with debug on ([debug](php-config.md#debug)). A row that is not a valid rule, refused by `Models/Rule` with the message both ports share. A cache key `MemoryCache` does not accept (PSR-16's invalid-argument exception) |
-| `Exceptions/SwitchCraftEngineError`, `Exceptions/UnreadableBoundException`, `Exceptions/MissingFieldException`, `Exceptions/BlankFieldException`, `Exceptions/DataSourceException` | A rule the engine can't evaluate (it drops out, an entry of `engine_error.dropped` with the exception's `reason` and `context`); a criteria reference that resolves to nothing (the rule drops out, `blank_reference`, its `path`); a field the rule reads that is not in the data (`field_missing`) or holds nothing (`field_blank`); a data source that can't answer |
+| `Exceptions/LogicTapcraftException`, `Exceptions/InvalidRule`, `Exceptions/CacheKeyException` | The interface every exception Tapcraft throws implements: its message is Tapcraft's own, shown in an answer whatever `debug` says (the log gives its class alone with debug off); any other `Throwable` is foreign, its text shown only with debug on ([debug](php-config.md#debug)). A row that is not a valid rule, refused by `Models/Rule` with the message both ports share. A cache key `MemoryCache` does not accept (PSR-16's invalid-argument exception) |
+| `Exceptions/LogicTapcraftEngineError`, `Exceptions/UnreadableBoundException`, `Exceptions/MissingFieldException`, `Exceptions/BlankFieldException`, `Exceptions/DataSourceException` | A rule the engine can't evaluate (it drops out, an entry of `engine_error.dropped` with the exception's `reason` and `context`); a criteria reference that resolves to nothing (the rule drops out, `blank_reference`, its `path`); a field the rule reads that is not in the data (`field_missing`) or holds nothing (`field_blank`); a data source that can't answer |
 | `DataSources/DataSourceInterface`, `MemoryCache`, `FileDataSource` | The data-source contract, a one-request PSR-16 cache, and a ready-made file-backed source |
 | `Access/AccessControlInterface`, `Access/ConfiguredAccessControl`, `Access/Gate` | Starter code: who is acting and which shipped section they may use (`demo`, `practice`, `rules`), the seam for a host's own ACL; the config-driven one that shows how; the `403` each section answers (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`) ([PHP configuration › access](php-config.md#access)) |
 | `Logging/DebugGate` | The config's [debug](php-config.md#debug) in front of your logger, built by `Services::logger($yours)`: with it off, no DEBUG line and no foreign exception's text reaches your logger. `gate($logger)` is how every class that logs takes its logger |
 | `Logging/LogSigns` | The road sign each log level leads with, the DevLogger's and the theme's: `tag($level)` and `sign($level)`, for a host's log formatter |
-| `Config/SwitchCraftConfig`, `Config/Services` | The PHP configuration, checked, and what it names, built: the rule store, the data-source service and folder ([PHP configuration](php-config.md)) |
+| `Config/LogicTapcraftConfig`, `Config/Services` | The PHP configuration, checked, and what it names, built: the rule store, the data-source service and folder ([PHP configuration](php-config.md)) |
 
 The engine logs through PSR-3: every class takes a `Psr\Log\LoggerInterface`, so you pass the logger you
 already run. Every message is fixed text, and what varies is in the context. Hand every controller and
@@ -56,25 +56,25 @@ stores are [below](#the-rule-stores); the Rule Editor's server side is
 ```text
 src/
 ├── Controllers/                EvaluationController (evaluate), DataSourceController (data-source),
-│                               RuleSetController (rule-set), EditorController (rules, operators, save, history, delete,
+│                               TapRulesController (tap-rules), EditorController (rules, operators, save, history, delete,
 │                               deploy, redeploy),
 │                               RuleApiController (rules, rule, operators, health), PracticeController (the
 │                               Practice Lane's routes), PracticeDataController (its data source: data, import)
 ├── Services/
-│   ├── SwitchCraftService      one rule set: evaluate → conclude
+│   ├── LogicTapcraftService      one tap's rules: evaluate → conclude
 │   ├── EvaluationMethod        the operators, resolveBound(), paths
 │   ├── DataSourceService       registry of DataSourceInterface implementations + caching
 │   ├── Pattern, Values         the shared regex syntax; the value rules (mirror engine/pattern.js, engine/values.js)
 │   └── JsonData                what a data source must be in engine/values.js)
 ├── Models/Rule                 enums, the row read and refused
-├── Repositories/               RuleSourceInterface (a rule set, for evaluation), FileRuleSource (one rule file, read-only: the demo's),
-│                               RuleSetCache (the rule cache, on the host's PSR-16 cache),
+├── Repositories/               RuleSourceInterface (a tap's rules, for evaluation), FileRuleSource (one rule file, read-only: the demo's),
+│                               TapRulesCache (the rule cache, on the host's PSR-16 cache),
 │                               RuleRepositoryInterface (where an editor's rules are kept), RuleRepository (MySQL over PDO),
 │                               JsonFileRuleRepository (one JSON file), ArrayRuleRepository (their placement rules);
 │                               RuleHistoryInterface (each rule's origin and last 50 revisions: both stores keep it);
 │                               PracticeDataRepositoryInterface, PracticeDataRepository (MySQL), JsonFilePracticeDataRepository,
 │                               PracticeData (the Practice Lane's data source)
-├── Config/                     SwitchCraftConfig (the PHP configuration), Services (what it names, built)
+├── Config/                     LogicTapcraftConfig (the PHP configuration), Services (what it names, built)
 ├── Hits/                       RuleHitsInterface (where each run is recorded), Run (one evaluation as recorded: its verdict,
 │                               its times, a Hit per parent rule read once from the result, which it never keeps), Hit, RuleHitRepository (MySQL),
 │                               NoRuleHits (records nothing); RuleHitsReportInterface (what the hits say over the last days:
@@ -82,13 +82,13 @@ src/
 ├── Access/                     AccessControlInterface (the host's ACL plugs in here), ConfiguredAccessControl (starter), Gate
 ├── Editor/                     RuleSaver (a rule saved or deleted as the Rule Editor does it: every controller that writes
 │                               rules calls it), RuleRefused (its refusal: status, message, code, field errors),
-│                               RuleValidator (the save-time checks), ReservedSets (the SC_ sets closed to authors)
+│                               RuleValidator (the save-time checks), ReservedSets (the LTC_ sets closed to authors)
 ├── Logging/DebugGate           the config's debug in front of the host's logger (Services::logger())
 ├── Logging/LogSigns            each log level's road sign (the theme's, the DevLogger's)
 ├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache
-├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/switchcraft-demo; sources()) and
+├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/logictapcraft-demo; sources()) and
 │                               RecurringScheduleSource (see guides/demo.md)
-└── Exceptions/                 SwitchCraftException (the interface), InvalidRule, SwitchCraftEngineError,
+└── Exceptions/                 LogicTapcraftException (the interface), InvalidRule, LogicTapcraftEngineError,
                                 UnreadableBoundException, MissingFieldException, BlankFieldException,
                                 DataSourceException, CacheKeyException
 ```
@@ -100,13 +100,13 @@ Two interfaces, one inside the other. An evaluation reads; an editor reads and w
 ```php
 interface RuleSourceInterface            // what EvaluationController takes
 {
-    public function ruleSet(string $type, string $area): array;   // the rows of (type, area), as stored
+    public function tapRules(string $type, string $area): array;  // the rows of (type, area), as stored
 }
 
 interface RuleRepositoryInterface extends RuleSourceInterface   // what the editor's controllers take
 {
     public function all(): array;
-    public function ruleSet(string $type, string $area): array;   // narrowed: the active rows, in sequence order
+    public function tapRules(string $type, string $area): array;  // narrowed: the active rows, in sequence order
     public function find(int $id): ?array;
     public function save(array $rule, string $updatedBy): array;
     public function delete(int $id, string $updatedBy, ?Closure $refuse = null): ?array;   // $refuse asked of the rule held, in the unit
@@ -118,7 +118,7 @@ interface RuleRepositoryInterface extends RuleSourceInterface   // what the edit
 }
 ```
 
-**A host that only evaluates implements `ruleSet()` alone.** `FileRuleSource` is one. Both engines
+**A host that only evaluates implements `tapRules()` alone.** `FileRuleSource` is one. Both engines
 order a set by sequence and skip a switched-off rule themselves, so a `RuleSourceInterface` may answer
 its rows in any order, switched-off ones included.
 
@@ -138,14 +138,14 @@ It asks no access control: ask yours first, once a request (`Access\Gate::check(
 | Method | Its job |
 |---|---|
 | `all()` | Every rule, ordered by type, area, sequence: type and area byte by byte, as MySQL's binary collation orders them (`"10"` before `"9"`, never compared as numbers; `RuleRepository::inSetOrder()`, which orders `place()`'s and `delete()`'s moves too) |
-| `ruleSet()` | The active rules of (type, area), in sequence order |
+| `tapRules()` | The active rules of (type, area), in sequence order |
 | `find($id)` | One rule, or `null` |
 | `save($rule, $updatedBy)` | Inserts a rule with no id (or id `0`) at the end of its set, or updates the rule with its id where it is, and returns the saved rule. Refuses an unknown operator, an id that does not exist, and, before anything is written, whatever would leave a gap: a new rule at any sequence but the end of its set, a new rule in a set that already holds 999 (`Rule::MOST_RULES`), an update that changes its rule's type, area or sequence, sub-rules not numbered 1 … n under it (`Repositories/Numbering`, both stores' one copy of the checks and their words). Moves nothing: placing is `place()`'s job |
 | `delete($id, $updatedBy, $refuse)` | Removes the rule and numbers its set 1 … n again, all at once, and returns every rule it moved (as `place()`'s `shifted`); `null` when there was none. `$refuse` (optional) is asked with the rule as the store holds it, in the same unit, once nothing else can change it; a throw from it refuses the delete, nothing written, thrown on as it came. `RuleSaver` makes its checks there |
 | `counts()` | `['rules' => n, 'active' => n]`: how many rules the store holds, and how many are switched on, counted by the store (`GET /health` reports them) |
 | `highestSequence($type, $area)` | The end of the set: its highest sequence, switched-off rules counted; `0` for a set with no rule (the Practice Lane's import adds each rule after it) |
 | `sequenceTaken(…)` | Whether another rule (not `$exceptId`) holds (type, area, sequence) |
-| `place($rule, $updatedBy, $makeRoom)` | Saves the rule into its set, keeping the set numbered 1 … n (below); refuses, before anything is written, sub-rules not numbered 1 … n under it, and a rule joining a set that already holds 999 (a new one, or one moved in from another set: `"<type> · <area> already holds 999 rules, the most a rule set may have: a rule can join it only once one leaves."`); the set's own rules still move |
+| `place($rule, $updatedBy, $makeRoom)` | Saves the rule into its set, keeping the set numbered 1 … n (below); refuses, before anything is written, sub-rules not numbered 1 … n under it, and a rule joining a set that already holds 999 (a new one, or one moved in from another set: `"<type> · <area> already holds 999 rules, the most a tap may have: a rule can join it only once one leaves."`); the set's own rules still move |
 | `operators()` | The operator catalog: `name`, `type`, `description` |
 
 **`place()`.** A set is numbered 1 … n with no gap, and stays so:
@@ -179,16 +179,16 @@ It asks no access control: ask yours first, once a request (`Access\Gate::check(
 `RuleRepository` and `PracticeDataRepository` set `PDO::ERRMODE_EXCEPTION` on the connection they are
 handed, since their transactions rely on a failed statement throwing: give them a connection of their own
 if the rest of your code expects another error mode. Each takes its table names after the connection,
-for tables of your own naming: `new RuleRepository($pdo, ruleTable: 'switchcraft_rule', operatorTable:
-'switchcraft_operator', historyTable: 'switchcraft_rule_history')`, `new PracticeDataRepository($pdo, dataTable:
-'switchcraft_practice_data', ruleTable: 'switchcraft_rule')`, those names the defaults. A name of anything but
+for tables of your own naming: `new RuleRepository($pdo, ruleTable: 'logictapcraft_rule', operatorTable:
+'logictapcraft_operator', historyTable: 'logictapcraft_rule_history')`, `new PracticeDataRepository($pdo, dataTable:
+'logictapcraft_practice_data', ruleTable: 'logictapcraft_rule')`, those names the defaults. A name of anything but
 letters, digits and `_` is refused when the repository is built (`Invalid table name: …`). The schema file's
 triggers, functions and procedures name the tables too: rename a table there as well, or history and the
 triggers' checks read the default names.
 
 ### The rule cache
 
-With the config's [`ruleCache`](php-config.md#the-rule-cache) on, every rule set an evaluation reads comes from
+With the config's [`ruleCache`](php-config.md#the-rule-cache) on, every tap's rules an evaluation reads comes from
 your PSR-16 cache first, and **the rule author decides when a saved rule reaches the evaluations**. A save
 changes the store and never the cache, so evaluations go on reading the set as it was kept until the author
 deploys it in the Rule Editor, or its `ttl` runs out, whichever comes first.
@@ -202,16 +202,16 @@ deploys it in the Rule Editor, or its `ttl` runs out, whichever comes first.
 | A rule file a release delivers, or a write outside the editor (SQL, a script) | The set as it was kept, until Re-Deploy or the `ttl` |
 
 The store (MySQL or the rules file) stays the only copy of every rule; the cache holds disposable copies
-of rule sets. A set the cache does not hold (never read, run out, dropped by the cache) is read from the
+of Tap Rules. A set the cache does not hold (never read, run out, dropped by the cache) is read from the
 store, so the `ttl` is the longest a saved rule waits when no one deploys it.
 
 ```php
-$services = new Services(SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php'), pdo: $connect);
+$services = new Services(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'), pdo: $connect);
 $cache = $yourPsr16Cache;                          // shared by every server that evaluates: Redis, Memcached
-$sets = $services->ruleSets($cache, $logger);      // the rule cache when the config switches it on, else the store
+$sets = $services->tapRules($cache, $logger);      // the rule cache when the config switches it on, else the store
 
 $evaluation = new EvaluationController($sets, $dataSources, $services->logger($logger));
-$ruleSet = new RuleSetController($sets, $services->logger($logger));             // POST /rule-set, for the browser
+$tapRules = new TapRulesController($sets, $services->logger($logger));           // POST /tap-rules, for the browser
 $editor = new EditorController($services->rules(), $access, $services->logger($logger),
     reserved: $services->reserved(), ruleCache: $services->ruleCache($cache, $logger));   // Deploy, Re-Deploy
 ```
@@ -220,7 +220,7 @@ $editor = new EditorController($services->rules(), $access, $services->logger($l
   set in the cache it is given; a server with a cache of its own would go on reading its copy. A
   `MemoryCache` is refused.
 - **Deploy and Re-Deploy forget nothing else you keep in the same cache.** Every set's key holds a
-  generation (`sc_rules_generation`) and the set's own token (`sc_rules_set_…`): Re-Deploy writes a new
+  generation (`ltc_rules_generation`) and the set's own token (`ltc_rules_set_…`): Re-Deploy writes a new
   generation, Deploy the set a new token, and the copies kept under the old ones run out by their `ttl`. PSR-16
   deletes no key by its prefix, and `clear()` would empty the whole cache.
 - **A Deploy is never undone by an evaluation in flight.** One that read the store just before the Deploy
@@ -325,7 +325,7 @@ endpoint, a payroll database) implement the interface.
 
 | Exception | Factories |
 |---|---|
-| `SwitchCraftException` | Not a class: the interface every exception below implements, and `InvalidRule` (a row `Models\Rule` refuses, with the message both ports share). Its text is SwitchCraft's own and is shown whatever the config's [debug](php-config.md#debug) says; any other Throwable is foreign, its text shown only with debug on (`SwitchCraftService::failureDetail($e, $fallback, $debug)`, [engine_error](results-and-failure-semantics.md#engine_error)) |
+| `LogicTapcraftException` | Not a class: the interface every exception below implements, and `InvalidRule` (a row `Models\Rule` refuses, with the message both ports share). Its text is Tapcraft's own and is shown whatever the config's [debug](php-config.md#debug) says; any other Throwable is foreign, its text shown only with debug on (`LogicTapcraftService::failureDetail($e, $fallback, $debug)`, [engine_error](results-and-failure-semantics.md#engine_error)) |
 | `DataSourceException` | The one exception of a data source and of `load()`. A source's: `notAuthorized`, `noRecord`, `invalidDataFormat`, `fetchFailed` (its message never repeats the cause, which stays on `getPrevious()` and in the log). `DataSourceService`'s own: `notFound`, `alreadyRegistered`, `invalidCriteria` (with the errors). Each carries a `reason` code; `unavailable($criteria)` gives what a rule that reads the source reports (its reason, what was wrong, the criteria); `httpStatus()` gives its HTTP status (403 `not_authorized`, 404 `not_found`/`no_record`, 422 `invalid_criteria`, 500 `already_registered`, 502 the rest) |
 | `UnreadableBoundException` | A criteria reference resolved to nothing, so the rule (or sub-rule) **drops out of the set**, and `engine_error` names the field |
 | `MissingFieldException` | A field the rule's target or depends names is not in the data; the rule (or sub-rule) **drops out**, `field_missing`, its `paths` as the context's `fields` |
@@ -338,14 +338,14 @@ means (refuse the save, hold the record, carry on).
 
 ```text
 1. Load the data       DataSourceService::load('employee', …), ::load('policy', …)   the systems of truth
-2. Get the rule set    the rules for one (type, area)                               rules depend on the data
-3. Evaluate            new SwitchCraftService(…, $rules, $data, unavailable: $why, loaded: $names)->runEvaluation()
+2. Get the Tap Rules   the rules for one (type, area)                               rules depend on the data
+3. Evaluate            new LogicTapcraftService(…, $rules, $data, unavailable: $why, loaded: $names)->runEvaluation()
                        $rules: Rule objects or stored rows; $why: the sources step 1 could not have;
                        $names: the sources step 1 answered, already held to JSON there, so not walked again
 4. Act on the answer   success, conclusion_notice, warnings, reactions (LOG / RESTRICT / WARN, messages)
 ```
 
-- **Each run can be recorded, by its caller.** Timed (`timed: true`), `SwitchCraftService` times each parent rule
+- **Each run can be recorded, by its caller.** Timed (`timed: true`), `LogicTapcraftService` times each parent rule
   with its sub-rules and gives the times back (`ruleElapsedUs()`); it records nothing itself. Its caller hands the
   recorder a `Hits\Run` once the result is computed (before it answers): the result (read into hits, never kept), its time from before
   step 1, and those times. `EvaluationController` does it for you (`hits:`). A record that fails is a `WARNING`; the
@@ -353,13 +353,13 @@ means (refuse the save, hold the record, carry on).
 
 - **Reactions are data, and `call` reaches the host's handlers.** The result lists every triggered
   reaction. A `call` is handed, fire and forget, to the handlers its `ids` names, passed to
-  `SwitchCraftService` (or `EvaluationController`) by the host, and carries a receipt per name: `200`
+  `LogicTapcraftService` (or `EvaluationController`) by the host, and carries a receipt per name: `200`
   reached, `501` no handler, `500` the handler threw. None is built in. No receipt
   changes the verdict ([reactions](reactions.md#call-host-handlers)). Page reactions (`readonly`,
   `hide`, `remove`, `script`) are listed, not acted on.
 - **Nothing a rule names is ever run.** The PHP port never includes, requires, `exec`s or `eval`s
   anything in its rule handling; a handler is the host's own code, chosen by name. What a host can plug in is data: a `DataSourceInterface` (a CSV in a
-  folder, an endpoint), loaded before any rule set is fetched.
+  folder, an endpoint), loaded before any tap's rules are fetched.
 - **An empty `{}` stays `{}`.** `EditorController` and `EvaluationController` take the request body as
   its raw JSON text, so an empty object stays one, inside a sub-rule or reaction an author saves and in
   the data an evaluation reads. A body decoded with `json_decode(…, true)` before it is handed over has

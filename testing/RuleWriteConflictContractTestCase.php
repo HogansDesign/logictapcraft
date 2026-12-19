@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Repositories\WriteConflictException;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\WriteConflictException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
@@ -57,7 +57,7 @@ abstract class RuleWriteConflictContractTestCase extends TestCase
     /** Who the rules are written as (updated_by): any text your store takes. */
     protected function author(): string
     {
-        return 'switchcraft-kit';
+        return 'logictapcraft-kit';
     }
 
     #[Test]

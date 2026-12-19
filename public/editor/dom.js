@@ -37,7 +37,7 @@ export function el(tag, attrs = {}, ...children) {
  *   names where the focus goes on closing when what opened the modal is no longer on the page.
  */
 export function modal(title, body, actions, { wide = false, onClose = null, returnTo = null } = {}) {
-    const backdrop = el('div', { class: 'sc-backdrop' });
+    const backdrop = el('div', { class: 'ltc-backdrop' });
     const opener = document.activeElement;
     let closed = false;
     const close = () => {
@@ -54,10 +54,10 @@ export function modal(title, body, actions, { wide = false, onClose = null, retu
         if (e.key === 'Escape') close();
         else if (e.key === 'Tab') keepTab(e);
     };
-    const dialog = el('div', { class: `sc-modal${wide ? ' sc-modal-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-        el('div', { class: 'sc-modal-head' }, el('h4', {}, title), el('button', { class: 'sc-icon-btn', type: 'button', title: 'Close', 'aria-label': 'Close', onclick: close }, '×')),
+    const dialog = el('div', { class: `ltc-modal${wide ? ' ltc-modal-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        el('div', { class: 'ltc-modal-head' }, el('h4', {}, title), el('button', { class: 'ltc-icon-btn', type: 'button', title: 'Close', 'aria-label': 'Close', onclick: close }, '×')),
         body,
-        el('div', { class: 'sc-modal-actions' }, actions(close)));
+        el('div', { class: 'ltc-modal-actions' }, actions(close)));
     backdrop.append(dialog);
     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
     document.addEventListener('keydown', onKey);
@@ -83,10 +83,10 @@ export function modal(title, body, actions, { wide = false, onClose = null, retu
 
 let ids = 0;
 
-/** An id no other element of the page has, for aria-describedby and its kin: sc-1, sc-2, …. */
+/** An id no other element of the page has, for aria-describedby and its kin: ltc-1, ltc-2, …. */
 export function uid() {
     ids += 1;
-    return `sc-${ids}`;
+    return `ltc-${ids}`;
 }
 
 /** What Tab stops on inside a modal. */
@@ -104,16 +104,16 @@ export function announce(text) {
 
 /** The announcer's live region, added to the page the first time it is asked for: a host mounts it early so it is listened to. */
 export function announcer() {
-    let region = document.querySelector('.sc-announcer');
+    let region = document.querySelector('.ltc-announcer');
     if (!region) {
-        region = el('div', { class: 'sc-announcer sc-visually-hidden', role: 'status', 'aria-live': 'polite' });
+        region = el('div', { class: 'ltc-announcer ltc-visually-hidden', role: 'status', 'aria-live': 'polite' });
         document.body.append(region);
     }
     return region;
 }
 
 /** Where the docs are when the host names no other place: the product repository's docs, as released, one page per file. */
-export const DOCS = 'https://github.com/HogansDesign/switchcraft/blob/main/docs/{page}.md';
+export const DOCS = 'https://github.com/HogansDesign/logictapcraft/blob/main/docs/{page}.md';
 
 /**
  * The docs' address for a page ("reference/operators#criteria-notation"): the template's {page} slot
@@ -132,7 +132,7 @@ export function docsAt(template, page) {
 /** A heading with its docs link beside it, never inside it: el('h4', {}, text) alone when there is no link. */
 export function titled(tag, text, link) {
     const heading = el(tag, {}, text);
-    return link ? el('div', { class: 'sc-titled' }, heading, link) : heading;
+    return link ? el('div', { class: 'ltc-titled' }, heading, link) : heading;
 }
 
 /**
@@ -141,7 +141,7 @@ export function titled(tag, text, link) {
  */
 export function docsLink(template, page, text = 'Read more') {
     const href = docsAt(template, page);
-    return href === null ? null : el('a', { class: 'sc-docs-link', href, target: '_blank', rel: 'noopener' }, text,
-        el('span', { class: 'sc-new-tab', 'aria-hidden': 'true' }, ' ↗'),
-        el('span', { class: 'sc-visually-hidden' }, ' (opens in a new tab)'));
+    return href === null ? null : el('a', { class: 'ltc-docs-link', href, target: '_blank', rel: 'noopener' }, text,
+        el('span', { class: 'ltc-new-tab', 'aria-hidden': 'true' }, ' ↗'),
+        el('span', { class: 'ltc-visually-hidden' }, ' (opens in a new tab)'));
 }

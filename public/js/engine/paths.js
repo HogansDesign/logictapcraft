@@ -5,7 +5,7 @@
  * Reading the data sources: data paths ("source.field.sub") and bounds (a literal, or a data path that
  * must not be blank).
  */
-import { SwitchCraftUnreadableBound, notANumber, notAValue, severalValues as severalValuesError } from './errors.js';
+import { LogicTapcraftUnreadableBound, notANumber, notAValue, severalValues as severalValuesError } from './errors.js';
 import { isBlank, referencePath, severalValues, toFlatList, toNumber } from './values.js';
 
 /**
@@ -77,7 +77,7 @@ export function createPaths(sources, log) {
     /**
      * One bound as a number. A reference, "{{ source.field }}", reads the data; anything else is a
      * literal read by toNumber() (0 included; Rule has checked it). A reference that resolves to nothing
-     * (isBlank) throws SwitchCraftUnreadableBound: a blank setting must never become a bound that silently
+     * (isBlank) throws LogicTapcraftUnreadableBound: a blank setting must never become a bound that silently
      * decides the rule. One that resolves to an object drops the rule naming the path
      * (field_not_a_value), one that holds several values too (field_several_values), and one that
      * resolves to anything else that is not a number drops it too
@@ -91,7 +91,7 @@ export function createPaths(sources, log) {
 
         const raw = get(path)[0];
         if (isBlank(raw)) {
-            throw new SwitchCraftUnreadableBound(path);
+            throw new LogicTapcraftUnreadableBound(path);
         }
         if (toFlatList(raw).some(v => v !== null && typeof v === 'object')) throw notAValue([path]);
         if (severalValues(raw)) throw severalValuesError([path]);
@@ -115,7 +115,7 @@ const NAMEABLE = /^[A-Za-z0-9_-]+$/;
  * is listed is exactly what the engine resolves: each path reads its value through createPaths().
  * An authoring aid: what an author can assert against, before writing the rule.
  *
- * @param {string} sourceName  the name the source is loaded under (switchCraft.load(sourceName, …))
+ * @param {string} sourceName  the name the source is loaded under (logicTapcraft.load(sourceName, …))
  * @param {*}      data        its data, as the backend answered it
  * @returns {{paths: {path: string, value: *}[], unnameable: {at: string, key: string}[]}}
  */

@@ -5,19 +5,19 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 use RuntimeException;
-use SwitchCraft\Cases\RuleCases;
+use LogicTapcraft\Cases\RuleCases;
 
 /**
- * What SwitchCraft costs on your machine, with PHP alone: vendor/bin/switchcraft-benchmark. A Markdown report on
+ * What LogicTapcraft costs on your machine, with PHP alone: vendor/bin/logictapcraft-benchmark. A Markdown report on
  * stdout, the machine and the method first.
  *
- *   vendor/bin/switchcraft-benchmark                    decide and files: the package's worked examples, then the file store
- *   vendor/bin/switchcraft-benchmark decide rules/      deciding, on your rules folder's cases (the layout switchcraft-cases reads)
- *   vendor/bin/switchcraft-benchmark files              the file store and file data sources alone
- *   vendor/bin/switchcraft-benchmark --quick ...        a shorter run, for a rough look
+ *   vendor/bin/logictapcraft-benchmark                    decide and files: the package's worked examples, then the file store
+ *   vendor/bin/logictapcraft-benchmark decide rules/      deciding, on your rules folder's cases (the layout logictapcraft-cases reads)
+ *   vendor/bin/logictapcraft-benchmark files              the file store and file data sources alone
+ *   vendor/bin/logictapcraft-benchmark --quick ...        a shorter run, for a rough look
  *
  * decide times the engine deciding with the rules and the data in hand (Deciding); files times the package's file
  * store and file data sources on data it builds in a temporary folder and removes (FileLoading). Neither needs a
@@ -26,7 +26,7 @@ use SwitchCraft\Cases\RuleCases;
  */
 final class BenchmarkCommand
 {
-    public const string USAGE = 'usage: switchcraft-benchmark [decide] [files] [--quick] [<rules-folder>]';
+    public const string USAGE = 'usage: logictapcraft-benchmark [decide] [files] [--quick] [<rules-folder>]';
 
     /** What files needs: its largest file decoded peaks near 340 MB, so a lower memory_limit is raised to this for it, and put back after when the process has let go of it. */
     public const string FILES_MEMORY = '512M';
@@ -97,7 +97,7 @@ final class BenchmarkCommand
             }
             $result = ['code' => 0, 'out' => $out, 'err' => ''];
         } catch (RuntimeException $e) {
-            $result = ['code' => 1, 'out' => '', 'err' => "switchcraft-benchmark: {$e->getMessage()}\n"];
+            $result = ['code' => 1, 'out' => '', 'err' => "logictapcraft-benchmark: {$e->getMessage()}\n"];
         } finally {
             if ($raise) {
                 // What files held let go, and PHP's caches of it handed back, before the old limit is put back.
@@ -105,7 +105,7 @@ final class BenchmarkCommand
                 gc_mem_caches();
                 $held = memory_get_usage(true);
                 if (!self::restoreMemoryLimit($memory, $held)) {
-                    $kept = 'switchcraft-benchmark: memory_limit left at ' . self::FILES_MEMORY . ": this process still holds {$held} bytes, more than its {$memory}\n";
+                    $kept = 'logictapcraft-benchmark: memory_limit left at ' . self::FILES_MEMORY . ": this process still holds {$held} bytes, more than its {$memory}\n";
                 }
             }
         }
@@ -125,7 +125,7 @@ final class BenchmarkCommand
     {
         $rules = RuleCases::fromFolder($folder);
         if ($rules->problems() !== []) {
-            throw new RuntimeException("{$folder} is not a rules folder vendor/bin/switchcraft-cases can read:\n  " . implode("\n  ", $rules->problems()));
+            throw new RuntimeException("{$folder} is not a rules folder vendor/bin/logictapcraft-cases can read:\n  " . implode("\n  ", $rules->problems()));
         }
         $perCase = $quick ? 2 : 20;
         $deciding = new Deciding(new Timing(minMs: $perCase, minRuns: 20, maxRuns: 500, warm: 5), $this->setSizes);
@@ -144,7 +144,7 @@ final class BenchmarkCommand
     {
         $slow = $quick ? new Timing(minMs: 20, minRuns: 3, maxRuns: 10, warm: 1) : new Timing(minMs: 200, minRuns: 5, maxRuns: 50, warm: 1);
         $fast = $quick ? new Timing(minMs: 10, minRuns: 10, maxRuns: 200, warm: 1) : new Timing(minMs: 100, minRuns: 20, maxRuns: 2000, warm: 3);
-        $work = rtrim($this->tmp ?? sys_get_temp_dir(), '/') . '/switchcraft-benchmark-' . bin2hex(random_bytes(6));
+        $work = rtrim($this->tmp ?? sys_get_temp_dir(), '/') . '/logictapcraft-benchmark-' . bin2hex(random_bytes(6));
         if (!mkdir($work, 0700)) {
             throw new RuntimeException("cannot make a folder for the data at {$work}");
         }
@@ -199,7 +199,7 @@ final class BenchmarkCommand
     /** @return array{code: int, out: string, err: string} */
     private static function wrong(string $why): array
     {
-        return ['code' => 2, 'out' => '', 'err' => "switchcraft-benchmark: {$why}\n" . self::USAGE . "\n"];
+        return ['code' => 2, 'out' => '', 'err' => "logictapcraft-benchmark: {$why}\n" . self::USAGE . "\n"];
     }
 
     /** The folder files built, and everything in it. */

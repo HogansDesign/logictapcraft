@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Services\Values;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
@@ -18,7 +18,7 @@ use stdClass;
 
 /**
  * The Practice Lane's data sources as one JSON file, for a host with no database: the rows the
- * switchcraft_practice_data table would hold, one per student, each with the ids of the rules it owns
+ * logictapcraft_practice_data table would hold, one per student, each with the ids of the rules it owns
  * (what the table's rules point at with practice_data_id; a file has no foreign key, so deleting the file
  * deletes no rule). Every write for a student keeps only the ids the rule store still holds, so a rule
  * deleted since is dropped from the list at the student's next save or attachRule().
@@ -33,7 +33,7 @@ use stdClass;
  */
 final class JsonFilePracticeDataRepository implements PracticeDataRepositoryInterface
 {
-    private const string ABOUT = 'The Practice Lane\'s data sources, as the switchcraft_practice_data table holds them, one per student, and the rules each owns. Written by JsonFilePracticeDataRepository; change it through the Practice Lane, not by hand.';
+    private const string ABOUT = 'The Practice Lane\'s data sources, as the logictapcraft_practice_data table holds them, one per student, and the rules each owns. Written by JsonFilePracticeDataRepository; change it through the Practice Lane, not by hand.';
 
     /** @var Closure(): DateTimeImmutable */
     private readonly Closure $clock;
@@ -53,7 +53,7 @@ final class JsonFilePracticeDataRepository implements PracticeDataRepositoryInte
         $this->clock = $clock ?? static fn(): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
 
-    /** Where a files practice store keeps it: beside its rule file, switchcraft-practice.json → switchcraft-practice.data.json. */
+    /** Where a files practice store keeps it: beside its rule file, logictapcraft-practice.json → logictapcraft-practice.data.json. */
     public static function besideRules(string $ruleFile): string
     {
         return preg_replace('/\.json$/D', '', $ruleFile) . '.data.json';

@@ -3,15 +3,15 @@
 
 /**
  * The host's transport, bounded in time: a request with no answer within `timeout` milliseconds fails
- * as fetch_failed, so no rule set or data source waits forever, and the cache (RuleManager, DataLoader)
- * drops it, as it drops any failure, for the next call to try again. createSwitchCraft() wraps the
+ * as fetch_failed, so no Tap Rules or data source waits forever, and the cache (RuleManager, DataLoader)
+ * drops it, as it drops any failure, for the next call to try again. createLogicTapcraft() wraps the
  * host's transport once, with the config's timeout.
  *
  * The transport is called with a fourth argument, an AbortSignal, aborted when the time is up: a
  * transport may stop its request then (the shipped httpTransport does), or ignore it. Whichever comes
  * first, an answer, a failure or the timeout, is the one handed on; anything after it is ignored.
  */
-import { SwitchCraftError } from '../engine/errors.js';
+import { LogicTapcraftError } from '../engine/errors.js';
 
 /** Milliseconds a backend request may take when the config names no timeout. */
 export const DEFAULT_TIMEOUT = 10000;
@@ -34,7 +34,7 @@ export function timedTransport(transport, timeout) {
         };
         const fail = once(onError);
         timer = setTimeout(() => {
-            const err = new SwitchCraftError(`The backend gave no answer within ${timeout} ms.`);
+            const err = new LogicTapcraftError(`The backend gave no answer within ${timeout} ms.`);
             err.reason = 'fetch_failed';
             fail(err);
             controller.abort(err);

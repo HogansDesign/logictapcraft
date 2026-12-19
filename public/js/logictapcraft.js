@@ -2,14 +2,14 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * SwitchCraft in the browser: the one way in.
+ * LogicTapcraft in the browser: the one way in.
  *
- *   import { createSwitchCraft } from '/switchcraft/js/switchcraft.js';
+ *   import { createLogicTapcraft } from '/logictapcraft/js/logictapcraft.js';
  *
- *   const switchCraft = createSwitchCraft({
- *       rules: async (type, area) => myRules(type, area),   // where rule sets come from
+ *   const logicTapcraft = createLogicTapcraft({
+ *       rules: async (type, area) => myRules(type, area),   // where Tap Rules come from
  *   });
- *   const result = await switchCraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { request, policy });
+ *   const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { request, policy });
  *
  * The host adapter says where rules and data come from, so the engine reads no globals:
  *   - rules      async (type, area) => rules (rows or Rule objects; a row Rule refuses drops out
@@ -20,23 +20,23 @@
  *   - logger     devLogger-shaped (debug, info, warn, error); the default is devLogger;
  *   - now        () => Date, the current moment ("today" is its UTC date);
  *   - document   the page the rules' reactions act on (the default: the current page, if any);
- *   - config     the host's SwitchCraft configuration for this environment (templates/
- *                switchcraft.config.js.dist): read once here and frozen. `logLevels` switches the
+ *   - config     the host's LogicTapcraft configuration for this environment (templates/
+ *                logictapcraft.config.js.dist): read once here and frozen. `logLevels` switches the
  *                logger's levels on; `debug` (left out: false) lets detail through (debugGate()); `hits` (left out:
  *                false) records each run through `transport` (recordHits()). An unknown key or a bad value throws, naming it;
  *   - clock      () => milliseconds, as performance.now() counts them: the runs' and the rules' times (hits).
  *
  * Every data source must be JSON: null, booleans, finite numbers, text, arrays and plain objects.
- * evaluate() never rejects: a rule set that can't be loaded or evaluated is a result with
+ * evaluate() never rejects: Tap Rules that can't be loaded or evaluated are a result with
  * engine_error, the same shape a verdict has (docs/reference/results-and-failure-semantics.md). A
  * source that can't be had (load() found no record, the backend is down, the data is not JSON) takes
  * out only the rules that read it, each named in engine_error; the rest of the set still applies.
  */
 import devLogger, { createDevLogger, LEVELS } from './DevLogger.js';
 import Rule from './Rule.js';
-import { failureDetail, SwitchCraftError } from './engine/errors.js';
+import { failureDetail, LogicTapcraftError } from './engine/errors.js';
 import { engineUnevaluated } from './engine/conclusion.js';
-import { evaluateRuleSet, MOST_US } from './engine/evaluate.js';
+import { evaluateTapRules, MOST_US } from './engine/evaluate.js';
 import { jsonCopy } from './engine/values.js';
 import { createReactions } from './browser/reactions.js';
 import { createRuleManager } from './browser/RuleManager.js';
@@ -58,7 +58,7 @@ export { Rule, devLogger, createDevLogger, createFileRuleSource };
  * @param {object}   [host.config]
  * @param {function} [host.clock]
  */
-export function createSwitchCraft({
+export function createLogicTapcraft({
     rules,
     transport,
     logger = devLogger,
@@ -69,7 +69,7 @@ export function createSwitchCraft({
 } = {}) {
     const settings = readConfig(config, logger);
     if (settings.hits === true && !transport) {
-        throw new SwitchCraftError('SwitchCraft config hits is true, but there is no transport to record through: pass transport to createSwitchCraft()');
+        throw new LogicTapcraftError('LogicTapcraft config hits is true, but there is no transport to record through: pass transport to createLogicTapcraft()');
     }
     if (settings.logLevels !== undefined) logger.setLevel(...settings.logLevels);
     // The config's debug (off when left out): off, no DEBUG line and no error's own text reaches the
@@ -81,7 +81,7 @@ export function createSwitchCraft({
     const ruleManager = backend ? createRuleManager({ transport: backend, log }) : null;
     const dataLoader = backend ? createDataLoader({ transport: backend, log }) : null;
     const reactions = document ? createReactions({ document, log }) : null;
-    const ruleSet = rules ?? (ruleManager ? ruleManager.getRuleSet : null);
+    const tapRules = rules ?? (ruleManager ? ruleManager.getTapRules : null);
 
     // Rule hits: each run sent through the backend, while it answers. A backend that says hits are off (HITS_OFF)
     // is told once, and no run is sent again.
@@ -95,11 +95,11 @@ export function createSwitchCraft({
     const unevaluated = (reason, where) => engineUnevaluated(reason, log, where);
 
     /**
-     * Evaluates the rule set for (type, area) against the data sources (`sources`, merged over any
+     * Evaluates the Tap Rules for (type, area) against the data sources (`sources`, merged over any
      * already set) and fires the reactions its outcome triggers. Always resolves with one shape.
      */
     function evaluate(type, area, sources) {
-        return evaluateFrom(ruleSet, type, area, sources);
+        return evaluateFrom(tapRules, type, area, sources);
     }
 
     /** evaluate(), with the rules from `getRules` (async (type, area) => rules). */
@@ -112,19 +112,19 @@ export function createSwitchCraft({
             const { data, refused } = snapshot(dataSources);
             const missing = { ...unavailable, ...refused };
             if (!getRules) {
-                throw new SwitchCraftError('SwitchCraft has nowhere to get rules from: pass `rules` or `transport` to createSwitchCraft().');
+                throw new LogicTapcraftError('LogicTapcraft has nowhere to get rules from: pass `rules` or `transport` to createLogicTapcraft().');
             }
             const given = await getRules(type, area);
             if (!Array.isArray(given)) {
                 // Its kind, never its content: the text is ours, shown whatever debug says.
                 const kind = given === null ? 'null' : Array.isArray(given) ? 'a list' : typeof given === 'object' ? 'an object' : `a ${typeof given}`;
-                throw new SwitchCraftError(`the rule set is ${kind}, not a list of rules`);
+                throw new LogicTapcraftError(`the Tap Rules are ${kind}, not a list of rules`);
             }
             // Each row is read through Rule as the engine reaches it: one Rule refuses drops out alone.
-            log.debug('Rule set to evaluate:', { type, area, rules: given });
+            log.debug('Tap Rules to evaluate:', { type, area, rules: given });
 
             const timings = recording ? {} : null;
-            const result = evaluateRuleSet(given, {
+            const result = evaluateTapRules(given, {
                 type, area, now, log, debug, unavailable: missing, timings, clock,
                 sources: () => data,
                 react: (list) => {
@@ -136,7 +136,7 @@ export function createSwitchCraft({
             return result;
         } catch (err) {
             // The set named as the PHP port names it; only there is its cause in a log the caller can't see.
-            return unevaluated(failureDetail(err, `rule set ${type} · ${area} could not be loaded`, debug), { type, area });
+            return unevaluated(failureDetail(err, `Tap Rules ${type} · ${area} could not be loaded`, debug), { type, area });
         }
     }
 
@@ -169,7 +169,7 @@ export function createSwitchCraft({
 
     /**
      * Each data source checked as JSON and copied (jsonCopy), as the PHP port holds them
-     * (DataSourceService::load(), SwitchCraftService). A source that is not JSON is left out, and
+     * (DataSourceService::load(), LogicTapcraftService). A source that is not JSON is left out, and
      * listed in `refused` with the value it could not carry.
      */
     function snapshot(all) {
@@ -192,7 +192,7 @@ export function createSwitchCraft({
     /** Merges data sources into the set the rules read from; a source set is available again. */
     function setDataSources(sources) {
         if (typeof sources !== 'object' || sources === null) {
-            throw new SwitchCraftError("setDataSources() requires a valid object.");
+            throw new LogicTapcraftError("setDataSources() requires a valid object.");
         }
         for (const name of Object.keys(sources)) available(name);
         dataSources = { ...dataSources, ...sources };
@@ -227,7 +227,7 @@ export function createSwitchCraft({
      */
     async function load(sourceName, foreignKey, options = {}) {
         if (!dataLoader) {
-            throw new SwitchCraftError('SwitchCraft has no backend to load data from: pass `transport` to createSwitchCraft().');
+            throw new LogicTapcraftError('LogicTapcraft has no backend to load data from: pass `transport` to createLogicTapcraft().');
         }
         checkSourceName(sourceName);
         const criteria = { foreign_key: foreignKey, ...(options.params ?? {}) };
@@ -236,7 +236,7 @@ export function createSwitchCraft({
         try {
             jsonCopy(criteria, `load.${sourceName}`);
         } catch (err) {
-            throw new SwitchCraftError(`${err.message}.`);
+            throw new LogicTapcraftError(`${err.message}.`);
         }
         const ticket = {};
         pending.set(sourceName, ticket);
@@ -250,9 +250,9 @@ export function createSwitchCraft({
             data = await dataLoader.fetch(sourceName, foreignKey, options);
         } catch (err) {
             if (stale()) return null;
-            // A refusal's text is the backend's detail: kept when it is SwitchCraft's own (a SwitchCraftError,
+            // A refusal's text is the backend's detail: kept when it is LogicTapcraft's own (a LogicTapcraftError,
             // a reason in SOURCE_REASONS), else only with debug on, as failureDetail() keeps foreign text.
-            const ours = err instanceof SwitchCraftError;
+            const ours = err instanceof LogicTapcraftError;
             return cannotLoad(sourceName, typeof err?.reason === 'string' ? err.reason : 'fetch_failed', criteria,
                 failureDetail(err, 'the fetch failed', debug), typeof err?.detail === 'string' && (ours || debug) ? err.detail : null);
         }
@@ -305,9 +305,9 @@ export function createSwitchCraft({
         return run.then(result => {
             // Reported on its own line: a run that couldn't evaluate still answers success:true.
             if (result.engine_error) {
-                log.error('Test rule set NOT fully evaluated.', { engine_error: result.engine_error.message });
+                log.error('Test Tap Rules NOT fully evaluated.', { engine_error: result.engine_error.message });
             }
-            log.info('Test rule set evaluated.', {
+            log.info('Test Tap Rules evaluated.', {
                 type, area, success: result.success, conclusion_by: result.conclusion_by, rules: (result.evaluations || []).length,
             });
             return result;
@@ -348,38 +348,38 @@ function isLevel(value) {
 function readConfig(config, log) {
     if (config === undefined) return Object.freeze({});
     if (config === null || typeof config !== 'object' || Array.isArray(config)) {
-        throw new SwitchCraftError(`Invalid SwitchCraft config: ${JSON.stringify(config)} (an object, such as the one templates/switchcraft.config.js.dist exports)`);
+        throw new LogicTapcraftError(`Invalid LogicTapcraft config: ${JSON.stringify(config)} (an object, such as the one templates/logictapcraft.config.js.dist exports)`);
     }
     const unknown = Object.keys(config).filter(key => !CONFIG_KEYS.includes(key));
     if (unknown.length > 0) {
-        throw new SwitchCraftError(`Unknown SwitchCraft config key: ${unknown.map(k => JSON.stringify(k)).join(', ')} (the keys are ${CONFIG_KEYS.join(', ')})`);
+        throw new LogicTapcraftError(`Unknown LogicTapcraft config key: ${unknown.map(k => JSON.stringify(k)).join(', ')} (the keys are ${CONFIG_KEYS.join(', ')})`);
     }
     const settings = {};
     if (config.logLevels !== undefined) {
         const levels = config.logLevels;
         if (!Array.isArray(levels) || !levels.every(isLevel)) {
-            throw new SwitchCraftError(`Invalid SwitchCraft config logLevels: ${JSON.stringify(levels)} (a list of levels: ${LEVEL_TEXT}; [] for none)`);
+            throw new LogicTapcraftError(`Invalid LogicTapcraft config logLevels: ${JSON.stringify(levels)} (a list of levels: ${LEVEL_TEXT}; [] for none)`);
         }
         if (typeof log.setLevel !== 'function') {
-            throw new SwitchCraftError('SwitchCraft config logLevels needs a logger with setLevel(): the logger given has none');
+            throw new LogicTapcraftError('LogicTapcraft config logLevels needs a logger with setLevel(): the logger given has none');
         }
         settings.logLevels = Object.freeze([...levels]);
     }
     if (config.debug !== undefined) {
         if (typeof config.debug !== 'boolean') {
-            throw new SwitchCraftError(`Invalid SwitchCraft config debug: ${JSON.stringify(config.debug)} (true or false)`);
+            throw new LogicTapcraftError(`Invalid LogicTapcraft config debug: ${JSON.stringify(config.debug)} (true or false)`);
         }
         settings.debug = config.debug;
     }
     if (config.timeout !== undefined) {
         if (!Number.isInteger(config.timeout) || config.timeout <= 0) {
-            throw new SwitchCraftError(`Invalid SwitchCraft config timeout: ${JSON.stringify(config.timeout)} (milliseconds, a whole number above 0)`);
+            throw new LogicTapcraftError(`Invalid LogicTapcraft config timeout: ${JSON.stringify(config.timeout)} (milliseconds, a whole number above 0)`);
         }
         settings.timeout = config.timeout;
     }
     if (config.hits !== undefined) {
         if (typeof config.hits !== 'boolean') {
-            throw new SwitchCraftError(`Invalid SwitchCraft config hits: ${JSON.stringify(config.hits)} (true or false)`);
+            throw new LogicTapcraftError(`Invalid LogicTapcraft config hits: ${JSON.stringify(config.hits)} (true or false)`);
         }
         settings.hits = config.hits;
     }

@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Services;
+namespace LogicTapcraft\Services;
 
-use SwitchCraft\Exceptions\SwitchCraftEngineError;
+use LogicTapcraft\Exceptions\LogicTapcraftEngineError;
 use stdClass;
 
 /**
- * SwitchCraft's value rules: how the rule contract reads a value as a number, as text, as "nothing", as a
+ * LogicTapcraft's value rules: how the rule contract reads a value as a number, as text, as "nothing", as a
  * date, and when two values are the same. Both ports follow these rules (the JS engine applies them
  * natively), which is how they reach the same verdict on the same rules and data.
  *
@@ -29,7 +29,7 @@ final class Values
     private const string NUMBER_TEXT = '/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/D';
 
     /**
-     * Whether text is a number as SwitchCraft reads one: trimmed as trim() trims it (never Unicode
+     * Whether text is a number as LogicTapcraft reads one: trimmed as trim() trims it (never Unicode
      * spaces), it is NUMBER_TEXT and finite (1e999 is not). isNumberText() in the JS engine.
      */
     public static function isNumberText(mixed $s): bool
@@ -124,12 +124,12 @@ final class Values
      * isTextSafeNumber(): one outside is refused before any comparison writes it, so reaching one here is
      * an engine error, never a 1e+21. toText() in the JS engine.
      *
-     * @throws SwitchCraftEngineError on a number outside isTextSafeNumber()
+     * @throws LogicTapcraftEngineError on a number outside isTextSafeNumber()
      */
     public static function string(mixed $v): string
     {
         if ((is_int($v) || (is_float($v) && is_finite($v))) && !self::isTextSafeNumber($v)) {
-            throw new SwitchCraftEngineError('a number outside 0.000001 to 9007199254740991, either side of 0, is never written as text');
+            throw new LogicTapcraftEngineError('a number outside 0.000001 to 9007199254740991, either side of 0, is never written as text');
         }
         if ($v === null) {
             return 'null';
@@ -306,7 +306,7 @@ final class Values
      * never rolled over. Anything else (a zone, fractions, 11/15/2026, a number) is not a date.
      * dateEpoch() in the JS engine.
      *
-     * @throws SwitchCraftEngineError on a 32-bit PHP, which can't hold a moment past 2038
+     * @throws LogicTapcraftEngineError on a 32-bit PHP, which can't hold a moment past 2038
      */
     public static function dateEpoch(mixed $v): ?int
     {
@@ -320,11 +320,11 @@ final class Values
         return str_starts_with(gmdate('Y-m-d H:i:s', $epoch), $text) ? $epoch * 1000 : null;
     }
 
-    /** @throws SwitchCraftEngineError when PHP's integers are narrower than 64 bits */
+    /** @throws LogicTapcraftEngineError when PHP's integers are narrower than 64 bits */
     public static function requireSixtyFourBit(int $intSize): void
     {
         if ($intSize < 8) {
-            throw new SwitchCraftEngineError("SwitchCraft reads dates only on a 64-bit PHP (this one's integers are $intSize bytes).");
+            throw new LogicTapcraftEngineError("LogicTapcraft reads dates only on a 64-bit PHP (this one's integers are $intSize bytes).");
         }
     }
 

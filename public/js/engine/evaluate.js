@@ -2,13 +2,13 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * Evaluates one rule set: each active rule in sequence order, its sub-rules in theirs when it passes
+ * Evaluates one tap's rules: each active rule in sequence order, its sub-rules in theirs when it passes
  * (an inactive one presented as a pass by default, never evaluated), and the answer.
  * Pure logic: the rules and data are handed in, and reactions go out through `react`, so nothing here
- * touches a page or a network. The PHP port's is Services/SwitchCraftService.
+ * touches a page or a network. The PHP port's is Services/LogicTapcraftService.
  */
 import Rule from '../Rule.js';
-import { SwitchCraftBlankField, SwitchCraftEngineError, SwitchCraftMissingField, failureDetail, notADate, notANumber, notAValue, numberOutOfRange , severalValues as severalValuesError , notABoolean } from './errors.js';
+import { LogicTapcraftBlankField, LogicTapcraftEngineError, LogicTapcraftMissingField, failureDetail, notADate, notANumber, notAValue, numberOutOfRange , severalValues as severalValuesError , notABoolean } from './errors.js';
 import { createOperators } from './operators.js';
 import { createPaths } from './paths.js';
 import { dateEpoch, holdsNumberOutOfTextRange, isBlank, oneValue, referencePath, toFlatList, toNumber , severalValues , isBooleanValue } from './values.js';
@@ -17,33 +17,33 @@ import { dropped, logDropped, finalEvaluationSummary } from './conclusion.js';
 /**
  * The operator for which a field that is not in the data, or holds nothing, is an answer: exists asks
  * exactly that. Every other operator but is_empty (below) needs a value to judge, so a rule whose field
- * is missing or blank drops out, naming it. The PHP port's is SwitchCraftService::ANSWERS_NOTHING.
+ * is missing or blank drops out, naming it. The PHP port's is LogicTapcraftService::ANSWERS_NOTHING.
  */
 export const ANSWERS_NOTHING = new Set(['exists']);
 
 /**
  * The operator for which a field that is there and holds nothing, or an object, is an answer: is_empty
  * asks whether it holds anything. A field that is not in the data is unknown, never empty, so it drops
- * the rule as for every other operator. The PHP port's is SwitchCraftService::ANSWERS_EMPTY.
+ * the rule as for every other operator. The PHP port's is LogicTapcraftService::ANSWERS_EMPTY.
  */
 export const ANSWERS_EMPTY = new Set(['is_empty']);
 
 /**
  * The operators that seek a value in a set. A field that is there and holds nothing is judged: whether
- * nothing is a member is their question. The PHP port's is SwitchCraftService::SET_OPERATORS.
+ * nothing is a member is their question. The PHP port's is LogicTapcraftService::SET_OPERATORS.
  */
 export const SET_OPERATORS = new Set(['in_set', 'not_in_set']);
 
-/** The operators that read booleans. The PHP port's is SwitchCraftService::BOOLEAN_OPERATORS. */
+/** The operators that read booleans. The PHP port's is LogicTapcraftService::BOOLEAN_OPERATORS. */
 export const BOOLEAN_OPERATORS = new Set(['is_true', 'is_false']);
 
-/** The operators that read dates. The PHP port's is SwitchCraftService::DATE_OPERATORS. */
+/** The operators that read dates. The PHP port's is LogicTapcraftService::DATE_OPERATORS. */
 export const DATE_OPERATORS = new Set(['date_tolerance', 'days_from_today_>=', 'days_from_today_<=', 'day_of_month_<=']);
 
-/** The operators that read numbers from the data. The PHP port's is SwitchCraftService::NUMBER_OPERATORS. */
+/** The operators that read numbers from the data. The PHP port's is LogicTapcraftService::NUMBER_OPERATORS. */
 export const NUMBER_OPERATORS = new Set(['num_>', 'num_>=', 'num_<', 'num_<=', 'num_=', 'num_!=', 'between', 'outside']);
 
-/** The operators that compare values as text. The PHP port's is SwitchCraftService::TEXT_OPERATORS. */
+/** The operators that compare values as text. The PHP port's is LogicTapcraftService::TEXT_OPERATORS. */
 export const TEXT_OPERATORS = new Set(['str_=', 'str_!=', 'in_set', 'not_in_set', 'regex']);
 
 /** The most microseconds a time may hold: the hits tables' int unsigned (Run::MOST_US). */
@@ -51,7 +51,7 @@ export const MOST_US = 4294967295;
 
 /**
  * 'data source "policy" is unavailable (no_record; loaded with {"foreign_key":"x"}); it reads
- * "policy.max_days"', as SwitchCraftService::unavailableMessage() writes it.
+ * "policy.max_days"', as LogicTapcraftService::unavailableMessage() writes it.
  */
 function unavailableMessage(source, { reason, detail = null, criteria = null }, paths) {
     let because = reason + (detail !== null && detail !== undefined ? `: ${detail}` : '');
@@ -89,7 +89,7 @@ const classify = (err) => (typeof err?.reason === 'string'
 function read(row) {
     if (row instanceof Rule) return row;
     if (row === null || typeof row !== 'object') {
-        throw new SwitchCraftEngineError('the row is not an object of columns');
+        throw new LogicTapcraftEngineError('the row is not an object of columns');
     }
     return Rule.fromObject(row);
 }
@@ -99,7 +99,7 @@ function read(row) {
  * 0, false or "0". It is checked before anything else in the row is read, so such a rule never reaches
  * an evaluation: not the result, its reactions or engine_error, even when the rest of the row is
  * broken. A row with no active is read, and refused (row_refused): active is required. An active Rule refuses (null, "yes", 2) is not inactive: the row is read,
- * and refused. Mirrors SwitchCraftService::inactive().
+ * and refused. Mirrors LogicTapcraftService::inactive().
  */
 function inactive(row) {
     if (row instanceof Rule) return !row.active;
@@ -115,7 +115,7 @@ function inactive(row) {
  * source that could not be had (not loaded, or not JSON): a source that is down takes out only the
  * rules that read it, never the run. The caller turns a set that is not a list into engineUnevaluated().
  *
- * @param {Array<Rule|object>} rules    the rule set for (type, area), as Rule objects or stored rows,
+ * @param {Array<Rule|object>} rules    the Tap Rules for (type, area), as Rule objects or stored rows,
  *                                      in the order to evaluate them; each active row is read through
  *                                      Rule.fromObject() as it is reached
  * @param {object}             context
@@ -129,11 +129,11 @@ function inactive(row) {
  * @param {function(object[]): void} [context.react]  runs the reactions a rule's outcome triggers
  * @param {object} [context.timings]  when given, filled as each parent rule is done: its sequence => its time with its
  *                                    sub-rules, in whole microseconds (a rule whose sequence can't be read is not
- *                                    timed). Left out, nothing is timed. Mirrors SwitchCraftService's ruleElapsedUs
+ *                                    timed). Left out, nothing is timed. Mirrors LogicTapcraftService's ruleElapsedUs
  * @param {function(): number} [context.clock]  milliseconds, as performance.now() counts them
  * @returns {object} the result shape
  */
-export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = false, react = () => {}, unavailable = {}, timings = null, clock = () => performance.now() }) {
+export function evaluateTapRules(rules, { type, area, sources, now, log, debug = false, react = () => {}, unavailable = {}, timings = null, clock = () => performance.now() }) {
     // The operators and paths say what went wrong but not where: their ERROR lines carry the rule
     // (and sub-rule) being evaluated, so an author reading only errors can find it.
     // A plain object that calls the host's logger, never one built on it: a logger class with private
@@ -201,7 +201,7 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
         try {
             const parsedTarget = typeof rule.target === "string" ? JSON.parse(rule.target) : rule.target;
             if (!Array.isArray(parsedTarget)) {
-                throw new SwitchCraftEngineError(`target is ${JSON.stringify(rule.target)}, which is not an array`, { reason: 'target_not_array', context: { target: rule.target } });
+                throw new LogicTapcraftEngineError(`target is ${JSON.stringify(rule.target)}, which is not an array`, { reason: 'target_not_array', context: { target: rule.target } });
             }
 
             const evalResult = evaluateRule({...rule, target: parsedTarget}, engineErrors);
@@ -233,7 +233,7 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
     }
     at = null;
     if (skipped === rules.length) {
-        log.error('SwitchCraft rule set is EMPTY: nothing was enforced. The area has no rules, or all are inactive.', { type, area });
+        log.error('LogicTapcraft Tap Rules are EMPTY: nothing was enforced. The area has no rules, or all are inactive.', { type, area });
     }
 
     const where = { ...(type !== undefined ? { type } : {}), ...(area !== undefined ? { area } : {}) };
@@ -267,7 +267,7 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
         for (const [source, read] of bySource) {
             if (Object.hasOwn(unavailable, source)) {
                 const why = unavailable[source];
-                throw new SwitchCraftEngineError(unavailableMessage(source, why, read), { reason: 'source_unavailable', context: {
+                throw new LogicTapcraftEngineError(unavailableMessage(source, why, read), { reason: 'source_unavailable', context: {
                     source, source_reason: why.reason, detail: why.detail ?? null, criteria: why.criteria ?? null, reads: read,
                 } });
             }
@@ -277,17 +277,17 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
     /**
      * Every operator but exists (and is_empty and the sets, once their field is in the data) confirms it has a value to
      * judge before it runs: a rule's target or a
-     * sub-rule's depends that names a field not in the data throws SwitchCraftMissingField, and one whose
-     * field holds nothing (isBlank) throws SwitchCraftBlankField, so the rule drops out naming the field,
+     * sub-rule's depends that names a field not in the data throws LogicTapcraftMissingField, and one whose
+     * field holds nothing (isBlank) throws LogicTapcraftBlankField, so the rule drops out naming the field,
      * nothing under it running. Never a verdict on nothing.
      */
     function refuseNothingToJudge(operator_name, fields) {
         if (ANSWERS_NOTHING.has(operator_name)) return;
         const absent = paths.missing(fields ?? []);
-        if (absent.length > 0) throw new SwitchCraftMissingField(absent);
+        if (absent.length > 0) throw new LogicTapcraftMissingField(absent);
         if (ANSWERS_EMPTY.has(operator_name)) return;
         const blank = (fields ?? []).filter(f => typeof f === 'string' && isBlank(paths.get([f])));
-        if (blank.length > 0 && !SET_OPERATORS.has(operator_name)) throw new SwitchCraftBlankField(blank);
+        if (blank.length > 0 && !SET_OPERATORS.has(operator_name)) throw new LogicTapcraftBlankField(blank);
         refuseObject(fields ?? []);
         refuseSeveral(fields ?? []);
         refuseNotABoolean(operator_name, fields ?? []);
@@ -381,16 +381,16 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
         if (!operators[operator_name]) {
             // Unreachable while Rule.OPERATOR_ENUM and the operator table agree. If they diverge,
             // failing the rule would read as a silent pass under on_fail LOG, so it is an engine error.
-            throw new SwitchCraftEngineError(`Unsupported operator: ${operator_name}`, { reason: 'unsupported_operator', context: { operator: operator_name } });
+            throw new LogicTapcraftEngineError(`Unsupported operator: ${operator_name}`, { reason: 'unsupported_operator', context: { operator: operator_name } });
         }
         refuseUnavailable(target, criteria);
 
-        // A target field not in the data (SwitchCraftMissingField) or holding nothing (SwitchCraftBlankField),
-        // and a reference in the criteria that resolves to nothing (SwitchCraftUnreadableBound), drop the
+        // A target field not in the data (LogicTapcraftMissingField) or holding nothing (LogicTapcraftBlankField),
+        // and a reference in the criteria that resolves to nothing (LogicTapcraftUnreadableBound), drop the
         // rule out, its sub-rules never running.
         refuseNothingToJudge(operator_name, target);
         passed = operators[operator_name](targetValue, criteria);
-        // The one DEBUG line per rule: what it read and what it decided (SwitchCraftService.php's too).
+        // The one DEBUG line per rule: what it read and what it decided (LogicTapcraftService.php's too).
         log.debug('Rule evaluated:', { rule: { id: rule.id, sequence: rule.sequence }, operator: operator_name, target, read: targetValue, criteria, passed });
 
         const subResults = [];
@@ -404,8 +404,8 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
             const ordered = [...subRules].sort((a, b) => Rule.place(a.sequence) - Rule.place(b.sequence));
 
             // The same isolation as the rule loop, one level down: a sub-rule that can't be evaluated
-            // removes ITSELF; its siblings still apply. Each result is a copy: a host may cache the rule
-            // set's objects for the life of the page.
+            // removes ITSELF; its siblings still apply. Each result is a copy: a host may cache the tap's
+            //  objects for the life of the page.
             for (const sub of ordered) {
                 at = { id: rule.id, sequence: sub.sequence };
                 if (!sub.active) {
@@ -449,8 +449,8 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
 
         if (!operators[operator_name]) {
             // Unreachable while Rule.validateSubRule checks the operator against OPERATOR_ENUM; kept so
-            // a rule set built some other way still fails as an engine error, never as a silent pass.
-            throw new SwitchCraftEngineError(`Unsupported sub_rule operator: ${operator_name}`, { reason: 'unsupported_operator', context: { operator: operator_name } });
+            // Tap Rules built some other way still fail as an engine error, never as a silent pass.
+            throw new LogicTapcraftEngineError(`Unsupported sub_rule operator: ${operator_name}`, { reason: 'unsupported_operator', context: { operator: operator_name } });
         }
         refuseUnavailable(depends, criteria);
 
@@ -459,7 +459,7 @@ export function evaluateRuleSet(rules, { type, area, sources, now, log, debug = 
         const passed = operators[operator_name](values, criteria);
 
         log.debug('sub_rule evaluated:', { rule: { ...at }, operator: operator_name, depends, read: values, criteria, passed });
-        // A copy: subRule is the rule set's own object, and the outcome belongs to this run.
+        // A copy: subRule is the tap's own object, and the outcome belongs to this run.
         return {...subRule, passed};
     }
 }

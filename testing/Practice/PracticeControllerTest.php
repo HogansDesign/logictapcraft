@@ -5,22 +5,22 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
-use SwitchCraft\Controllers\PracticeController;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\Run;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Repositories\JsonFilePracticeDataRepository;
-use SwitchCraft\Repositories\JsonFileRuleRepository;
-use SwitchCraft\Repositories\PracticeDataRepositoryInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Controllers\PracticeController;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\Run;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Repositories\JsonFilePracticeDataRepository;
+use LogicTapcraft\Repositories\JsonFileRuleRepository;
+use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
 /**
- * SwitchCraft\Controllers\PracticeController: the Practice Lane's routes over the practice store and its data
+ * LogicTapcraft\Controllers\PracticeController: the Practice Lane's routes over the practice store and its data
  * source, as [status, body], each store a file of the test's own; the rules' store beside it is never touched.
  */
 final class PracticeControllerTest extends PracticeTestCase
@@ -29,7 +29,7 @@ final class PracticeControllerTest extends PracticeTestCase
 
     /** A gate (order.number has a value) and one check (order.total at most 500, RESTRICT), as Copy as a new rule writes one. */
     private const array RULE = [
-        'active' => 1, 'type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => 1,
+        'active' => 1, 'type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => 1,
         'target' => ['order.number'], 'operator_name' => 'exists', 'criteria' => null,
         'on_fail' => 'LOG', 'on_pass' => 'CONTINUE', 'reaction' => null,
         'pass' => 'order.number has a value: on to the checks.', 'fail' => 'order.number has no value: the checks are skipped.', 'warn' => '',
@@ -103,8 +103,8 @@ final class PracticeControllerTest extends PracticeTestCase
     private function browserRun(object $store): string
     {
         $store->practice()->save(self::RULE, self::user());
-        [, $answer] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
-        return (string) json_encode(['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'result' => $answer['data'], 'elapsed_us' => 1250,
+        [, $answer] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
+        return (string) json_encode(['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'result' => $answer['data'], 'elapsed_us' => 1250,
             'rule_elapsed_us' => ['1' => 40]], JSON_PRESERVE_ZERO_FRACTION);
     }
 
@@ -120,14 +120,14 @@ final class PracticeControllerTest extends PracticeTestCase
         $store = $this->store();
         $store->practice()->save(self::RULE, self::user());
 
-        [$status, $body] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
+        [$status, $body] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
         self::assertSame(200, $status);
         self::assertTrue($body['success'], 'the envelope');
         self::assertFalse($body['data']['success'], 'the check RESTRICTs');
         self::assertSame("Over 500: call O'Hogan.", $body['data']['conclusion_notice']);
         self::assertSame(1.1, $body['data']['conclusion_by']);
 
-        [, $body] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 420]]]);
+        [, $body] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 420]]]);
         self::assertTrue($body['data']['success']);
     }
 
@@ -137,7 +137,7 @@ final class PracticeControllerTest extends PracticeTestCase
         $store = $this->store();
         $store->rules()->save(self::RULE, self::user());
 
-        [$status, $body] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
+        [$status, $body] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
         self::assertSame(200, $status);
         self::assertTrue($body['data']['success'], 'nothing in the practice store: nothing to stop it');
         self::assertSame([], $body['data']['evaluations']);
@@ -149,7 +149,7 @@ final class PracticeControllerTest extends PracticeTestCase
         $store = $this->store();
         $store->practice()->save(['active' => 0] + self::RULE, self::user());
 
-        [, $body] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
+        [, $body] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
         self::assertTrue($body['data']['success']);
         self::assertSame([], $body['data']['evaluations']);
     }
@@ -160,7 +160,7 @@ final class PracticeControllerTest extends PracticeTestCase
         $store = $this->store();
         $store->practice()->save(self::RULE, self::user());
 
-        [$status, $body] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'load' => ['order' => ['foreign_key' => 'A-1001']]]);
+        [$status, $body] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'load' => ['order' => ['foreign_key' => 'A-1001']]]);
         self::assertSame(200, $status);
         self::assertTrue($body['data']['success'], 'the rule that reads it drops out; nothing stops');
         self::assertSame('source_unavailable', $body['data']['engine_error']['dropped'][0]['reason']);
@@ -176,7 +176,7 @@ final class PracticeControllerTest extends PracticeTestCase
 
         [$status, $body] = $this->controller($store)->handle('GET', 'rules', '');
         self::assertSame(200, $status);
-        self::assertSame(['SC_PRACTICE'], array_column($body['rules'], 'type'), 'the practice store, never the rules');
+        self::assertSame(['LTC_PRACTICE'], array_column($body['rules'], 'type'), 'the practice store, never the rules');
 
         [$status] = $this->controller($store)->handle('POST', 'save', (string) json_encode(['rule' => ['sequence' => 2] + self::RULE]), self::JSON);
         self::assertSame(200, $status);
@@ -214,14 +214,14 @@ final class PracticeControllerTest extends PracticeTestCase
     {
         $store = $this->store();
         $store->practice()->save(self::RULE, self::user());
-        $body = ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]];
+        $body = ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]];
 
         [$status, $answer] = $this->evaluate($store, $body);
         self::assertSame(200, $status);
         self::assertFalse($answer['debug'], 'a host logger handed in directly is debug off');
         self::assertSame(['INFO'], array_column($answer['log'], 'level'), 'CRITICAL to INFO when none are asked: no DEBUG line with debug off');
-        self::assertSame('Rule set evaluated.', $answer['log'][0]['message']);
-        self::assertSame(['SC_PRACTICE', 'PRACTICE_LANE'], [$answer['log'][0]['context']['type'], $answer['log'][0]['context']['area']]);
+        self::assertSame('Tap Rules evaluated.', $answer['log'][0]['message']);
+        self::assertSame(['LTC_PRACTICE', 'PRACTICE_LANE'], [$answer['log'][0]['context']['type'], $answer['log'][0]['context']['area']]);
         [, $asked] = $this->evaluate($store, $body + ['log_levels' => ['CRITICAL', 'ERROR', 'WARN', 'INFO', 'DEBUG']]);
         self::assertSame(['INFO'], array_column($asked['log'], 'level'), 'DEBUG asked, none given while debug is off');
 
@@ -250,7 +250,7 @@ final class PracticeControllerTest extends PracticeTestCase
     #[DataProvider('refusedEvaluations')]
     public function anEvaluationAskedTheWrongWayIsRefusedNamingWhy(string $method, ?string $type, int $status, string $reason): void
     {
-        [$got, $body] = $this->controller($this->store())->handle($method, 'evaluate', '{"type":"SC_PRACTICE","area":"PRACTICE_LANE"}', $type);
+        [$got, $body] = $this->controller($this->store())->handle($method, 'evaluate', '{"type":"LTC_PRACTICE","area":"PRACTICE_LANE"}', $type);
         self::assertSame([$status, $reason], [$got, $body['reason']]);
     }
 
@@ -264,7 +264,7 @@ final class PracticeControllerTest extends PracticeTestCase
         self::assertSame([200, ['success' => true, 'data' => ['hits' => 1], 'error' => null, 'error_code' => null]], [$status, $body]);
         self::assertCount(1, $hits->runs);
         $run = $hits->runs[0];
-        self::assertSame(['js', 'SC_PRACTICE', 'PRACTICE_LANE', 1250, 40], [$run->port, $run->type, $run->area, $run->elapsedUs, $run->hits()[0]->elapsedUs]);
+        self::assertSame(['js', 'LTC_PRACTICE', 'PRACTICE_LANE', 1250, 40], [$run->port, $run->type, $run->area, $run->elapsedUs, $run->hits()[0]->elapsedUs]);
         self::assertSame((int) $store->practice()->all()[0]['id'], $run->hits()[0]->ruleId, 'the practice store\'s rule');
     }
 
@@ -272,7 +272,7 @@ final class PracticeControllerTest extends PracticeTestCase
     public static function runsNotRecorded(): iterable
     {
         yield 'no recorder: hits are off' => [null, 'POST', 'run', 404, 'HITS_OFF'];
-        yield 'a body that is not a run' => [false, 'POST', '{"type": "SC_PRACTICE"}', 422, 'VALIDATION_ERROR'];
+        yield 'a body that is not a run' => [false, 'POST', '{"type": "LTC_PRACTICE"}', 422, 'VALIDATION_ERROR'];
         yield 'a recorder that fails' => [true, 'POST', 'run', 503, 'HITS_UNAVAILABLE'];
     }
 
@@ -311,7 +311,7 @@ final class PracticeControllerTest extends PracticeTestCase
     #[Test]
     public function aJsonLabelWithACharsetIsJson(): void
     {
-        [$status] = $this->controller($this->store())->handle('POST', 'evaluate', '{"type":"SC_PRACTICE","area":"PRACTICE_LANE"}', 'Application/JSON; charset=utf-8');
+        [$status] = $this->controller($this->store())->handle('POST', 'evaluate', '{"type":"LTC_PRACTICE","area":"PRACTICE_LANE"}', 'Application/JSON; charset=utf-8');
         self::assertSame(200, $status);
     }
 
@@ -341,7 +341,7 @@ final class PracticeControllerTest extends PracticeTestCase
     {
         $store = $this->store();
         $store->practice()->save(self::RULE, self::user());
-        [$status] = $this->evaluate($store, ['type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
+        [$status] = $this->evaluate($store, ['type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'data_sources' => ['order' => ['number' => 'A-1001', 'total' => 750]]]);
 
         self::assertSame(200, $status);
         self::assertSame([], array_filter($this->logger->records, static fn(array $r): bool => $r['level'] === 'debug'));

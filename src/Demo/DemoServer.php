@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Demo;
+namespace LogicTapcraft\Demo;
 
 use InvalidArgumentException;
 
 /**
  * Serves the package's browser files for the stand-alone demo (PHP's built-in web server, through
- * bin/demo-router.php). It maps `/switchcraft/<path>` to `public/<path>`, the same URLs a host
+ * bin/demo-router.php). It maps `/logictapcraft/<path>` to `public/<path>`, the same URLs a host
  * serves, so the demo page works unchanged in both places.
  *
  * Read-only by design: the demo saves nothing. Only files inside the public folder, and only the
@@ -19,8 +19,8 @@ use InvalidArgumentException;
  */
 final class DemoServer
 {
-    public const string PREFIX = '/switchcraft/';
-    public const string HOME = '/switchcraft/demo/';
+    public const string PREFIX = '/logictapcraft/';
+    public const string HOME = '/logictapcraft/demo/';
 
     /** @var array<string, string> extension => Content-Type */
     private const array TYPES = [
@@ -60,7 +60,7 @@ final class DemoServer
         }
         $path = rawurldecode($path);
 
-        if ($path === '/' || $path === '/switchcraft' || $path === self::PREFIX) {
+        if ($path === '/' || $path === '/logictapcraft' || $path === self::PREFIX) {
             return ['status' => 302, 'location' => self::HOME];
         }
         if (!str_starts_with($path, self::PREFIX) || str_contains($path, "\0")) {
@@ -68,7 +68,7 @@ final class DemoServer
         }
 
         $relative = substr($path, strlen(self::PREFIX));
-        // A folder named without its trailing slash (/switchcraft/demo) is sent to it with one, so the
+        // A folder named without its trailing slash (/logictapcraft/demo) is sent to it with one, so the
         // page's own relative links resolve inside it.
         $folder = $relative === '' ? false : realpath($this->root . DIRECTORY_SEPARATOR . $relative);
         if (!str_ends_with($relative, '/') && $folder !== false && is_dir($folder)

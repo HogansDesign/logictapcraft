@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Editor;
+namespace LogicTapcraft\Editor;
 
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Services\Values;
 
 /**
  * Validates a rule in editor form before it is saved.
@@ -63,14 +63,14 @@ final class RuleValidator
         if (!in_array($rule['active'] ?? null, [0, 1, true, false, '0', '1'], true)) {
             $errors['active'] = 'Active must be on or off: 1 or 0, true or false.';
         }
-        // type, like area, is a grouping the host chooses to target rule sets with: free text.
+        // type, like area, is a grouping the host chooses to target Tap Rules with: free text.
         $type = $rule['type'] ?? null;
         if (!is_string($type) || trim($type) === '') {
             $errors['type'] = 'A type is required (a grouping the host targets with the area, such as STATUS or FORM_LOAD).';
         } elseif (self::characters($type) > self::TYPE_MAX) {
             $errors['type'] = 'The type is longer than ' . self::TYPE_MAX . ' characters.';
         } elseif (preg_match(Rule::EDGE_SPACE, $type) !== 0) {
-            $errors['type'] = 'The type has a space at its start or end: remove it (a rule set is found by its exact type).';
+            $errors['type'] = 'The type has a space at its start or end: remove it (a tap\'s rules are found by its exact type).';
         }
 
         $area = $rule['area'] ?? null;
@@ -80,7 +80,7 @@ final class RuleValidator
         } elseif (self::characters($area) > self::AREA_MAX) {
             $errors['area'] = 'The area is longer than ' . self::AREA_MAX . ' characters.';
         } elseif (preg_match(Rule::EDGE_SPACE, $area) !== 0) {
-            $errors['area'] = 'The area has a space at its start or end: remove it (a rule set is found by its exact area).';
+            $errors['area'] = 'The area has a space at its start or end: remove it (a tap\'s rules are found by its exact area).';
         }
 
         $sequence = $rule['sequence'] ?? null;

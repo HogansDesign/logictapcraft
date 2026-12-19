@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 use InvalidArgumentException;
-use SwitchCraft\Models\Rule;
+use LogicTapcraft\Models\Rule;
 
 /**
- * One evaluation as the engine finished it, as it is recorded: the rule set, the engine that decided, the verdict,
+ * One evaluation as the engine finished it, as it is recorded: the Tap Rules, the engine that decided, the verdict,
  * the sequence that decided it, the time it took, and one Hit per parent rule. The result itself is read once, here,
  * and never kept: a run holds no data, no message and no engine_error, only what the rules did. The times are never
  * part of the result: a result is the same every time its rules and data are, a time never is.
@@ -38,8 +38,8 @@ final readonly class Run
     private array $hits;
 
     /**
-     * @param string $type the rule set's type
-     * @param string $area the rule set's area
+     * @param string $type the tap's type
+     * @param string $area the tap's area
      * @param 'php'|'js' $port the engine that decided
      * @param array<mixed> $result the evaluation's result, as returned (decoded as arrays: an object is read as nothing)
      * @param int $elapsedUs the whole evaluation, in whole microseconds (its data sources' loading included when the caller timed it)

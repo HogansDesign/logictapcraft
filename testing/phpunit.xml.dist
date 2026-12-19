@@ -5,9 +5,9 @@
   The package's shipped tests, run where Composer installed them, once PHPUnit is a dev dependency of
   your project (phpunit/phpunit):
 
-    vendor/bin/phpunit -c vendor/hogansdesign/switchcraft/testing/phpunit.xml.dist
+    vendor/bin/phpunit -c vendor/hogansdesign/logictapcraft/testing/phpunit.xml.dist
 
-  The "switchcraft" suite runs the adopter kit's worked examples: the package's own FileDataSource,
+  The "logictapcraft" suite runs the adopter kit's worked examples: the package's own FileDataSource,
   OfficeScopedSource, JsonFileRuleRepository and a host wired from its pieces, each held to its kit test
   case, and the worked rules held to RuleCasesTestCase. The "demo" suite runs the demo's own tests, and
   "practice" the Practice Lane's. Run one alone with PHPUnit's testsuite option. Your own tests, that
@@ -28,7 +28,7 @@
          failOnIncomplete="true"
          beStrictAboutOutputDuringTests="true">
     <testsuites>
-        <testsuite name="switchcraft">
+        <testsuite name="logictapcraft">
             <directory>Examples</directory>
         </testsuite>
         <testsuite name="demo">

@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 /** Records nothing: hits switched off. */
 final class NoRuleHits implements RuleHitsInterface

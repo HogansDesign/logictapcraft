@@ -5,20 +5,20 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Config;
+namespace LogicTapcraft\Config;
 
 use Closure;
-use SwitchCraft\Repositories\JsonFilePracticeDataRepository;
+use LogicTapcraft\Repositories\JsonFilePracticeDataRepository;
 use InvalidArgumentException;
 
 /**
  * The PHP side's configuration for one environment, checked: where the rules are kept and where the
  * data-source files are. (What caches the data sources' answers is the host's PSR-16 cache, passed to
- * Services::dataSources().) The counterpart of switchcraft.config.js. A host
- * keeps one copy per environment, out of git, started from templates/switchcraft.config.php.dist, and reads
+ * Services::dataSources().) The counterpart of logictapcraft.config.js. A host
+ * keeps one copy per environment, out of git, started from templates/logictapcraft.config.php.dist, and reads
  * it itself (the package includes nothing):
  *
- *   $config = SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php');
+ *   $config = LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php');
  *
  * | Key           | Holds                                                                  |
  * |---------------|------------------------------------------------------------------------|
@@ -27,8 +27,8 @@ use InvalidArgumentException;
  * | `debug`       | required, `true` or `false`: whether this environment may show detail (a foreign exception's own message, what a rule read); `false` for anything public |
  * | `practice`    | optional: the Practice Lane's rule store, the same shape as `rules`; left out, no lane |
  * | `access`      | optional: the starter access control's levels, users and sections; see below |
- * | `reserved`    | optional: `['prefix' => 'SC_', 'editable' => false]`, both settings. A rule whose type or area starts the prefix is in one of SwitchCraft's own sets, closed to the Rule Editor and the rule API unless `editable`. Left out: `SC_`, closed |
- * | `ruleCache`   | optional: `['enabled' => true, 'ttl' => 86400]`, both settings. On, every rule set is read from the host's PSR-16 cache first (Repositories\RuleSetCache), kept `ttl` seconds, and the Rule Editor's Deploy and Re-Deploy forget it; a save never does. Left out, off |
+ * | `reserved`    | optional: `['prefix' => 'LTC_', 'editable' => false]`, both settings. A rule whose type or area starts the prefix is in one of LogicTapcraft's own sets, closed to the Rule Editor and the rule API unless `editable`. Left out: `LTC_`, closed |
+ * | `ruleCache`   | optional: `['enabled' => true, 'ttl' => 86400]`, both settings. On, every tap's rules are read from the host's PSR-16 cache first (Repositories\TapRulesCache), kept `ttl` seconds, and the Rule Editor's Deploy and Re-Deploy forget it; a save never does. Left out, off |
  * | `hits`        | optional: `['keepDays' => 90, 'php' => true, 'practice' => true]`, all three settings. Each evaluation recorded, a run and a hit per parent rule, in the rules store's database (Hits\RuleHitRepository); a run is kept `keepDays` days (1 to 3650), the older ones purged by the recorder itself; the result is never kept. `php`: the PHP engine records its evaluations; `practice`: the Practice Lane records too, in its own store's database. MySQL only: refused when `rules`, or with `practice` on the practice store, is files. Left out, nothing is recorded |
  *
  * `access` is STARTER CODE, hard-coded only to show where a host's own ACL plugs in
@@ -36,7 +36,7 @@ use InvalidArgumentException;
  *
  *   'access' => [
  *       'levels'   => ['DEMO', 'PRACTICE', 'ADMIN'],            // lowest first; each includes those before it
- *       'users'    => ['admin@switchcraft.pkg' => 'ADMIN', …],     // each user's one level; any text names a user
+ *       'users'    => ['admin@logictapcraft.pkg' => 'ADMIN', …],     // each user's one level; any text names a user
  *       'sections' => ['demo' => 'DEMO', 'practice' => 'PRACTICE', 'rules' => 'ADMIN'],
  *   ]
  *
@@ -44,7 +44,7 @@ use InvalidArgumentException;
  * missing or of the wrong kind, or a store whose PHP extension isn't loaded (pdo_mysql) is refused,
  * naming it.
  */
-final class SwitchCraftConfig
+final class LogicTapcraftConfig
 {
     private const array KEYS = ['rules', 'dataSources', 'debug', 'practice', 'access', 'reserved', 'ruleCache', 'hits'];
 
@@ -92,15 +92,15 @@ final class SwitchCraftConfig
     {
         $loaded ??= static fn(string $extension): bool => extension_loaded($extension);
         if (!is_array($config) || ($config !== [] && array_is_list($config))) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config: ' . self::show($config) . ' (an array, such as the one templates/switchcraft.config.php.dist returns)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config: ' . self::show($config) . ' (an array, such as the one templates/logictapcraft.config.php.dist returns)');
         }
         $unknown = array_diff(array_keys($config), self::KEYS);
         if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown SwitchCraft config key: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (the keys are ' . implode(', ', self::KEYS) . ')');
+            throw new InvalidArgumentException('Unknown LogicTapcraft config key: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (the keys are ' . implode(', ', self::KEYS) . ')');
         }
         foreach (['rules', 'dataSources', 'debug'] as $key) {
             if (!array_key_exists($key, $config)) {
-                throw new InvalidArgumentException("SwitchCraft config is missing $key");
+                throw new InvalidArgumentException("LogicTapcraft config is missing $key");
             }
         }
 
@@ -110,7 +110,7 @@ final class SwitchCraftConfig
         $practice = array_key_exists('practice', $config) ? self::store('practice', $config['practice'], self::RULE_STORES, $loaded) : null;
         if ($practice !== null && self::sameStore($rules, $practice)) {
             // The Practice Lane empties its store (Reset, a student's first save): never the rules'.
-            throw new InvalidArgumentException('Invalid SwitchCraft config practice: it is the rules store (the practice store is emptied on Reset and by its first save; give it its own file or database)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config practice: it is the rules store (the practice store is emptied on Reset and by its first save; give it its own file or database)');
         }
 
         $access = array_key_exists('access', $config) ? self::accessSettings($config['access']) : null;
@@ -133,10 +133,10 @@ final class SwitchCraftConfig
     public static function debugSetting(mixed $config): bool
     {
         if (!is_array($config) || !array_key_exists('debug', $config)) {
-            throw new InvalidArgumentException('SwitchCraft config is missing debug');
+            throw new InvalidArgumentException('LogicTapcraft config is missing debug');
         }
         if (!is_bool($config['debug'])) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config debug: ' . self::show($config['debug']) . ' (true or false)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config debug: ' . self::show($config['debug']) . ' (true or false)');
         }
         return $config['debug'];
     }
@@ -152,33 +152,33 @@ final class SwitchCraftConfig
     {
         $keys = ['levels', 'users', 'sections'];
         if (!is_array($given) || ($given !== [] && array_is_list($given))) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config access: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config access: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
         }
         $unknown = array_diff(array_keys($given), $keys);
         if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown SwitchCraft config key in access: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Unknown LogicTapcraft config key in access: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
         }
         foreach (['levels', 'users', 'sections'] as $key) {
             if (!array_key_exists($key, $given)) {
-                throw new InvalidArgumentException("SwitchCraft config access is missing $key");
+                throw new InvalidArgumentException("LogicTapcraft config access is missing $key");
             }
         }
         $levels = $given['levels'];
         if (!is_array($levels) || $levels === [] || !array_is_list($levels) || array_filter($levels, self::isText(...)) !== $levels
             || count(array_unique($levels)) !== count($levels)) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config access.levels: ' . self::show($levels) . ' (a list of names, lowest first, none twice)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config access.levels: ' . self::show($levels) . ' (a list of names, lowest first, none twice)');
         }
         $named = static function (string $key) use ($given, $levels): array {
             $map = $given[$key];
             if (!is_array($map) || ($map !== [] && array_is_list($map))) {
-                throw new InvalidArgumentException("Invalid SwitchCraft config access.$key: " . self::show($map) . ' (names, each => a level)');
+                throw new InvalidArgumentException("Invalid LogicTapcraft config access.$key: " . self::show($map) . ' (names, each => a level)');
             }
             foreach ($map as $name => $level) {
                 if (!self::isText((string) $name)) {
-                    throw new InvalidArgumentException("Invalid SwitchCraft config access.$key name: " . self::show($name) . ' (text)');
+                    throw new InvalidArgumentException("Invalid LogicTapcraft config access.$key name: " . self::show($name) . ' (text)');
                 }
                 if (!is_string($level) || !in_array($level, $levels, true)) {
-                    throw new InvalidArgumentException("Invalid SwitchCraft config access.$key." . $name . ': ' . self::show($level) . ' (one of ' . implode(', ', $levels) . ')');
+                    throw new InvalidArgumentException("Invalid LogicTapcraft config access.$key." . $name . ': ' . self::show($level) . ' (one of ' . implode(', ', $levels) . ')');
                 }
             }
             return array_combine(array_map('strval', array_keys($map)), array_values($map));
@@ -197,28 +197,28 @@ final class SwitchCraftConfig
     {
         $keys = ['prefix', 'editable'];
         if (!is_array($given) || ($given !== [] && array_is_list($given))) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config reserved: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config reserved: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
         }
         $unknown = array_diff(array_keys($given), $keys);
         if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown SwitchCraft config key in reserved: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Unknown LogicTapcraft config key in reserved: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
         }
         foreach ($keys as $key) {
             if (!array_key_exists($key, $given)) {
-                throw new InvalidArgumentException("SwitchCraft config reserved is missing $key");
+                throw new InvalidArgumentException("LogicTapcraft config reserved is missing $key");
             }
         }
         if (!is_string($given['prefix']) || preg_match('/^\S+$/Du', $given['prefix']) !== 1) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config reserved.prefix: ' . self::show($given['prefix']) . ' (text with no spaces, such as SC_)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config reserved.prefix: ' . self::show($given['prefix']) . ' (text with no spaces, such as LTC_)');
         }
         if (!is_bool($given['editable'])) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config reserved.editable: ' . self::show($given['editable']) . ' (true or false)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config reserved.editable: ' . self::show($given['editable']) . ' (true or false)');
         }
         return ['prefix' => $given['prefix'], 'editable' => $given['editable']];
     }
 
     /**
-     * The config's ruleCache key: whether rule sets are read from the host's cache first (true or false) and
+     * The config's ruleCache key: whether Tap Rules are read from the host's cache first (true or false) and
      * how long one is kept there (ttl: whole seconds, 1 or more), both given.
      *
      * @return array{enabled: bool, ttl: int}
@@ -228,22 +228,22 @@ final class SwitchCraftConfig
     {
         $keys = ['enabled', 'ttl'];
         if (!is_array($given) || ($given !== [] && array_is_list($given))) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config ruleCache: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config ruleCache: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
         }
         $unknown = array_diff(array_keys($given), $keys);
         if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown SwitchCraft config key in ruleCache: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Unknown LogicTapcraft config key in ruleCache: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
         }
         foreach ($keys as $key) {
             if (!array_key_exists($key, $given)) {
-                throw new InvalidArgumentException("SwitchCraft config ruleCache is missing $key");
+                throw new InvalidArgumentException("LogicTapcraft config ruleCache is missing $key");
             }
         }
         if (!is_bool($given['enabled'])) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config ruleCache.enabled: ' . self::show($given['enabled']) . ' (true or false)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config ruleCache.enabled: ' . self::show($given['enabled']) . ' (true or false)');
         }
         if (!is_int($given['ttl']) || $given['ttl'] < 1) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config ruleCache.ttl: ' . self::show($given['ttl']) . ' (whole seconds, 1 or more: how long a rule set is kept before it is read from the store again)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config ruleCache.ttl: ' . self::show($given['ttl']) . ' (whole seconds, 1 or more: how long a tap\'s rules are kept before they are read from the store again)');
         }
         return ['enabled' => $given['enabled'], 'ttl' => $given['ttl']];
     }
@@ -263,30 +263,30 @@ final class SwitchCraftConfig
     {
         $keys = ['keepDays', 'php', 'practice'];
         if (!is_array($given) || ($given !== [] && array_is_list($given))) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config hits: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config hits: ' . self::show($given) . ' (an array of ' . implode(', ', $keys) . ')');
         }
         $unknown = array_diff(array_keys($given), $keys);
         if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown SwitchCraft config key in hits: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
+            throw new InvalidArgumentException('Unknown LogicTapcraft config key in hits: ' . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', $keys) . ')');
         }
         foreach ($keys as $key) {
             if (!array_key_exists($key, $given)) {
-                throw new InvalidArgumentException("SwitchCraft config hits is missing $key");
+                throw new InvalidArgumentException("LogicTapcraft config hits is missing $key");
             }
         }
         if (!is_int($given['keepDays']) || $given['keepDays'] < 1 || $given['keepDays'] > self::MOST_KEEP_DAYS) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config hits.keepDays: ' . self::show($given['keepDays']) . ' (whole days, 1 to ' . self::MOST_KEEP_DAYS . ': a run is kept this long)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config hits.keepDays: ' . self::show($given['keepDays']) . ' (whole days, 1 to ' . self::MOST_KEEP_DAYS . ': a run is kept this long)');
         }
         foreach (['php', 'practice'] as $key) {
             if (!is_bool($given[$key])) {
-                throw new InvalidArgumentException("Invalid SwitchCraft config hits.$key: " . self::show($given[$key]) . ' (true or false)');
+                throw new InvalidArgumentException("Invalid LogicTapcraft config hits.$key: " . self::show($given[$key]) . ' (true or false)');
             }
         }
         if ($rules['store'] !== 'mysql') {
-            throw new InvalidArgumentException('Invalid SwitchCraft config hits: the rules store is files (hits are kept in MySQL, beside the rules: leave hits out, or keep the rules in MySQL)');
+            throw new InvalidArgumentException('Invalid LogicTapcraft config hits: the rules store is files (hits are kept in MySQL, beside the rules: leave hits out, or keep the rules in MySQL)');
         }
         if ($given['practice'] && ($practice === null || $practice['store'] !== 'mysql')) {
-            throw new InvalidArgumentException('Invalid SwitchCraft config hits.practice: true, but ' . ($practice === null ? 'the config names no practice store' : 'the practice store is files')
+            throw new InvalidArgumentException('Invalid LogicTapcraft config hits.practice: true, but ' . ($practice === null ? 'the config names no practice store' : 'the practice store is files')
                 . ' (the Practice Lane\'s hits are kept in its own MySQL database: set practice to false, or keep the practice store in MySQL)');
         }
         return ['keepDays' => $given['keepDays'], 'php' => $given['php'], 'practice' => $given['practice']];
@@ -326,15 +326,15 @@ final class SwitchCraftConfig
     private static function store(string $key, mixed $given, array $stores, Closure $loaded): array
     {
         if (!is_array($given)) {
-            throw new InvalidArgumentException("Invalid SwitchCraft config $key: " . self::show($given) . " (['store' => " . implode(' | ', array_map(static fn($s) => "'$s'", array_keys($stores))) . ', …])');
+            throw new InvalidArgumentException("Invalid LogicTapcraft config $key: " . self::show($given) . " (['store' => " . implode(' | ', array_map(static fn($s) => "'$s'", array_keys($stores))) . ', …])');
         }
         $store = $given['store'] ?? null;
         if (!is_string($store) || !isset($stores[$store])) {
-            throw new InvalidArgumentException("Invalid SwitchCraft config $key.store: " . self::show($store) . ' (one of ' . implode(', ', array_keys($stores)) . ')');
+            throw new InvalidArgumentException("Invalid LogicTapcraft config $key.store: " . self::show($store) . ' (one of ' . implode(', ', array_keys($stores)) . ')');
         }
         $extension = self::EXTENSIONS[$store] ?? null;
         if ($extension !== null && !$loaded($extension)) {
-            throw new InvalidArgumentException("SwitchCraft config $key.store is $store, but PHP's $extension extension is not loaded");
+            throw new InvalidArgumentException("LogicTapcraft config $key.store is $store, but PHP's $extension extension is not loaded");
         }
         $settings = $given;
         unset($settings['store']);
@@ -350,16 +350,16 @@ final class SwitchCraftConfig
     private static function settings(string $key, mixed $given, array $kinds): array
     {
         if (!is_array($given)) {
-            throw new InvalidArgumentException("Invalid SwitchCraft config $key: " . self::show($given) . ' (an array of ' . implode(', ', array_keys($kinds)) . ')');
+            throw new InvalidArgumentException("Invalid LogicTapcraft config $key: " . self::show($given) . ' (an array of ' . implode(', ', array_keys($kinds)) . ')');
         }
         $unknown = array_diff(array_keys($given), array_keys($kinds));
         if ($unknown !== []) {
-            throw new InvalidArgumentException("Unknown SwitchCraft config key in $key: " . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', array_keys($kinds)) . ')');
+            throw new InvalidArgumentException("Unknown LogicTapcraft config key in $key: " . implode(', ', array_map(self::show(...), $unknown)) . ' (it takes ' . implode(', ', array_keys($kinds)) . ')');
         }
         $out = [];
         foreach ($kinds as $name => $kind) {
             if (!array_key_exists($name, $given)) {
-                throw new InvalidArgumentException("SwitchCraft config $key is missing $name");
+                throw new InvalidArgumentException("LogicTapcraft config $key is missing $name");
             }
             $v = $given[$name];
             $ok = match ($kind) {
@@ -372,7 +372,7 @@ final class SwitchCraftConfig
                     'path' => 'a path', 'text' => 'text', 'dsn' => "a PDO DSN that starts 'mysql:'", 'secret' => 'text (it may be empty)',
                 };
                 // A secret's value is never written into a message.
-                throw new InvalidArgumentException("Invalid SwitchCraft config $key.$name: " . ($kind === 'secret' ? 'a ' . get_debug_type($v) : self::show($v)) . " ($want)");
+                throw new InvalidArgumentException("Invalid LogicTapcraft config $key.$name: " . ($kind === 'secret' ? 'a ' . get_debug_type($v) : self::show($v)) . " ($want)");
             }
             $out[$name] = $v;
         }

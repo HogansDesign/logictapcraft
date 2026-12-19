@@ -2,10 +2,10 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * SwitchCraft's value rules: what a value reads as (nothing, a number, a list, a date). Both ports
+ * LogicTapcraft's value rules: what a value reads as (nothing, a number, a list, a date). Both ports
  * follow them; the PHP port's are in Services/Values.
  */
-import { SwitchCraftError } from './errors.js';
+import { LogicTapcraftError } from './errors.js';
 
 export const DAY_MS = 86400000;
 
@@ -112,7 +112,7 @@ export const holdsNumberOutOfTextRange = (v) => toFlatList(v).some(x => typeof x
 export const toText = (v) => {
     if (Array.isArray(v)) return v.map(x => (x === null || x === undefined ? '' : toText(x))).join(',');
     if (typeof v === 'number' && Number.isFinite(v) && !isTextSafeNumber(v)) {
-        throw new SwitchCraftError('a number outside 0.000001 to 9007199254740991, either side of 0, is never written as text');
+        throw new LogicTapcraftError('a number outside 0.000001 to 9007199254740991, either side of 0, is never written as text');
     }
     return v !== null && typeof v === 'object' ? '[object Object]' : String(v);
 };
@@ -124,7 +124,7 @@ export const toText = (v) => {
 const NUMBER_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 /**
- * Whether text is a number as SwitchCraft reads one: trimmed as trimText() trims it (never Unicode
+ * Whether text is a number as LogicTapcraft reads one: trimmed as trimText() trims it (never Unicode
  * spaces), it is NUMBER_TEXT and finite (1e999 is not). Values::isNumberText() in the PHP port.
  */
 export const isNumberText = (s) => typeof s === 'string' && Number.isFinite(numberFromText(s));
@@ -194,22 +194,22 @@ export function jsonCopy(value, path, depth = 1) {
     if (value === null || typeof value === 'boolean') return value;
     if (typeof value === 'number') {
         if (Number.isFinite(value)) return value;
-        throw new SwitchCraftError(`${path} is ${value}, not a finite number`);
+        throw new LogicTapcraftError(`${path} is ${value}, not a finite number`);
     }
     if (typeof value === 'string') {
-        if (LONE_SURROGATE.test(value)) throw new SwitchCraftError(`${path} is text that is not valid Unicode`);
+        if (LONE_SURROGATE.test(value)) throw new LogicTapcraftError(`${path} is text that is not valid Unicode`);
         return value;
     }
     const isList = Array.isArray(value);
     const proto = typeof value === 'object' ? Object.getPrototypeOf(value) : undefined;
     if (isList || proto === Object.prototype || proto === null) {
-        if (depth > JSON_MAX_DEPTH) throw new SwitchCraftError(`${path} is nested deeper than ${JSON_MAX_DEPTH} levels`);
+        if (depth > JSON_MAX_DEPTH) throw new LogicTapcraftError(`${path} is nested deeper than ${JSON_MAX_DEPTH} levels`);
         if (isList) {
             return Array.from({ length: value.length }, (_, i) => jsonCopy(value[i], `${path}.${i}`, depth + 1));
         }
         const copy = {};
         for (const key of Object.keys(value)) {
-            if (LONE_SURROGATE.test(key)) throw new SwitchCraftError(`${path} has a key that is not valid Unicode`);
+            if (LONE_SURROGATE.test(key)) throw new LogicTapcraftError(`${path} has a key that is not valid Unicode`);
             // Defined, not assigned: a "__proto__" key stays a key, as JSON.parse keeps it.
             Object.defineProperty(copy, key, { value: jsonCopy(value[key], `${path}.${key}`, depth + 1), enumerable: true, writable: true, configurable: true });
         }
@@ -217,5 +217,5 @@ export function jsonCopy(value, path, depth = 1) {
     }
     const kind = typeof value === 'object' ? `an object of class ${value.constructor?.name || '(none)'}`
         : typeof value === 'undefined' ? 'undefined' : `a ${typeof value}`;
-    throw new SwitchCraftError(`${path} is ${kind}, not a JSON value`);
+    throw new LogicTapcraftError(`${path} is ${kind}, not a JSON value`);
 }

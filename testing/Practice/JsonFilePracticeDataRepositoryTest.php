@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Repositories\JsonFilePracticeDataRepository;
-use SwitchCraft\Testing\Support\InMemoryRuleRepository;
+use LogicTapcraft\Repositories\JsonFilePracticeDataRepository;
+use LogicTapcraft\Testing\Support\InMemoryRuleRepository;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 
-/** SwitchCraft\Repositories\JsonFilePracticeDataRepository: the Practice Lane's data source as one JSON file. */
+/** LogicTapcraft\Repositories\JsonFilePracticeDataRepository: the Practice Lane's data source as one JSON file. */
 final class JsonFilePracticeDataRepositoryTest extends PracticeTestCase
 {
     private int $tick = 0;
@@ -24,7 +24,7 @@ final class JsonFilePracticeDataRepositoryTest extends PracticeTestCase
     {
         $rules = new InMemoryRuleRepository();
         foreach ([3, 5, 9] as $id) {
-            $rules->rules[$id] = ['id' => $id, 'type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => $id];
+            $rules->rules[$id] = ['id' => $id, 'type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => $id];
         }
         return $rules;
     }
@@ -43,7 +43,7 @@ final class JsonFilePracticeDataRepositoryTest extends PracticeTestCase
     #[Test]
     public function itLivesBesideThePracticeRules(): void
     {
-        self::assertSame('/srv/rules/switchcraft-practice.data.json', JsonFilePracticeDataRepository::besideRules('/srv/rules/switchcraft-practice.json'));
+        self::assertSame('/srv/rules/logictapcraft-practice.data.json', JsonFilePracticeDataRepository::besideRules('/srv/rules/logictapcraft-practice.json'));
         self::assertSame('/srv/practice.data.json', JsonFilePracticeDataRepository::besideRules('/srv/practice'));
     }
 
@@ -126,7 +126,7 @@ final class JsonFilePracticeDataRepositoryTest extends PracticeTestCase
             }
         };
         foreach (range(1, 40) as $id) {
-            $rules->rules[$id] = ['id' => $id, 'type' => 'SC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => $id];
+            $rules->rules[$id] = ['id' => $id, 'type' => 'LTC_PRACTICE', 'area' => 'PRACTICE_LANE', 'sequence' => $id];
         }
         $store = $this->store(rules: $rules);
         $store->save(self::data('{}'), self::user());

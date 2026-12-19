@@ -5,13 +5,13 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Practice;
+namespace LogicTapcraft\Testing\Practice;
 
-use SwitchCraft\Repositories\PracticeData;
+use LogicTapcraft\Repositories\PracticeData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
-/** SwitchCraft\Repositories\PracticeData: what a Practice Lane data source holds, and how it is written. */
+/** LogicTapcraft\Repositories\PracticeData: what a Practice Lane data source holds, and how it is written. */
 final class PracticeDataTest extends PracticeTestCase
 {
     private static function decoded(string $json): mixed

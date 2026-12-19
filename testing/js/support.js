@@ -4,7 +4,7 @@
 /**
  * What the shipped JS tests share: a logger that records instead of printing, and a wait for what a test
  * waits for. They run under Node's own runner (`node --test`), with jsdom for a page: both are yours to
- * add, only to run these tests (`npm install --save-dev jsdom`); nothing SwitchCraft ships needs them.
+ * add, only to run these tests (`npm install --save-dev jsdom`); nothing LogicTapcraft ships needs them.
  */
 
 /** The DevLogger's levels, by method. */

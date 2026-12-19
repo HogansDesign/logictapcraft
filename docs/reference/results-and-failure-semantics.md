@@ -2,7 +2,7 @@
 <!-- summary: The result shape, `engine_error`, outcomes, and what a caller must do -->
 # Results and Failure Semantics
 
-_Last updated: 2026-12-12 01:05:40 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 ---
 
@@ -13,7 +13,7 @@ _Last updated: 2026-12-12 01:05:40 CST_
   success: true,              // the verdict: false only when a rule RESTRICTed
   engine_error: undefined,    // { message, dropped } when ANY rule (or the whole set) could not be evaluated
   conclusion_by: null,        // the sequence that restricted (5, or a sub-rule's own, 5.1) | "engine" | null
-  conclusion_notice: "This rule set Passed.",   // null when nothing ran
+  conclusion_notice: "These Tap Rules Passed.",  // null when nothing ran
   evaluations: [              // one per active rule that survived evaluation, in sequence order
     { id, type, area, sequence, passed, on_fail, on_pass, target, operator,
       criteria, pass, fail, warn, sub_rule: [...], reaction }   // as stored; what the target read is
@@ -44,7 +44,7 @@ _Last updated: 2026-12-12 01:05:40 CST_
 
 ## `failed_without_blocking`
 
-`conclusion_notice` is written for the person at the step, and a pass reads `This rule set Passed.` even
+`conclusion_notice` is written for the person at the step, and a pass reads `These Tap Rules Passed.` even
 when `WARN` or `LOG` rules failed along the way. `failed_without_blocking` says how many did, so the
 people who own the rules can tell a clean pass from a pass over failures:
 
@@ -122,12 +122,12 @@ In PHP the entries are arrays with the same keys (`$entry['reason']`, `$entry['c
 `context` an empty `stdClass` when there is nothing more to say (`{}` in JSON), so read it with `(array)`.
 
 **A foreign error's own text, only with debug on.** When a rule, a sub-rule or the whole set fails on
-something SwitchCraft threw (a rule refused, a field missing, a match that could not finish), the
+something Logic Tapcraft threw (a rule refused, a field missing, a match that could not finish), the
 message is that error's. When it fails on anything else (a database's, a host's, the language's own,
-a network's, a transport's that could not fetch the rule set), the message is a fixed fallback (`the rule could not be read`, `the rule could not be
-evaluated`, `the sub_rule could not be evaluated`, `the rule set could not be evaluated`), and the error's own
-text goes in it only with the config's `debug` on, in either port. A rule set that could not be loaded
-is named in both: `rule set <type> · <area> could not be loaded`; PHP adds `; the cause is in the server
+a network's, a transport's that could not fetch the Tap Rules), the message is a fixed fallback (`the rule could not be read`, `the rule could not be
+evaluated`, `the sub_rule could not be evaluated`, `the Tap Rules could not be evaluated`), and the error's own
+text goes in it only with the config's `debug` on, in either port. Tap Rules that could not be loaded
+is named in both: `Tap Rules <type> · <area> could not be loaded`; PHP adds `; the cause is in the server
 log.`, where it logs the error whole, which the browser never does.
 
 ## Fail open
@@ -140,7 +140,7 @@ log.`, where it logs the error whole, which the browser never does.
 
 - **A rule that cannot be evaluated drops out of the set, and nothing else goes with it.** The rules
   around it still restrict, still warn, and still trigger their reactions; the dropped rule triggers none.
-- **Only a rule set that can't be fetched is all-or-nothing:** there is nothing to salvage. A stored
+- **Only Tap Rules that can't be fetched are all-or-nothing:** there is nothing to salvage. A stored
   row is read through `Rule` as the engine reaches it, so one row it refuses drops out alone. A data
   source is a dependency of the rules that read it, never of the run: one that can't be had (no
   record, down, not JSON) takes out only those rules, a `RESTRICT` among them, and every other rule
@@ -154,18 +154,18 @@ log.`, where it logs the error whole, which the browser never does.
 | Outcome | `success` | `engine_error` | `conclusion_notice` | Caller must |
 |---|---|---|---|---|
 | A rule restricted | `false` | — | the rule's `fail` | **Block** |
-| All rules passed | `true` | — | `"This rule set Passed."` | Proceed silently |
+| All rules passed | `true` | — | `"These Tap Rules Passed."` | Proceed silently |
 | The area has no active rules | `true` | — | `null` | Proceed silently |
 | Some rules skipped, the rest passed | `true` | **set** | | Proceed **and report** |
 | Some rules skipped, another restricted | `false` | **set** | | **Block and report** |
-| The rule set could not be loaded | `true` | set | `null` | Proceed and report |
+| The Tap Rules could not be loaded | `true` | set | `null` | Proceed and report |
 
 ### An empty area is policy, not oversight
 
 An area nobody has configured must not gate the workflow. An empty set therefore carries no
 `engine_error`, raises no toast and writes no note: it is a steady state of the configuration, not an
 event on the record in front of the user. The engine says so **in its log, at ERROR, on every
-evaluation**, in both ports (`SwitchCraft rule set is EMPTY: nothing was enforced. The area has no
+evaluation**, in both ports (`Tapcraft Tap Rules are EMPTY: nothing was enforced. The area has no
 rules, or all are inactive.`), because otherwise nothing distinguishes it from a checklist that ran
 and found nothing. Use the health checks in [diagnostics](../guides/diagnostics.md) to find areas
 whose rules have all been switched off.

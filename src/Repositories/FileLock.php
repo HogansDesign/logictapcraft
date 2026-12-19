@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use Closure;
 use RuntimeException;

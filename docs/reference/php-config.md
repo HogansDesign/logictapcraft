@@ -2,20 +2,20 @@
 <!-- summary: The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache -->
 # PHP Configuration
 
-_Last updated: 2026-12-16 22:02:12 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 The PHP side's settings for one environment: where the rules are kept and where the data-source files
 are. What caches the data sources' answers is your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
 cache, handed to `dataSources()`. It is the counterpart of the JS engine's
-[`switchcraft.config.js`](js-engine.md#switchcraft-configuration). Keep one copy per environment, out of
+[`logictapcraft.config.js`](js-engine.md#tapcraft-configuration). Keep one copy per environment, out of
 git, started from the package's
-[`templates/switchcraft.config.php.dist`](../../templates/switchcraft.config.php.dist).
+[`templates/logictapcraft.config.php.dist`](../../templates/logictapcraft.config.php.dist).
 
 ```php
-use SwitchCraft\Config\SwitchCraftConfig;
-use SwitchCraft\Config\Services;
-use SwitchCraft\DataSources\FileDataSource;
+use LogicTapcraft\Config\LogicTapcraftConfig;
+use LogicTapcraft\Config\Services;
+use LogicTapcraft\DataSources\FileDataSource;
 
-$config = SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php');   // your app reads the file
+$config = LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php');   // your app reads the file
 $connectMysql = fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']);
 $services = new Services($config, pdo: $connectMysql);   // the connector only when a store is in MySQL
 
@@ -35,10 +35,10 @@ The package includes no file of yours: your app `require`s its config and hands 
 | `rules` | `['store' => 'files', 'file' => '/path/rules.json']` or `['store' => 'mysql', 'dsn' => 'mysql:…', 'user' => '…', 'password' => '…']` | refused |
 | `dataSources` | `['folder' => '/path']`: where the data-source files are | refused |
 | `debug` | `true` or `false`: whether this environment may show detail, a foreign exception's own message (a database's, a cache's, a handler's), its trace, what a rule read. `true` only where no one outside can see. The template ships `false` ([below](#debug)) | refused |
-| `practice` | The Practice Lane's store, shaped as `rules`: `['store' => 'files', …]` or `['store' => 'mysql', …]`, its own file or database, never the rules' ([the Practice Lane](../guides/practice-lane.md)); one that is the rules store is refused (below). Its data source lives beside it: the `switchcraft_practice_data` table of that database, or `<file>.data.json` beside its file | no Practice Lane |
+| `practice` | The Practice Lane's store, shaped as `rules`: `['store' => 'files', …]` or `['store' => 'mysql', …]`, its own file or database, never the rules' ([the Practice Lane](../guides/practice-lane.md)); one that is the rules store is refused (below). Its data source lives beside it: the `logictapcraft_practice_data` table of that database, or `<file>.data.json` beside its file | no Practice Lane |
 | `access` | The starter access control's levels, users and sections ([below](#access)) | no `access()`: pass your own `AccessControlInterface` |
-| `reserved` | `['prefix' => 'SC_', 'editable' => false]`, both settings: the reserved sets ([below](#reserved-sets)) | `SC_`, closed to authors |
-| `ruleCache` | `['enabled' => true, 'ttl' => 86400]`, both settings: rule sets read from your cache first, deployed by the rule author ([below](#the-rule-cache)). The template ships it off, a day's `ttl` ready | off: every evaluation reads the store |
+| `reserved` | `['prefix' => 'LTC_', 'editable' => false]`, both settings: the reserved sets ([below](#reserved-sets)) | `LTC_`, closed to authors |
+| `ruleCache` | `['enabled' => true, 'ttl' => 86400]`, both settings: Tap Rules read from your cache first, deployed by the rule author ([below](#the-rule-cache)). The template ships it off, a day's `ttl` ready | off: every evaluation reads the store |
 | `hits` | `['keepDays' => 90, 'php' => true, 'practice' => false]`, all three settings: each evaluation recorded, a run and a hit per parent rule, in MySQL beside the rules ([below](#rule-hits)). The template ships it closed in a comment | nothing recorded |
 
 | Setting | Kind |
@@ -53,14 +53,14 @@ a file the web server serves hands out your rules or your data to anyone who ask
 
 Read `user` and `password` with a bare `getenv()`: a variable that is not set is `false`, which is refused naming the setting. A fallback such as `?: ''` would turn a missing variable into a blank one.
 
-**The template** keeps the MySQL store open, its user and password read from `SWITCHCRAFT_DB_USER` and `SWITCHCRAFT_DB_PASSWORD`, and the files store in a `/* … */` comment: for a host that keeps no database, put the MySQL store's array in a comment and open the files one. Keep one `rules` key open, since a second would replace the first.
+**The template** keeps the MySQL store open, its user and password read from `LOGICTAPCRAFT_DB_USER` and `LOGICTAPCRAFT_DB_PASSWORD`, and the files store in a `/* … */` comment: for a host that keeps no database, put the MySQL store's array in a comment and open the files one. Keep one `rules` key open, since a second would replace the first.
 
 **Strict.** An unknown key, a store that isn't one (`'Files'` is not `'files'`), a setting missing or
 of the wrong kind, or a store whose PHP extension isn't loaded (`mysql` needs `pdo_mysql`) is refused
 with an `InvalidArgumentException` naming it. Nothing is defaulted.
 
 **A practice store is never the rules store.** The Practice Lane's store is a scratch space its authors change
-and empty freely, so `fromArray()` refuses a `practice` that is the `rules` store: `Invalid SwitchCraft config
+and empty freely, so `fromArray()` refuses a `practice` that is the `rules` store: `Invalid Logic Tapcraft config
 practice: it is the rules store (…)`. One store is:
 
 | Store | The same when | Still apart |
@@ -79,21 +79,21 @@ MySQL store; `practice` is `null` when the config names none.
 
 `debug` is required, `true` or `false` and nothing else (`1`, `'false'` and `null` are refused), so
 every environment states it. A host reads it as `$config->debug`, or alone with
-`SwitchCraftConfig::debugSetting($array)` for a part built before the stores or without their secrets (a
+`LogicTapcraftConfig::debugSetting($array)` for a part built before the stores or without their secrets (a
 logger, a site that reads only `access`).
 
-SwitchCraft reads it through `$services->logger($yours)`: your PSR-3 logger behind
+Tapcraft reads it through `$services->logger($yours)`: your PSR-3 logger behind
 `Logging\DebugGate`. Hand that to every controller: each requires a logger (a PSR-3 `NullLogger` logs
 nothing), and `dataSources()` logs through it already:
 
 | | Off (the template) | On |
 |---|---|---|
-| CRITICAL, ERROR, WARNING, NOTICE, INFO | Every line, its fixed text and names: a type, an area, a source, a reason code, a count, the class of any exception, SwitchCraft's own included (`PDOException`, `InvalidRule`): an answer carries our own text, the log never does | The same lines, decorated: the exception whole (its message, trace and cause), the context's `debug` key (a cache key) |
+| CRITICAL, ERROR, WARNING, NOTICE, INFO | Every line, its fixed text and names: a type, an area, a source, a reason code, a count, the class of any exception, Tapcraft's own included (`PDOException`, `InvalidRule`): an answer carries our own text, the log never does | The same lines, decorated: the exception whole (its message, trace and cause), the context's `debug` key (a cache key) |
 | DEBUG | None | Every line: what a rule read, its criteria, what a source was asked with |
 | Answers | `engine_error` gives a foreign exception's [fixed fallback](results-and-failure-semantics.md#engine_error); a 500's body its fixed text | `engine_error` may carry its text, and so may the `detail` of a 500 from the Rule Editor's and the Practice Lane's controllers (the rule API's 500 never does) |
 
 Among the INFO lines, every rule saved or deleted through the editor, the Practice Lane or the rule API is
-one line, `SwitchCraft rule saved.` or `SwitchCraft rule deleted.`, with `section`, `id`, `type`, `area`,
+one line, `LogicTapcraft rule saved.` or `LogicTapcraft rule deleted.`, with `section`, `id`, `type`, `area`,
 `sequence` and `user` (who did it).
 
 ### The log lines
@@ -104,8 +104,8 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 
 | Level | Line | Context | When |
 |---|---|---|---|
-| ERROR | `SwitchCraft could not evaluate: proceeding UNCHECKED.` | `type`, `area`, `message`, `exception` | Nothing was checked: the rule store failed, or a throw past the rules. Alert on `UNCHECKED` |
-| ERROR | `SwitchCraft rule set is EMPTY: nothing was enforced. The area has no rules, or all are inactive.` | `type`, `area` | A set with no active rules |
+| ERROR | `LogicTapcraft could not evaluate: proceeding UNCHECKED.` | `type`, `area`, `message`, `exception` | Nothing was checked: the rule store failed, or a throw past the rules. Alert on `UNCHECKED` |
+| ERROR | `LogicTapcraft Tap Rules are EMPTY: nothing was enforced. The area has no rules, or all are inactive.` | `type`, `area` | A set with no active rules |
 | ERROR | `Rule could not be evaluated and was SKIPPED; the rest of the set still applies.`, `Rule could not be read and was SKIPPED; …`, `sub_rule could not be evaluated and was SKIPPED; its siblings still apply.` | `rule` (`id`, `sequence`), `reason`, `context` | A rule or sub-rule dropped out, as in `engine_error.dropped` |
 | ERROR | An operator's own line, `<operator>() - …` (`num_<=() - Left operand is not a number`) | `rule` | An operator could not compare what it read |
 | ERROR | `A data source could not be loaded; the rules that read it drop out.` | `type`, `area`, `source`, `reason` | `POST /evaluate` could not load a source |
@@ -114,21 +114,21 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | ERROR | `A data source request failed outside its source; it is answered fetch_failed.` | `source`, `exception` | `POST /data-source/{name}`: anything else failed |
 | ERROR | `Data source broke its contract: validate() threw something other than a DataSourceException.` (or `getCacheTTL()`, `getCacheKey()`, `fetch()`) | `source`, `exception` | Your source threw a foreign exception; answered `fetch_failed` |
 | ERROR | `A call reaction handler failed; the verdict stands.` | `type`, `area`, `handler`, `sequence`, `exception` | Your handler threw |
-| ERROR | `SwitchCraft editor request failed`, `SwitchCraft practice request failed`, `SwitchCraft practice data request failed`, `SwitchCraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
+| ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
 | WARNING | `No handler is registered for a triggered call reaction; it did nothing.` | `type`, `area`, `handler`, `sequence` | A call names a handler you did not register |
 | WARNING | `Data source cache could not be read; the source is asked instead.` | `source`, `exception`, `debug` (`key`) | Your PSR-16 cache failed on read: one line, though its write may fail too |
 | WARNING | `Data source cache could not keep the answer; the next request asks the source again.` | `source`, `exception` or `reason`, `debug` (`key`) | Your cache refused a write |
-| WARNING | `SwitchCraft editor save failed; it is tried once more.` | `section`, `type`, `area`, `sequence`, `user`, `exception` | Another save reached the set at the same moment and nothing was stored (the store threw `WriteConflictException`); placed once more. Any other failure is never retried |
-| ERROR | `A rule set could not be read for the browser.` | `type`, `area`, `exception` | `POST /rule-set`: the store failed; answered `503 RULES_UNAVAILABLE` |
+| WARNING | `LogicTapcraft editor save failed; it is tried once more.` | `section`, `type`, `area`, `sequence`, `user`, `exception` | Another save reached the set at the same moment and nothing was stored (the store threw `WriteConflictException`); placed once more. Any other failure is never retried |
+| ERROR | `A tap's rules could not be read for the browser.` | `type`, `area`, `exception` | `POST /tap-rules`: the store failed; answered `503 RULES_UNAVAILABLE` |
 | ERROR | `The rule cache could not forget what was deployed.` | `section`, `type`, `area`, `user`, `exception` | A Deploy or Re-Deploy the cache could not make; answered `503 RULE_CACHE_FAILED` |
-| WARNING | `The rule cache could not be read; the rule set is read from the store.` | `type`, `area`, `exception` | Your cache failed on read; the evaluation goes on |
-| WARNING | `The rule cache could not keep a rule set; the next evaluation reads the store again.` | `type`, `area`, `exception` | Your cache refused a write |
-| WARNING | `The rule cache held something unreadable for a rule set; it is read from the store again.` | `type`, `area` | Not a set SwitchCraft kept; replaced |
-| WARNING | `SwitchCraft editor change hook failed` | `section`, `event`, `id`, `exception` | Your change hook threw; the save stands |
-| INFO | `Rule set evaluated.` | `type`, `area`, `success`, `conclusion_by`, `rules`, `warnings`, `engine_error` | Every `POST /evaluate` |
-| INFO | `SwitchCraft rule saved.`, `SwitchCraft rule deleted.` | `section`, `id`, `type`, `area`, `sequence`, `user` | Every rule saved or deleted through the editor, the Practice Lane or the rule API |
-| INFO | `SwitchCraft rule set deployed.`, `SwitchCraft rule sets all deployed.` | `section`, `user`; Deploy's `type`, `area` | Every Deploy and Re-Deploy |
-| DEBUG | `Rule set read from the rule cache.`, `Rule set read from the store and kept in the rule cache.` | `type`, `area`, `rules`; the second `ttl` | Each rule set read with the rule cache on |
+| WARNING | `The rule cache could not be read; the Tap Rules are read from the store.` | `type`, `area`, `exception` | Your cache failed on read; the evaluation goes on |
+| WARNING | `The rule cache could not keep a tap's rules; the next evaluation reads the store again.` | `type`, `area`, `exception` | Your cache refused a write |
+| WARNING | `The rule cache held something unreadable for a tap's rules; they are read from the store again.` | `type`, `area` | Not a set Tapcraft kept; replaced |
+| WARNING | `LogicTapcraft editor change hook failed` | `section`, `event`, `id`, `exception` | Your change hook threw; the save stands |
+| INFO | `Tap Rules evaluated.` | `type`, `area`, `success`, `conclusion_by`, `rules`, `warnings`, `engine_error` | Every `POST /evaluate` |
+| INFO | `LogicTapcraft rule saved.`, `LogicTapcraft rule deleted.` | `section`, `id`, `type`, `area`, `sequence`, `user` | Every rule saved or deleted through the editor, the Practice Lane or the rule API |
+| INFO | `LogicTapcraft Tap Rules deployed.`, `LogicTapcraft Tap Rules all deployed.` | `section`, `user`; Deploy's `type`, `area` | Every Deploy and Re-Deploy |
+| DEBUG | `Tap Rules read from the rule cache.`, `Tap Rules read from the store and kept in the rule cache.` | `type`, `area`, `rules`; the second `ttl` | Each tap's rules read with the rule cache on |
 | DEBUG | `Rule evaluated:`, `sub_rule evaluated:` | `rule`, `operator`, `target` or `depends`, `read`, `criteria`, `passed` | Each rule and sub-rule that ran |
 | DEBUG | `Rule is inactive and was skipped: an inactive rule never runs.`, `sub_rule is inactive: presented as a pass, never evaluated.` | `rule` | Each one switched off |
 | DEBUG | `The rule dropped, in full:` | the `engine_error.dropped` entry | Beside each SKIPPED line |
@@ -140,8 +140,8 @@ DevLogger](../guides/dev-logger.md#reading-a-run)).
 
 The engine and the controllers know the switch from the logger they are handed (`DebugGate::on()`): a
 logger handed in directly, not through `logger()`, is debug off, and each puts it behind a gate with
-debug off (`DebugGate::gate()`), so no DEBUG line and no foreign exception's text reaches it. An exception SwitchCraft throws
-implements `Exceptions\SwitchCraftException` (a stored rule `Models\Rule` refuses is an `InvalidRule`): an answer shows its text
+debug off (`DebugGate::gate()`), so no DEBUG line and no foreign exception's text reaches it. An exception Tapcraft throws
+implements `Exceptions\LogicTapcraftException` (a stored rule `Models\Rule` refuses is an `InvalidRule`): an answer shows its text
 whatever `debug` says, and the log gives its class alone unless `debug` is on, since its text may quote
 the values it refused. Your logger decides where the lines go; with `debug` off nothing it is handed
 holds a foreign exception's text. Your own log can follow the same switch, writing no debug file at
@@ -149,7 +149,7 @@ all while it is off.
 
 ## Access
 
-SwitchCraft has no login, password or session, and never decides who someone is. Every section of the
+Tapcraft has no login, password or session, and never decides who someone is. Every section of the
 shipped starter code asks an `Access\AccessControlInterface` first, and refuses with `403` otherwise:
 
 | Section | Asked by |
@@ -160,7 +160,7 @@ shipped starter code asks an `Access\AccessControlInterface` first, and refuses 
 
 | Method | Answers |
 |---|---|
-| `user()` | who is acting on this request: your signed-in user, as text, read from your own sign-in (SwitchCraft decides no one's identity); `''` when there is none, and a section answers 403 `NO_USER` for it, or for only spaces, and 403 `USER_TOO_LONG` for one longer than 255 characters (what `updated_by` keeps). It is what a save records in `updated_by`, and is never checked for a form: an email address, a login or an id. One that throws is answered as any failure, 500, the cause in your log |
+| `user()` | who is acting on this request: your signed-in user, as text, read from your own sign-in (Tapcraft decides no one's identity); `''` when there is none, and a section answers 403 `NO_USER` for it, or for only spaces, and 403 `USER_TOO_LONG` for one longer than 255 characters (what `updated_by` keeps). It is what a save records in `updated_by`, and is never checked for a form: an email address, a login or an id. One that throws is answered as any failure, 500, the cause in your log |
 | `allows($user, $section)` | whether that user may use that section. A user or a section it does not know is refused |
 
 **Implement it over your own ACL** (your roles table, your directory, your framework's gates) and pass it
@@ -176,9 +176,9 @@ in `levels` is refused when it is built, never read as a level. The template shi
 'access' => [
     'levels' => ['DEMO', 'PRACTICE', 'ADMIN'],            // lowest first; each includes those before it
     'users' => [
-        'demo@switchcraft.pkg' => 'DEMO',
-        'student@switchcraft.pkg' => 'PRACTICE',
-        'admin@switchcraft.pkg' => 'ADMIN',
+        'demo@logictapcraft.pkg' => 'DEMO',
+        'student@logictapcraft.pkg' => 'PRACTICE',
+        'admin@logictapcraft.pkg' => 'ADMIN',
     ],
     'sections' => ['demo' => 'DEMO', 'practice' => 'PRACTICE', 'rules' => 'ADMIN'],
 ],
@@ -192,24 +192,24 @@ in `levels` is refused when it is built, never read as a level. The template shi
 
 A refusal is `{error, error_code}`: `NO_USER` (`The host did not supply the current user (updated_by).`)
 when `user()` is `''`, `USER_TOO_LONG` (`The host supplied a user of 300 characters; at most 255 are kept (updated_by).`)
-when it is longer than 255 characters, `NOT_ALLOWED` (`The user "student@switchcraft.pkg" may not use the rules section.`)
-otherwise. `SwitchCraftConfig::accessSettings($array)` checks an `access` key alone, for a page that gates
-by the same settings without the rest of the config. `EvaluationController` asks nothing: where rule sets
+when it is longer than 255 characters, `NOT_ALLOWED` (`The user "student@logictapcraft.pkg" may not use the rules section.`)
+otherwise. `LogicTapcraftConfig::accessSettings($array)` checks an `access` key alone, for a page that gates
+by the same settings without the rest of the config. `EvaluationController` asks nothing: where Tap Rules
 are evaluated is yours to choose.
 
 ## Reserved sets
 
-A rule whose type **or** area starts the reserved prefix is in one of SwitchCraft's own rule sets, the demo's
-(`SC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`). Name your own sets without it. The Practice Lane's store names no
-reserved sets: a copy imported there (`SC_DEMO_FORM_LOAD_COPY`) is the author's to change.
+A rule whose type **or** area starts the reserved prefix is in one of Tapcraft's own sets of Tap Rules, the demo's
+(`LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`). Name your own sets without it. The Practice Lane's store names no
+reserved sets: a copy imported there (`LTC_DEMO_FORM_LOAD_COPY`) is the author's to change.
 
 | Setting | Kind | What it does |
 |---|---|---|
-| `prefix` | text with no spaces; `SC_` as shipped | What a reserved type or area starts with, matched exactly: `sc_demo` and `SCORE` are not reserved |
+| `prefix` | text with no spaces; `LTC_` as shipped | What a reserved type or area starts with, matched exactly: `ltc_demo` and `SCORE` are not reserved |
 | `editable` | `true` or `false`; `false` as shipped | `false`: the Rule Editor and the rule API (the `rules` section) refuse to save a rule into a reserved set, change one or delete one (`error_code: RESERVED`), so a shipped demo is never changed or deleted by a slip. `true`: your authors may edit them like any other |
 
 Only those two controllers are held to it, through the `ReservedSets` you hand them (`$services->reserved()`;
-one built without it keeps `SC_` closed). The Practice Lane writes its own set as before, and your own code
+one built without it keeps `LTC_` closed). The Practice Lane writes its own set as before, and your own code
 that saves through a repository writes any rule.
 
 ```php
@@ -226,9 +226,9 @@ $controller = new EditorController($services->rules(), $access, $services->logge
 | `dataSources($logger, $cache)` | a `DataSourceService` with no sources (you register yours) on your PSR-16 cache, or with none on a `DataSources\MemoryCache` for the request |
 | `dataSourceFolder()` | the folder as it is on disk; refused when it isn't one |
 | `access($who)` | `Access\ConfiguredAccessControl` on the config's `access`, acting as whoever `$who` answers ([access](#access)); refused when the config names no `access` |
-| `reserved()` | `Editor\ReservedSets` on the config's `reserved`, or `SC_`, closed, when it names none ([reserved sets](#reserved-sets)): pass it to `EditorController` and `RuleApiController` |
-| `ruleCache($cache, $logger)` | `Repositories\RuleSetCache` over `rules()` on your PSR-16 cache when the config's `ruleCache` is on, else `null` ([the rule cache](#the-rule-cache)): pass it to `EditorController` for Deploy and Re-Deploy. A `MemoryCache` is refused |
-| `ruleSets($cache, $logger)` | where evaluations read rule sets: `ruleCache(…)` when on, else `rules()`. Pass it to `EvaluationController` and `RuleSetController` |
+| `reserved()` | `Editor\ReservedSets` on the config's `reserved`, or `LTC_`, closed, when it names none ([reserved sets](#reserved-sets)): pass it to `EditorController` and `RuleApiController` |
+| `ruleCache($cache, $logger)` | `Repositories\TapRulesCache` over `rules()` on your PSR-16 cache when the config's `ruleCache` is on, else `null` ([the rule cache](#the-rule-cache)): pass it to `EditorController` for Deploy and Re-Deploy. A `MemoryCache` is refused |
+| `tapRules($cache, $logger)` | where evaluations read Tap Rules: `ruleCache(…)` when on, else `rules()`. Pass it to `EvaluationController` and `TapRulesController` |
 | `ruleHits()` | `Hits\RuleHitRepository` in the rules store's database, keeping `hits.keepDays`, when the config has `hits`, else `null`; once ([rule hits](#rule-hits)) |
 | `phpHits()` | `ruleHits()` when `hits.php` is on, else `null`: pass it to `EvaluationController` as `hits:` |
 | `practiceHits()` | `Hits\RuleHitRepository` in the practice store's database when `hits.practice` is on, else `null`; once: pass it to `PracticeController` |
@@ -253,13 +253,13 @@ For a host with no database. Two kinds, for two jobs:
 | `Repositories\FileRuleSource` | one rule file (`{"rules": [...]}`, each rule as written), read-only | evaluation: rules delivered as files, the demo ([PHP engine](php-engine.md)) |
 | `Repositories\JsonFileRuleRepository` (`rules.store = 'files'`) | the stored rows, ids and all, written whole on each save | an editor's store: Rule Manager and the Practice Lane on a host that keeps no database |
 
-`JsonFileRuleRepository` keeps every rule in one JSON file, as the rows the `switchcraft_rule` table would
+`JsonFileRuleRepository` keeps every rule in one JSON file, as the rows the `logictapcraft_rule` table would
 hold, in the same stored form: written by `RuleRepository::toRow()` and read by `fromRow()`, so a rule
 reads the same from the file as from MySQL ([rule schema](rule-schema.md)).
 
 ```json
 {
-  "about": "A SwitchCraft rule store: …",
+  "about": "A LogicTapcraft rule store: …",
   "next_id": 8,
   "rows": [
     { "id": 1, "active": 1, "type": "FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 1,
@@ -285,8 +285,8 @@ Edit the file through the repository (Rule Manager), not by hand.
 
 ## The rule cache
 
-The rule author decides when a saved rule reaches the evaluations. With `ruleCache` on, every rule set
-an evaluation reads (`POST /evaluate`, and the browser's through `POST /rule-set`) comes from your PSR-16
+The rule author decides when a saved rule reaches the evaluations. With `ruleCache` on, every tap's rules
+an evaluation reads (`POST /evaluate`, and the browser's through `POST /tap-rules`) comes from your PSR-16
 cache first; a save changes the store and never the cache. The evaluations read what is saved when the
 author deploys it in the Rule Editor (**Deploy**, a rule's whole set; **Re-Deploy**, every set) or when the
 set's `ttl` runs out, whichever comes first.
@@ -303,12 +303,12 @@ set's `ttl` runs out, whichever comes first.
 | `enabled` | `true` or `false` | On, evaluations read through the cache and the Rule Editor shows Deploy and Re-Deploy. Off, every evaluation reads the store and the buttons are gone |
 | `ttl` | whole seconds, 1 or more | How long a set is kept before it is read from the store again |
 
-Hand `$services->ruleSets($cache, $logger)` to `EvaluationController` and `RuleSetController`, and
+Hand `$services->tapRules($cache, $logger)` to `EvaluationController` and `TapRulesController`, and
 `$services->ruleCache($cache, $logger)` to `EditorController` ([PHP engine › the rule
 cache](php-engine.md#the-rule-cache)). The cache must outlive a request and be shared by every server that
-evaluates (Redis, Memcached); a `MemoryCache` is refused. Rule sets are kept under `sc_rules_`, a
+evaluates (Redis, Memcached); a `MemoryCache` is refused. Tap Rules are kept under `ltc_rules_`, a
 generation, the set's token and a hash of the type and area; Re-Deploy writes a new generation
-(`sc_rules_generation`), and Deploy writes the set a new token (`sc_rules_set_` and the hash), so nothing else you
+(`ltc_rules_generation`), and Deploy writes the set a new token (`ltc_rules_set_` and the hash), so nothing else you
 keep in the same cache is touched. Each is a few bytes, kept with no `ttl`.
 
 **Right after a Deploy or Re-Deploy** (or a `ttl` running out), each evaluation in flight that finds its set
@@ -327,7 +327,7 @@ within the `ttl`. Press Re-Deploy as the release's last step to make it live at 
 Which rules are never met, which are met hardest, which keep deciding the set, and what each costs: with `hits`
 on, every evaluation is recorded, as a run (its verdict, its time; never its result) and a hit per parent rule (passed, failed or
 dropped out, whether it decided the set, the first of its sub-rules that did not pass, its own time), in the
-tables the schema file builds beside the rules ([rule schema › rule hits](rule-schema.md#rule-hits-switchcraft_rule_runs-and-switchcraft_rule_hits)).
+tables the schema file builds beside the rules ([rule schema › rule hits](rule-schema.md#rule-hits-logictapcraft_rule_runs-and-logictapcraft_rule_hits)).
 
 ```php
 'hits' => [
@@ -340,7 +340,7 @@ tables the schema file builds beside the rules ([rule schema › rule hits](rule
 ```php
 $evaluation = new EvaluationController($sets, $dataSources, $services->logger($logger), hits: $services->phpHits());
 // or your own call: the engine times, you record
-//     $engine = new SwitchCraftService(…, where: ['type' => $type, 'area' => $area], timed: true);
+//     $engine = new LogicTapcraftService(…, where: ['type' => $type, 'area' => $area], timed: true);
 //     $result = $engine->runEvaluation();
 //     $services->phpHits()?->record(new Run($type, $area, 'php', $result, $elapsedUs, $engine->ruleElapsedUs()));
 ```
@@ -354,14 +354,14 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 | Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 5,000 at a time, their hits with them. The report's connection needs `DELETE` |
 | Only its own set's rules | A page's run (port `js`) whose hits name a rule outside its `type` and `area` (or no rule) is refused, `InvalidArgumentException`, nothing of it written. The PHP engine's own runs are not asked |
 | One connection more | Each recorder opens its own connection the first time it records |
-| The report | `new EditorController(…, hitsReport: $services->ruleHitsReport())`: `POST {editor}/hits` answers it, and the starter `SwitchCraftHitsReport` draws it ([Rule Hits](../guides/rule-hits.md)) |
+| The report | `new EditorController(…, hitsReport: $services->ruleHitsReport())`: `POST {editor}/hits` answers it, and the starter `LogicTapcraftHitsReport` draws it ([Rule Hits](../guides/rule-hits.md)) |
 | The browser's runs | With the JS config's `hits: true`, each run of the JS engine is sent to `POST /hits`: mount `new HitsController($services->ruleHits(), $services->logger($logger))` there, handed the body and its `Content-Type` ([JS engine › rule hits](js-engine.md#rule-hits)). `ruleHits()` records whatever `hits.php` says: each engine has its own switch |
 
 ## The data sources' cache
 
 `DataSourceService` takes any PSR-16 cache (`Psr\SimpleCache\CacheInterface`): the one your app
 already runs (Redis, APCu, files), or the package's `MemoryCache`, which lasts for one request. Each
-answer is kept for its source's `getCacheTTL()` in seconds, under `switchcraft_datasource_` and 40 hex
+answer is kept for its source's `getCacheTTL()` in seconds, under `logictapcraft_source_` and 40 hex
 digits (a hash of the source's name and its `getCacheKey()`), a key every PSR-16 cache must accept.
 What a cache hands back is checked as JSON, as a fresh answer is
 ([data sources](data-sources.md#a-data-source-is-json)). A cache that fails is never an error: a `get()` that

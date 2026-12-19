@@ -25,7 +25,7 @@ declare(strict_types=1);
  * It installs nothing: the workflow's next job installs a release as an adopter would, and runs it.
  */
 
-namespace SwitchCraft\Repository;
+namespace LogicTapcraft\Repository;
 
 final class PullRequestCheck
 {

@@ -5,15 +5,15 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 use InvalidArgumentException;
 use PDO;
-use SwitchCraft\Config\SwitchCraftConfig;
+use LogicTapcraft\Config\LogicTapcraftConfig;
 use Throwable;
 
 /**
- * Rule hits over PDO (MySQL 8.4): the switchcraft_rule_runs and switchcraft_rule_hits tables the schema file builds,
+ * Rule hits over PDO (MySQL 8.4): the logictapcraft_rule_runs and logictapcraft_rule_hits tables the schema file builds,
  * in the database of the rules they count (each hit points at its rule, ON DELETE CASCADE).
  *
  * record() first holds a page's run (port js) to its own set (one indexed read of the rules its hits name; a run the
@@ -28,14 +28,14 @@ use Throwable;
 final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterface
 {
     /**
-     * @param int $keepDays the days a run is kept: whole days, 1 to SwitchCraftConfig::MOST_KEEP_DAYS
+     * @param int $keepDays the days a run is kept: whole days, 1 to LogicTapcraftConfig::MOST_KEEP_DAYS
      * @throws InvalidArgumentException when a table name is not a plain name, or $keepDays is out of range
      */
     public function __construct(
         private readonly PDO $pdo,
-        private readonly string $runTable = 'switchcraft_rule_runs',
-        private readonly string $hitTable = 'switchcraft_rule_hits',
-        private readonly string $ruleTable = 'switchcraft_rule',
+        private readonly string $runTable = 'logictapcraft_rule_runs',
+        private readonly string $hitTable = 'logictapcraft_rule_hits',
+        private readonly string $ruleTable = 'logictapcraft_rule',
         private readonly int $keepDays = self::KEEP_DAYS,
     ) {
         foreach ([$runTable, $hitTable, $ruleTable] as $name) {
@@ -43,8 +43,8 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
                 throw new InvalidArgumentException("Invalid table name: $name");
             }
         }
-        if ($keepDays < 1 || $keepDays > SwitchCraftConfig::MOST_KEEP_DAYS) {
-            throw new InvalidArgumentException("Invalid keepDays: $keepDays (whole days, 1 to " . SwitchCraftConfig::MOST_KEEP_DAYS . ')');
+        if ($keepDays < 1 || $keepDays > LogicTapcraftConfig::MOST_KEEP_DAYS) {
+            throw new InvalidArgumentException("Invalid keepDays: $keepDays (whole days, 1 to " . LogicTapcraftConfig::MOST_KEEP_DAYS . ')');
         }
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
@@ -213,8 +213,8 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
 
     private static function requireDays(int $days): void
     {
-        if ($days < 1 || $days > SwitchCraftConfig::MOST_KEEP_DAYS) {
-            throw new InvalidArgumentException("Invalid days: $days (whole days, 1 to " . SwitchCraftConfig::MOST_KEEP_DAYS . ')');
+        if ($days < 1 || $days > LogicTapcraftConfig::MOST_KEEP_DAYS) {
+            throw new InvalidArgumentException("Invalid days: $days (whole days, 1 to " . LogicTapcraftConfig::MOST_KEEP_DAYS . ')');
         }
     }
 

@@ -2,22 +2,22 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * SwitchCraft configuration for one environment: the JS port's counterpart of a PHP .env file.
+ * LogicTapcraft configuration for one environment: the JS port's counterpart of a PHP .env file.
  *
- * Copy this file into your own web root as switchcraft.config.js, one copy per environment, and keep
+ * Copy this file into your own web root as logictapcraft.config.js, one copy per environment, and keep
  * the copies out of git. It is the one place an environment's settings live: page code reads them from
  * here, never writes them. Pass it to the engine, which reads it once and freezes it, and to what
  * reaches your backend:
  *
- *   import config from '/assets/switchcraft.config.js';
- *   import { createSwitchCraft } from '/switchcraft/js/switchcraft.js';
- *   import { httpTransport } from '/switchcraft/transport/httpTransport.js';
- *   import { SwitchCraftEditor } from '/switchcraft/editor/editor.js';
+ *   import config from '/assets/logictapcraft.config.js';
+ *   import { createLogicTapcraft } from '/logictapcraft/js/logictapcraft.js';
+ *   import { httpTransport } from '/logictapcraft/transport/httpTransport.js';
+ *   import { LogicTapcraftEditor } from '/logictapcraft/editor/editor.js';
  *
- *   const switchCraft = createSwitchCraft({ config, rules, transport: httpTransport(config) });
- *   new SwitchCraftEditor(document.getElementById('switchcraft-editor'), { config }).mount();
+ *   const logicTapcraft = createLogicTapcraft({ config, rules, transport: httpTransport(config) });
+ *   new LogicTapcraftEditor(document.getElementById('logictapcraft-editor'), { config }).mount();
  *
- * An unknown key or a bad value throws from createSwitchCraft(), naming it. Leave a key out to keep
+ * An unknown key or a bad value throws from createLogicTapcraft(), naming it. Leave a key out to keep
  * the engine's default. Timezones are not configured here: a date is read as written, with no zone
  * (one with an offset or a Z is not a date), and computed as UTC.
  */
@@ -35,16 +35,16 @@ export default Object.freeze({
     // says; an error's own text (a network's, a script's, the browser's) never reaches a log line or
     // engine_error, only its name or a fixed fallback. true only for an environment no one outside can see.
     debug: false,
-    // Milliseconds a backend request (a rule set, a data source) may take: with no answer by then it
+    // Milliseconds a backend request (a tap's rules, a data source) may take: with no answer by then it
     // fails as fetch_failed, its rules drop out, and the next call asks again. Left out: 10000.
     // timeout: 10000,
 
     // Where your backend answers, for this environment. Each address is yours to choose: https://…,
     // http://…, or a path on the page's own site (/…). Leave out what your backend does not serve.
-    //   dataSource  switchCraft.load() POSTs {"foreign_key": …} here, {name} the source's name
+    //   dataSource  logicTapcraft.load() POSTs {"foreign_key": …} here, {name} the source's name
     //               (needs the shipped httpTransport, or a transport of your own that reads it)
-    //   ruleSet     the engine POSTs {"type": …, "area": …} here for each rule set it evaluates, answered
-    //               by your RuleSetController from your rule cache or your store (the shipped httpTransport)
+    //   tapRules    the engine POSTs {"type": …, "area": …} here for each tap's rules it evaluates, answered
+    //               by your TapRulesController from your rule cache or your store (the shipped httpTransport)
     //   editor      the Rule Editor's routes follow it: {editor}/rules, /operators, /save, /history,
     //               /delete, /deploy and /redeploy
     //   practice    the Practice Lane's: the editor's routes over the practice store ({practice}/rules,
@@ -53,7 +53,7 @@ export default Object.freeze({
     //   hits        with hits on, each run is POSTed here to be recorded, answered by your HitsController
     // endpoints: {
     //     dataSource: 'https://api.example.com/data-source/{name}',
-    //     ruleSet:    'https://api.example.com/rule-set',
+    //     tapRules:   'https://api.example.com/tap-rules',
     //     editor:     'https://api.example.com/editor',
     //     practice:   'https://api.example.com/practice',
     //     hits:       'https://api.example.com/hits',

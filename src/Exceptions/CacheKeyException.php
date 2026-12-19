@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use InvalidArgumentException;
 
 /** A cache key MemoryCache does not accept: PSR-16's invalid-argument exception. */
-final class CacheKeyException extends InvalidArgumentException implements \Psr\SimpleCache\InvalidArgumentException, SwitchCraftException
+final class CacheKeyException extends InvalidArgumentException implements \Psr\SimpleCache\InvalidArgumentException, LogicTapcraftException
 {
     /**
      * $key, when it is one PSR-16 requires every cache to accept: text, 1 to 64 of A-Z, a-z, 0-9, _ and .

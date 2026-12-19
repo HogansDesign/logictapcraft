@@ -1,11 +1,11 @@
 <!-- audience: adopter, author · depth: guide -->
-<!-- summary: The narrow job SwitchCraft does, when logic belongs in code instead, and the tools it is not -->
-# When Not to Use SwitchCraft
+<!-- summary: The narrow job Tapcraft does, when logic belongs in code instead, and the tools it is not -->
+# When Not to Use Logic Tapcraft
 
-_Last updated: 2026-12-13 18:08:29 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
-SwitchCraft does one narrow job. Most logic belongs in code, reviewed and released with the code around
-it. This page states the job, the test for whether a check is a rule, and the tools SwitchCraft is not.
+Logic Tapcraft does one narrow job. Most logic belongs in code, reviewed and released with the code around
+it. This page states the job, the test for whether a check is a rule, and the tools Tapcraft is not.
 
 ## The job
 
@@ -13,7 +13,7 @@ One bounded decision at a point the host has tapped. The host asks once, with th
 (`evaluate(type, area)`); the rules of that set run in sequence over that one snapshot; the set
 answers block, warn or proceed, with every rule's result in the answer.
 
-| SwitchCraft does | It does not |
+| Tapcraft does | It does not |
 |---|---|
 | One synchronous pass over one snapshot of data | Keep state from one call to the next, or wait for anything |
 | Rules in sequence; a sub-rule only when its parent holds | Chain inside a tap: no rule reads another rule's result. Across taps, rules affect each other only through your data: a handler writes what another tap's data source reads (one tap counts page views, others read the count). The engine remembers nothing |
@@ -36,18 +36,18 @@ answers block, warn or proceed, with every rule's result in the answer.
 What a single rule may and may not do is in [rule authoring](../guides/rule-authoring.md#1-does-it-belong-in-a-rule);
 which conditions a rule can express is in [the evaluation model](evaluation-model.md#what-a-rule-can-and-cannot-express).
 
-## What SwitchCraft is not
+## What Tapcraft is not
 
-| If you need | Use | Why not SwitchCraft |
+| If you need | Use | Why not Tapcraft |
 |---|---|---|
-| Steps, waits, retries, long-running state | A workflow or orchestration engine | SwitchCraft judges one moment and moves nothing: the host owns the workflow and asks at its checkpoints |
+| Steps, waits, retries, long-running state | A workflow or orchestration engine | Tapcraft judges one moment and moves nothing: the host owns the workflow and asks at its checkpoints |
 | Gradual rollout, percentages, kill switches for code | A feature-flag service | Flags release code; rules state a business requirement at a checkpoint |
-| Who may do what | Your access control, or a policy engine | SwitchCraft decides no one's identity or permission ([who does what](overview.md#who-does-what)). A reaction that locks a field in the browser is interface, not a security boundary |
+| Who may do what | Your access control, or a policy engine | Tapcraft decides no one's identity or permission ([who does what](overview.md#who-does-what)). A reaction that locks a field in the browser is interface, not a security boundary |
 | Predictions, scores, learned behaviour | A model | Rules are written and fixed. A [data source](../reference/data-sources.md) may hand a model's answer to a rule to check |
 | Pricing, tax tables, calculations | Code, or a lookup table | No rule computes a value |
 | Business users building applications | A no-code platform | Authors change bounded rules at areas IT has wired; IT writes the data sources and the handlers |
 
-The tools by name, and when each is the better choice: [SwitchCraft and its neighbours](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/neighbours.md).
+The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/neighbours.md).
 
 ## Without a deploy, not without review
 
@@ -62,7 +62,7 @@ is yours to decide.
 
 The case is well made, and it applies here too:
 
-| The case | What SwitchCraft does about it |
+| The case | What Tapcraft does about it |
 |---|---|
 | Business users rarely write rules from scratch; developers end up maintaining them in a weaker language ([Fowler](https://martinfowler.com/bliki/RulesEngine.html)) | Authors edit bounded rules at areas IT has wired; anything larger stays in code |
 | Moving logic out of code moves it away from the tools that keep code correct ([Soft Coding](https://thedailywtf.com/articles/Soft_Coding), [the configuration complexity clock](http://mikehadlow.blogspot.com/2012/05/configuration-complexity-clock.html)) | Rules are kept as files, reviewed, and tested as cases, as code is |

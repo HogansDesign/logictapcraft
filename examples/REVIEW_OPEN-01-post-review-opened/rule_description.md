@@ -21,7 +21,7 @@ Nothing is ever blocked.
 
 The script is in [`reaction-1.js`](reaction-1.js); it is stored base64 as the reaction's one `ids` entry.
 
-**The address is data, and the request goes from the page.** The rule set says where to post, so moving
+**The address is data, and the request goes from the page.** The Tap Rules say where to post, so moving
 the review log is a change to the office's data, not to any code. The post is the page's own request,
 with the page's own credentials, so the endpoint is reached the way any script on that page reaches it.
 

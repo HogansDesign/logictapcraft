@@ -5,18 +5,18 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Stringable;
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\Run;
-use SwitchCraft\Hits\RuleHitsReportInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Services\EvaluationMethod;
-use SwitchCraft\Services\SwitchCraftService;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\Run;
+use LogicTapcraft\Hits\RuleHitsReportInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\LogicTapcraftService;
 
 /**
  * The rule hits check, for a recorder of your own (RuleHitsInterface) and the report it answers
@@ -59,7 +59,7 @@ abstract class RuleHitsContractTestCase extends TestCase
     /** Who the rules are written as (updated_by): any text your store takes. */
     protected function author(): string
     {
-        return 'switchcraft-kit';
+        return 'logictapcraft-kit';
     }
 
     /** @var array{0: RuleRepositoryInterface, 1: RuleHitsInterface&RuleHitsReportInterface, 2: array<int, int>} the store, the recorder, each rule's id by its sequence */
@@ -109,7 +109,7 @@ abstract class RuleHitsContractTestCase extends TestCase
                 }
             }
         };
-        $engine = new SwitchCraftService(new EvaluationMethod($logger), $logger, $store->ruleSet('HITS_CHECK', 'ORDER'), ['order' => $order],
+        $engine = new LogicTapcraftService(new EvaluationMethod($logger), $logger, $store->tapRules('HITS_CHECK', 'ORDER'), ['order' => $order],
             where: ['type' => 'HITS_CHECK', 'area' => 'ORDER'], timed: true);
         $result = $engine->runEvaluation();
         $hits->record(new Run('HITS_CHECK', 'ORDER', 'php', $result, 1, $engine->ruleElapsedUs()));
@@ -181,7 +181,7 @@ abstract class RuleHitsContractTestCase extends TestCase
     final public function aRunNamingARuleOutsideItsSetIsRefusedAndNothingOfItRecorded(): void
     {
         [$store, $hits, $ids] = $this->made();
-        $elsewhere = (int) $store->ruleSet('HITS_CHECK', 'NEVER_ASKED')[0]['id'];
+        $elsewhere = (int) $store->tapRules('HITS_CHECK', 'NEVER_ASKED')[0]['id'];
         $run = new Run('HITS_CHECK', 'ORDER', 'js', ['success' => true, 'conclusion_by' => null, 'evaluations' => [
             ['id' => $ids[1], 'sequence' => 1, 'passed' => true, 'sub_rule' => []],
             ['id' => $elsewhere, 'sequence' => 2, 'passed' => true, 'sub_rule' => []],

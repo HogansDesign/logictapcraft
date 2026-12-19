@@ -5,20 +5,20 @@
  * STARTER CODE: a working Rule Editor to take into your own app and alter as you wish (see
  * docs/getting-started/js.md).
  *
- * SwitchCraft Rule Editor: where the business owner states, tries and switches on compliance rules.
+ * LogicTapcraft Rule Editor: where the business owner states, tries and switches on compliance rules.
  *
  * No dependencies. Mount it into any element of a host page; it finds the host's routes for the
- * package's EditorController (GET rules, POST save, POST history, POST delete) at the SwitchCraft configuration's
+ * package's EditorController (GET rules, POST save, POST history, POST delete) at the LogicTapcraft configuration's
  * endpoints.editor, so the address is set once per environment, never in page code:
  *
- *   import config from '/assets/switchcraft.config.js';
- *   import { SwitchCraftEditor } from '/path/to/vendor/hogansdesign/switchcraft/public/editor/editor.js';
- *   new SwitchCraftEditor(document.getElementById('switchcraft-editor'), { config }).mount();
+ *   import config from '/assets/logictapcraft.config.js';
+ *   import { LogicTapcraftEditor } from '/path/to/vendor/hogansdesign/logictapcraft/public/editor/editor.js';
+ *   new LogicTapcraftEditor(document.getElementById('logictapcraft-editor'), { config }).mount();
  *
  * An `endpoint` given in code is used in place of the config's. The Practice Lane (practice-lane.js)
  * mounts this editor, as it is, over the practice store.
  *
- * and load editor.css beside it. SwitchCraft has no login: mount the page behind the host's own access
+ * and load editor.css beside it. LogicTapcraft has no login: mount the page behind the host's own access
  * control. Anyone who can reach the editor can change rules and author page scripts.
  */
 import Rule from '../js/Rule.js';
@@ -128,7 +128,7 @@ export function areaHint(rules, draft) {
 }
 
 /**
- * A caution for a rule in a reserved set: one whose type or area starts the reserved prefix (SC_), such as
+ * A caution for a rule in a reserved set: one whose type or area starts the reserved prefix (LTC_), such as
  * the demo's. The server refuses to save into one, change one or delete one unless the config opens them;
  * this says so before the author tries. reserved is what the server answered ({prefix, editable}, or
  * nothing: no caution); rules are the saved rules; draft the open one.
@@ -142,7 +142,7 @@ export function reservedHint(reserved, rules, draft) {
         return `${saved.type} · ${saved.area} is a reserved set (its type or area starts ${prefix}): you can read this rule here, not change it.`;
     }
     if (starts(draft?.type) || starts(draft?.area)) {
-        return `A type or area that starts ${prefix} is reserved for SwitchCraft's own rule sets: this rule can't be saved there.`;
+        return `A type or area that starts ${prefix} is reserved for Tapcraft's own Tap Rules: this rule can't be saved there.`;
     }
     return null;
 }
@@ -157,7 +157,7 @@ export function readOnly(reserved, rule) {
     return [rule.type, rule.area].some(name => typeof name === 'string' && name.startsWith(prefix));
 }
 
-const READ_ONLY = 'SwitchCraft\'s own rule set: read only here.';
+const READ_ONLY = 'Tapcraft\'s own Tap Rules: read only here.';
 
 /** Stored paths as the author reads them: ["source.field"]. */
 const pathsText = (paths) => (Array.isArray(paths) && paths.length ? JSON.stringify(paths) : (typeof paths === 'string' ? paths : ''));
@@ -493,7 +493,7 @@ export function previewMove(draft, rules) {
 }
 
 /** A full set, in the server's words (Numbering::refuseFullSet()). */
-const fullSetText = (type, area) => `${type} · ${area} already holds ${Rule.MOST_RULES} rules, the most a rule set may have: a rule can join it only once one leaves.`;
+const fullSetText = (type, area) => `${type} · ${area} already holds ${Rule.MOST_RULES} rules, the most a tap may have: a rule can join it only once one leaves.`;
 
 /** Removes the sub-rule at `index` under rule `parent`; the rest close up and are numbered. */
 export function removeSubRule(subs, index, parent) {
@@ -568,10 +568,10 @@ function decodeScript(stored) {
 export function importDialog({ title = 'Import a rule', help = 'One rule as JSON, as Export writes it: its sub-rules and reactions ride with it. Paste it, or choose its file. It comes in switched off and unsaved: nothing is stored until you save.',
     action = 'Load into the form', onRead, returnTo = null }) {
     let name = null;
-    const area = el('textarea', { class: 'sc-code', spellcheck: 'false', 'aria-label': 'The rule as JSON',
+    const area = el('textarea', { class: 'ltc-code', spellcheck: 'false', 'aria-label': 'The rule as JSON',
         placeholder: '{ "active": 0, "type": "STATUS", "area": "APPROVED", "sequence": 1, … }', oninput: () => { name = null; } });
-    const problem = el('span', { class: 'sc-error sc-import-problem', role: 'alert' });
-    const file = el('input', { class: 'sc-import-file', type: 'file', accept: '.json,application/json', 'aria-label': 'A rule file',
+    const problem = el('span', { class: 'ltc-error ltc-import-problem', role: 'alert' });
+    const file = el('input', { class: 'ltc-import-file', type: 'file', accept: '.json,application/json', 'aria-label': 'A rule file',
         onchange: async (e) => {
             const chosen = e.target.files?.[0];
             if (!chosen) return;
@@ -579,8 +579,8 @@ export function importDialog({ title = 'Import a rule', help = 'One rule as JSON
             name = chosen.name;
             problem.textContent = '';
         } });
-    modal(title, el('div', { class: 'sc-modal-body' }, el('p', { class: 'sc-help-text' }, help), file, area, problem), (close) => {
-        const go = el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: async () => {
+    modal(title, el('div', { class: 'ltc-modal-body' }, el('p', { class: 'ltc-help-text' }, help), file, area, problem), (close) => {
+        const go = el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: async () => {
             problem.textContent = '';
             const read = readImport(area.value);
             if (read.error) {
@@ -596,25 +596,25 @@ export function importDialog({ title = 'Import a rule', help = 'One rule as JSON
                 go.disabled = false;
             }
         } }, action);
-        return [go, el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Cancel')];
+        return [go, el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Cancel')];
     }, { wide: true, returnTo });
 }
 
-export class SwitchCraftEditor {
+export class LogicTapcraftEditor {
     /**
      * @param {HTMLElement} root
      * @param {{config?: object, endpoint?: string, title?: string, fetchOptions?: RequestInit, onRules?: function(Array<object>): void, rule?: number|null}} options
-     *        config: the SwitchCraft configuration, whose endpoints.editor is where the routes are;
+     *        config: the LogicTapcraft configuration, whose endpoints.editor is where the routes are;
      *        endpoint: an address given in code, used in place of the config's; onRules: called with the
      *        rules each time the list changes (loaded, a save, a delete); rule: a rule's id to show once the
      *        rules are loaded (see show()), as a link to one rule asks, the Rule Hits report's for one
      */
     constructor(root, { config, endpoint, title = 'Rule Manager', heading = 2, fetchOptions = {}, onRules = () => {}, rule = null } = {}) {
-        if (!root) throw new Error('SwitchCraftEditor: a root element is required.');
+        if (!root) throw new Error('LogicTapcraftEditor: a root element is required.');
         const endpoints = config?.endpoints === undefined ? {} : readEndpoints(config.endpoints);
         const configured = endpoints.editor;
         const address = endpoint ?? configured;
-        if (!address) throw new Error('SwitchCraftEditor: no endpoint: set endpoints.editor in the SwitchCraft config, or pass endpoint.');
+        if (!address) throw new Error('LogicTapcraftEditor: no endpoint: set endpoints.editor in the Tapcraft config, or pass endpoint.');
         this.root = root;
         this.endpoint = address.replace(/\/$/, '');
         this.title = title;
@@ -653,10 +653,10 @@ export class SwitchCraftEditor {
      * unsaved-changes guard are added to the page once, whatever the number of mounts.
      */
     async mount() {
-        this.root.classList.add('sc-editor');
-        this.root.replaceChildren(el('p', { class: 'sc-muted', role: 'status' }, 'Loading rules...'));
+        this.root.classList.add('ltc-editor');
+        this.root.replaceChildren(el('p', { class: 'ltc-muted', role: 'status' }, 'Loading rules...'));
         if (!this.toasts?.isConnected) {
-            this.toasts = el('div', { class: 'sc-toasts' });
+            this.toasts = el('div', { class: 'ltc-toasts' });
             document.body.append(this.toasts);
         }
         // The announcer exists before its first line, so a screen reader is listening when that line comes.
@@ -728,7 +728,7 @@ export class SwitchCraftEditor {
         const { status, body } = await this.request('GET', 'rules');
         if (status !== 200) {
             const error = body.error || 'The rules could not be loaded.';
-            this.root.replaceChildren(el('div', { class: 'sc-alert sc-alert-danger', role: 'alert' }, error));
+            this.root.replaceChildren(el('div', { class: 'ltc-alert ltc-alert-danger', role: 'alert' }, error));
             return { ok: false, error };
         }
         this.rules = body.rules.map(asLists);
@@ -804,8 +804,8 @@ export class SwitchCraftEditor {
             // Gone (a tag or a reaction removed, History opened), what came after it takes the focus, or else what came before.
             ?? find(was.next)
             ?? find(was.previous)
-            ?? [...this.root.querySelectorAll('.sc-rule')].find(n => n.dataset.rule === was.owner)?.querySelector('.sc-summary')
-            ?? this.root.querySelector('.sc-header .sc-btn-primary');
+            ?? [...this.root.querySelectorAll('.ltc-rule')].find(n => n.dataset.rule === was.owner)?.querySelector('.ltc-summary')
+            ?? this.root.querySelector('.ltc-header .ltc-btn-primary');
         back?.focus();
     }
 
@@ -816,13 +816,13 @@ export class SwitchCraftEditor {
 
     /** The rule a control belongs to: its row's id, 'new' in the new rule's form, '' in the header. */
     ownerOf(node) {
-        return node.closest('.sc-rule')?.dataset.rule ?? (node.closest('.sc-form') ? 'new' : '');
+        return node.closest('.ltc-rule')?.dataset.rule ?? (node.closest('.ltc-form') ? 'new' : '');
     }
 
     /** A control by what it is, never by the node: its rule, its kind, and its field, its name or its classes. */
     focusKey(node) {
         const what = node.dataset.path || node.getAttribute('aria-label')
-            || [...node.classList].filter(c => c !== 'sc-invalid').join('.') || node.textContent.trim();
+            || [...node.classList].filter(c => c !== 'ltc-invalid').join('.') || node.textContent.trim();
         return `${this.ownerOf(node)}|${node.tagName}|${node.type ?? ''}|${what}`;
     }
 
@@ -843,30 +843,30 @@ export class SwitchCraftEditor {
     renderHeader() {
         const total = this.rules.length;
         const active = this.rules.filter(r => r.active).length;
-        const typeSelect = el('select', { class: 'sc-input sc-input-sm', 'aria-label': 'Filter by type', onchange: (e) => this.setFilter({ type: e.target.value }) },
+        const typeSelect = el('select', { class: 'ltc-input ltc-input-sm', 'aria-label': 'Filter by type', onchange: (e) => this.setFilter({ type: e.target.value }) },
             el('option', { value: '' }, 'All types'), options(this.types(), this.filter.type));
-        const areaSelect = el('select', { class: 'sc-input sc-input-sm', 'aria-label': 'Filter by area', onchange: (e) => this.setFilter({ area: e.target.value }) },
+        const areaSelect = el('select', { class: 'ltc-input ltc-input-sm', 'aria-label': 'Filter by area', onchange: (e) => this.setFilter({ area: e.target.value }) },
             el('option', { value: '' }, 'All areas'), options(this.areas(), this.filter.area));
         const search = el('input', {
-            class: 'sc-input sc-input-sm sc-search', type: 'search', placeholder: 'Descriptions, tags, targets, messages',
+            class: 'ltc-input ltc-input-sm ltc-search', type: 'search', placeholder: 'Descriptions, tags, targets, messages',
             value: this.filter.text, 'aria-label': 'Search rules',
             oninput: (e) => this.searchSoon(e.target.value),
             onkeydown: (e) => { if (e.key === 'Enter') this.searchNow(); },
         });
-        return el('header', { class: 'sc-header' },
-            el('div', { class: 'sc-title-row' },
+        return el('header', { class: 'ltc-header' },
+            el('div', { class: 'ltc-title-row' },
                 el('div', {},
-                    el(`h${this.heading}`, { class: 'sc-title' }, this.title),
-                    el('p', { class: 'sc-muted sc-lead' },
+                    el(`h${this.heading}`, { class: 'ltc-title' }, this.title),
+                    el('p', { class: 'ltc-muted ltc-lead' },
                         `${total} rule${total === 1 ? '' : 's'}, ${active} active.`)),
-                el('div', { class: 'sc-actions' },
-                    // Offered only when the server has the rule cache: every rule set, as saved, to the next tap.
-                    this.deploys ? el('button', { class: 'sc-btn sc-btn-deploy sc-redeploy', type: 'button',
-                        title: 'Re-Deploy: every rule set, as saved, is read by the next evaluation of it', onclick: () => this.confirmDeploy(null) }, 'Re-Deploy') : null,
-                    el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: () => this.open('new') }, '+ New rule'))),
-            el('div', { class: 'sc-toolbar', role: 'search', 'aria-label': 'Find rules' },
+                el('div', { class: 'ltc-actions' },
+                    // Offered only when the server has the rule cache: every tap's rules, as saved, for its next evaluation.
+                    this.deploys ? el('button', { class: 'ltc-btn ltc-btn-deploy ltc-redeploy', type: 'button',
+                        title: 'Re-Deploy: every tap\'s rules, as saved, are read by the tap\'s next evaluation', onclick: () => this.confirmDeploy(null) }, 'Re-Deploy') : null,
+                    el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: () => this.open('new') }, '+ New rule'))),
+            el('div', { class: 'ltc-toolbar', role: 'search', 'aria-label': 'Find rules' },
                 search, typeSelect, areaSelect,
-                this.filter.tag ? el('button', { class: 'sc-rule-tag sc-tag-filter', type: 'button', title: 'Clear the tag',
+                this.filter.tag ? el('button', { class: 'ltc-rule-tag ltc-tag-filter', type: 'button', title: 'Clear the tag',
                     'aria-label': `Clear the tag ${this.filter.tag}`,
                     onclick: () => this.setFilter({ tag: '' }) }, `Tag: ${this.filter.tag} `, el('span', { 'aria-hidden': 'true' }, '×')) : null),
         );
@@ -874,7 +874,7 @@ export class SwitchCraftEditor {
 
     renderGroupsOnly() {
         this.cancelSearch();
-        const current = this.root.querySelector('.sc-groups');
+        const current = this.root.querySelector('.ltc-groups');
         if (current) this.keepFocus(() => current.replaceWith(this.renderGroups()));
     }
 
@@ -891,7 +891,7 @@ export class SwitchCraftEditor {
 
     /** What the list shows after a filter changes, in words for a screen reader: the count, or why there is none. */
     shownText() {
-        if (!this.narrowed()) return this.root.querySelector('.sc-empty')?.textContent ?? '';
+        if (!this.narrowed()) return this.root.querySelector('.ltc-empty')?.textContent ?? '';
         const n = this.visibleRules().length;
         return n === 0 ? 'No rules match.' : `${n} rule${n === 1 ? '' : 's'} shown.`;
     }
@@ -930,7 +930,7 @@ export class SwitchCraftEditor {
         return this.searchText() || (this.filter.text.trim() ? 'short' : '');
     }
 
-    /** Lists one rule set, as choosing its type and area does: for a host that puts the author there (an import). */
+    /** Lists one tap's rules, as choosing its type and area does: for a host that puts the author there (an import). */
     showSet(type, area) {
         this.setFilter({ text: '', tag: '', type, area });
     }
@@ -956,7 +956,7 @@ export class SwitchCraftEditor {
     renderTagChips(rule) {
         const tags = tagsOf(rule);
         return tags.map(tag => el('button', {
-            class: 'sc-rule-tag', type: 'button', title: `Show every rule tagged ${tag}`,
+            class: 'ltc-rule-tag', type: 'button', title: `Show every rule tagged ${tag}`,
             onclick: () => this.setFilter({ tag }),
         }, tag));
     }
@@ -964,7 +964,7 @@ export class SwitchCraftEditor {
     renderGroups() {
         const rules = this.visibleRules();
         if (rules.length === 0) {
-            return el('div', { class: 'sc-groups' }, el('p', { class: 'sc-empty' },
+            return el('div', { class: 'ltc-groups' }, el('p', { class: 'ltc-empty' },
                 this.rules.length === 0 ? 'No rules yet. Start with "+ New rule".'
                     : !this.narrowed() ? (this.filter.text.trim()
                         ? `Type at least ${SEARCH_MIN_CHARS} characters to search, or choose a type or an area.`
@@ -972,24 +972,24 @@ export class SwitchCraftEditor {
                         : 'No rules match.'));
         }
         const groups = new Map();
-        const notice = this.notice ? el('div', { class: 'sc-alert sc-alert-info sc-renumbered', role: 'status' },
-            el('div', { class: 'sc-row-between' },
+        const notice = this.notice ? el('div', { class: 'ltc-alert ltc-alert-info ltc-renumbered', role: 'status' },
+            el('div', { class: 'ltc-row-between' },
                 el('strong', {}, 'Sequences re-numbered'),
-                el('button', { class: 'sc-link', type: 'button', onclick: () => { this.notice = null; this.moved = new Map(); this.render(); } }, 'Dismiss')),
+                el('button', { class: 'ltc-link', type: 'button', onclick: () => { this.notice = null; this.moved = new Map(); this.render(); } }, 'Dismiss')),
             el('ul', {}, this.notice.map(line => el('li', {}, line)))) : null;
         for (const rule of rules) {
             const key = `${rule.type} · ${rule.area}`;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(rule);
         }
-        return el('div', { class: 'sc-groups' }, notice,
+        return el('div', { class: 'ltc-groups' }, notice,
             [...groups].map(([key, list]) => {
                 const heading = uid();
-                return el('section', { class: 'sc-group', 'aria-labelledby': heading },
-                el(`h${this.heading + 1}`, { class: 'sc-group-title', id: heading }, key, el('span', { class: 'sc-count' }, `${list.length}`, el('span', { class: 'sc-visually-hidden' }, ` rule${list.length === 1 ? '' : 's'}`)),
-                    readOnly(this.reserved, list[0]) ? el('span', { class: 'sc-tag sc-reserved', title: `Its type or area starts ${this.reserved.prefix}: one of SwitchCraft's own sets, shown, never changed here.` }, 'read only') : null),
-                el('p', { class: 'sc-order-note' }, ORDER_NOTE),
-                el('ol', { class: 'sc-rules' }, list.map(rule => this.renderRule(rule))));
+                return el('section', { class: 'ltc-group', 'aria-labelledby': heading },
+                el(`h${this.heading + 1}`, { class: 'ltc-group-title', id: heading }, key, el('span', { class: 'ltc-count' }, `${list.length}`, el('span', { class: 'ltc-visually-hidden' }, ` rule${list.length === 1 ? '' : 's'}`)),
+                    readOnly(this.reserved, list[0]) ? el('span', { class: 'ltc-tag ltc-reserved', title: `Its type or area starts ${this.reserved.prefix}: one of Tapcraft's own sets, shown, never changed here.` }, 'read only') : null),
+                el('p', { class: 'ltc-order-note' }, ORDER_NOTE),
+                el('ol', { class: 'ltc-rules' }, list.map(rule => this.renderRule(rule))));
             }));
     }
 
@@ -1005,29 +1005,29 @@ export class SwitchCraftEditor {
         const reserved = readOnly(this.reserved, rule);
         const waits = open && this.browsing();
         const locked = reserved || waits;
-        const row = el('li', { class: `sc-rule${on ? '' : ' sc-inactive'}${open ? ' sc-open' : ''}${moved ? ' sc-just-moved' : ''}`, dataset: { rule: String(rule.id) } },
+        const row = el('li', { class: `ltc-rule${on ? '' : ' ltc-inactive'}${open ? ' ltc-open' : ''}${moved ? ' ltc-just-moved' : ''}`, dataset: { rule: String(rule.id) } },
             // The whole row opens and closes the rule; its own controls (the switch, a tag, the summary) answer for themselves.
-            el('div', { class: 'sc-rule-row', title: open ? 'Close this rule' : 'Open this rule',
+            el('div', { class: 'ltc-rule-row', title: open ? 'Close this rule' : 'Open this rule',
                 onclick: (e) => { if (!e.target.closest('button, label, input, select, a')) this.open(open ? null : rule.id); } },
-                el('span', { class: 'sc-seq', title: 'Sequence: where it runs in this area, top to bottom' }, rule.sequence),
-                el('label', { class: 'sc-switch', title: reserved ? `${on ? 'Active' : 'Inactive'}. ${READ_ONLY}` : waits ? `${on ? 'Active' : 'Inactive'}. Back to current to change it.` : `${on ? 'Active: switch off' : 'Inactive: switch on'}${open ? ' (saved with the rule)' : ''}` },
+                el('span', { class: 'ltc-seq', title: 'Sequence: where it runs in this area, top to bottom' }, rule.sequence),
+                el('label', { class: 'ltc-switch', title: reserved ? `${on ? 'Active' : 'Inactive'}. ${READ_ONLY}` : waits ? `${on ? 'Active' : 'Inactive'}. Back to current to change it.` : `${on ? 'Active: switch off' : 'Inactive: switch on'}${open ? ' (saved with the rule)' : ''}` },
                     el('input', { type: 'checkbox', checked: on, 'aria-label': `Rule ${rule.sequence} active (${rule.type} · ${rule.area})`, disabled: locked,
                         onchange: (e) => (open ? this.setDraftActive(e.target.checked) : this.toggleActive(rule, e.target.checked)) }),
-                    el('span', { class: 'sc-slider' })),
+                    el('span', { class: 'ltc-slider' })),
                 // Why the rule exists leads (the whole description on hover), what it checks under it; its tags
                 // fill the row's middle.
-                el('button', { class: `sc-summary${rule.description ? ' sc-described' : ''}`, type: 'button', 'aria-expanded': String(open),
+                el('button', { class: `ltc-summary${rule.description ? ' ltc-described' : ''}`, type: 'button', 'aria-expanded': String(open),
                     title: rule.description || undefined, onclick: () => this.open(open ? null : rule.id) },
-                    rule.description ? el('span', { class: 'sc-desc-line' }, rule.description.split('\n')[0]) : null,
-                    el('span', { class: 'sc-sentence' }, this.sentence(rule))),
-                el('span', { class: 'sc-rule-tags' }, this.renderTagChips(rule)),
-                el('span', { class: 'sc-tags' },
-                    moved ? el('span', { class: 'sc-moved', title: 'Moved by the last change' }, moved) : null,
-                    on ? null : el('span', { class: 'sc-off' }, 'off · never evaluated'),
-                    subCount ? el('span', { class: 'sc-tag', title: 'Sub-rules' }, `${subCount} sub-rule${subCount > 1 ? 's' : ''}`) : null,
-                    reactionCount ? el('span', { class: 'sc-tag', title: `Reactions. ${ACTS_ON_HELP[actsOn(rule)]}` }, `${reactionCount} reaction${reactionCount > 1 ? 's' : ''} · ${actsOn(rule)}`) : null,
-                    !rule.operator_name ? el('span', { class: 'sc-tag sc-tag-danger', title: 'The operator row is missing from the catalog' }, 'operator missing') : null,
-                    el('span', { class: `sc-badge sc-badge-${rule.on_fail.toLowerCase()}`, title: OUTCOME_HELP[rule.on_fail] }, rule.on_fail))),
+                    rule.description ? el('span', { class: 'ltc-desc-line' }, rule.description.split('\n')[0]) : null,
+                    el('span', { class: 'ltc-sentence' }, this.sentence(rule))),
+                el('span', { class: 'ltc-rule-tags' }, this.renderTagChips(rule)),
+                el('span', { class: 'ltc-tags' },
+                    moved ? el('span', { class: 'ltc-moved', title: 'Moved by the last change' }, moved) : null,
+                    on ? null : el('span', { class: 'ltc-off' }, 'off · never evaluated'),
+                    subCount ? el('span', { class: 'ltc-tag', title: 'Sub-rules' }, `${subCount} sub-rule${subCount > 1 ? 's' : ''}`) : null,
+                    reactionCount ? el('span', { class: 'ltc-tag', title: `Reactions. ${ACTS_ON_HELP[actsOn(rule)]}` }, `${reactionCount} reaction${reactionCount > 1 ? 's' : ''} · ${actsOn(rule)}`) : null,
+                    !rule.operator_name ? el('span', { class: 'ltc-tag ltc-tag-danger', title: 'The operator row is missing from the catalog' }, 'operator missing') : null,
+                    el('span', { class: `ltc-badge ltc-badge-${rule.on_fail.toLowerCase()}`, title: OUTCOME_HELP[rule.on_fail] }, rule.on_fail))),
             subCount && !open ? this.renderSubOutline(rule) : null,
         );
         if (open) row.append(this.renderEditor());
@@ -1038,9 +1038,9 @@ export class SwitchCraftEditor {
     withWas(sub, field) {
         if (this.subMoved(sub)) {
             const box = field.querySelector('input');
-            const wrap = el('span', { class: 'sc-seq-box' });
+            const wrap = el('span', { class: 'ltc-seq-box' });
             box.replaceWith(wrap);
-            wrap.append(box, el('span', { class: 'sc-moved', title: 'Re-numbered: not saved yet' }, `was ${this.shown(this.subWas.get(sub))}`));
+            wrap.append(box, el('span', { class: 'ltc-moved', title: 'Re-numbered: not saved yet' }, `was ${this.shown(this.subWas.get(sub))}`));
         }
         return field;
     }
@@ -1064,17 +1064,17 @@ export class SwitchCraftEditor {
 
     /** The rule's sub-rules under it, in the order they run, each by its own sequence: 2.1, 2.2, …. */
     renderSubOutline(rule) {
-        return el('ol', { class: 'sc-subs' }, bySequence(rule.sub_rule).map(sub => {
+        return el('ol', { class: 'ltc-subs' }, bySequence(rule.sub_rule).map(sub => {
             const off = !Number(sub.active);
             const at = showSub(sub.sequence, rule.sub_rule.length);
-            return el('li', { class: `sc-sub-row${off ? ' sc-inactive' : ''}` },
-                el('span', { class: 'sc-seq', title: `Sub-rule ${at}: where it runs under rule ${rule.sequence}` }, at),
+            return el('li', { class: `ltc-sub-row${off ? ' ltc-inactive' : ''}` },
+                el('span', { class: 'ltc-seq', title: `Sub-rule ${at}: where it runs under rule ${rule.sequence}` }, at),
                 this.subSwitch(!off, rule.active, (on) => this.toggleSubActive(rule, sub, on), readOnly(this.reserved, rule), `Sub-rule ${at} active`),
-                el('button', { class: 'sc-summary', type: 'button', onclick: () => this.open(rule.id) },
-                    el('span', { class: 'sc-sentence' }, this.sentence({ target: sub.depends, operator_name: sub.operator_name, criteria: sub.criteria }))),
-                el('span', { class: 'sc-tags' },
-                    off && rule.active ? el('span', { class: 'sc-off' }, 'off · passes by default, never evaluated') : null,
-                    el('span', { class: `sc-badge sc-badge-${String(sub.on_fail).toLowerCase()}`, title: OUTCOME_HELP[sub.on_fail] }, sub.on_fail)));
+                el('button', { class: 'ltc-summary', type: 'button', onclick: () => this.open(rule.id) },
+                    el('span', { class: 'ltc-sentence' }, this.sentence({ target: sub.depends, operator_name: sub.operator_name, criteria: sub.criteria }))),
+                el('span', { class: 'ltc-tags' },
+                    off && rule.active ? el('span', { class: 'ltc-off' }, 'off · passes by default, never evaluated') : null,
+                    el('span', { class: `ltc-badge ltc-badge-${String(sub.on_fail).toLowerCase()}`, title: OUTCOME_HELP[sub.on_fail] }, sub.on_fail)));
         }));
     }
 
@@ -1121,16 +1121,16 @@ export class SwitchCraftEditor {
             this.draft = null;
         }
         this.render();
-        if (id !== null) this.root.querySelector('.sc-form')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
+        if (id !== null) this.root.querySelector('.ltc-form')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
     }
 
     change(mutator) {
         mutator(this.draft);
         this.dirty = true;
         // Unsaved: Save turns on its side and back until it is pressed, or Cancel is.
-        this.root.querySelector('.sc-form')?.classList.add('sc-dirty');
+        this.root.querySelector('.ltc-form')?.classList.add('ltc-dirty');
         // What a save will move follows the typing: the notice beside Save is redrawn on its own.
-        this.root.querySelector('.sc-save-preview')?.replaceWith(this.renderPreview());
+        this.root.querySelector('.ltc-save-preview')?.replaceWith(this.renderPreview());
     }
 
     /**
@@ -1152,11 +1152,11 @@ export class SwitchCraftEditor {
             }
             lines.push(...shifts.map(m => `Rule ${m.id}: ${m.from} → ${m.to}${where(m)}`), ...this.subMoves());
             if (full) {
-                return el('div', { class: 'sc-save-preview sc-alert sc-alert-danger', role: 'status' }, fullSetText(d.type, d.area));
+                return el('div', { class: 'ltc-save-preview ltc-alert ltc-alert-danger', role: 'status' }, fullSetText(d.type, d.area));
             }
         }
-        if (lines.length === 0) return el('div', { class: 'sc-save-preview', hidden: true });
-        return el('div', { class: 'sc-save-preview sc-alert sc-alert-info sc-renumbered', role: 'status' },
+        if (lines.length === 0) return el('div', { class: 'ltc-save-preview', hidden: true });
+        return el('div', { class: 'ltc-save-preview ltc-alert ltc-alert-info ltc-renumbered', role: 'status' },
             el('strong', {}, 'Sequences will renumber on save:'),
             el('ul', {}, lines.map(line => el('li', {}, line))));
     }
@@ -1170,13 +1170,13 @@ export class SwitchCraftEditor {
         const first = String(d.description || '').trim().split('\n')[0];
         const tags = tagsOf(d).length;
         const glimpse = [first || 'No description yet', tags ? `${tags} tag${tags === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
-        const section = el('details', { class: 'sc-fieldset sc-section sc-about', open: this.aboutOpen || erred },
-            el('summary', { class: 'sc-section-head' },
-                el('span', { class: 'sc-section-title' }, 'Description and tags'),
-                el('span', { class: 'sc-section-glimpse' }, glimpse)),
+        const section = el('details', { class: 'ltc-fieldset ltc-section ltc-about', open: this.aboutOpen || erred },
+            el('summary', { class: 'ltc-section-head' },
+                el('span', { class: 'ltc-section-title' }, 'Description and tags'),
+                el('span', { class: 'ltc-section-glimpse' }, glimpse)),
             this.field('In plain words', 'description', description),
-            el('div', { class: 'sc-row-between' }, counter,
-                el('button', { class: 'sc-link', type: 'button', onclick: () => this.descriptionModal() }, 'Open a larger editor')),
+            el('div', { class: 'ltc-row-between' }, counter,
+                el('button', { class: 'ltc-link', type: 'button', onclick: () => this.descriptionModal() }, 'Open a larger editor')),
             this.tagsField(d, locked));
         section.addEventListener('toggle', () => { this.aboutOpen = section.open; });
         return section;
@@ -1188,10 +1188,10 @@ export class SwitchCraftEditor {
      */
     tagsField(d, locked) {
         const tags = tagsOf(d);
-        const said = el('span', { class: 'sc-error', role: 'alert', hidden: true, id: uid() });
+        const said = el('span', { class: 'ltc-error', role: 'alert', hidden: true, id: uid() });
         const helpId = uid();
         const entry = el('input', {
-            class: 'sc-input sc-tag-entry', type: 'text', 'aria-label': 'Add a tag', disabled: locked,
+            class: 'ltc-input ltc-tag-entry', type: 'text', 'aria-label': 'Add a tag', disabled: locked,
             'aria-describedby': `${said.id} ${helpId}`,
             placeholder: tags.length ? 'Add another' : 'Add a tag, then Enter',
             oninput: () => { said.hidden = true; },
@@ -1208,24 +1208,24 @@ export class SwitchCraftEditor {
                 }
                 this.change(() => { d.tags = [...tags, tag]; });
                 this.refreshForm();
-                this.root.querySelector('.sc-tag-entry')?.focus();
+                this.root.querySelector('.ltc-tag-entry')?.focus();
             },
         });
         const errors = Object.keys(this.errors).filter(k => k === 'tags' || k.startsWith('tags.'));
         if (errors.length) {
-            entry.classList.add('sc-invalid');
+            entry.classList.add('ltc-invalid');
             entry.setAttribute('aria-invalid', 'true');
         }
-        return el('div', { class: 'sc-field', dataset: { path: 'tags' } },
-            el('span', { class: 'sc-label' }, 'Tags'),
-            el('div', { class: 'sc-tag-box', role: 'group', 'aria-label': 'Tags' },
-                tags.map((tag, i) => el('span', { class: `sc-rule-tag${this.errors[`tags.${i}`] ? ' sc-invalid' : ''}` }, tag,
-                    locked ? null : el('button', { class: 'sc-tag-remove', type: 'button', 'aria-label': `Remove the tag ${tag}`,
+        return el('div', { class: 'ltc-field', dataset: { path: 'tags' } },
+            el('span', { class: 'ltc-label' }, 'Tags'),
+            el('div', { class: 'ltc-tag-box', role: 'group', 'aria-label': 'Tags' },
+                tags.map((tag, i) => el('span', { class: `ltc-rule-tag${this.errors[`tags.${i}`] ? ' ltc-invalid' : ''}` }, tag,
+                    locked ? null : el('button', { class: 'ltc-tag-remove', type: 'button', 'aria-label': `Remove the tag ${tag}`,
                         onclick: () => { this.change(() => { d.tags = tags.filter((_, j) => j !== i); }); this.refreshForm(); } }, '×'))),
                 entry),
-            el('span', { class: 'sc-help-text', id: helpId }, `Words or short phrases to find the rule by (Payroll, time off): up to ${Rule.MOST_TAGS}, each up to ${Rule.TAG_MAX} characters. In the list, a tag shows every rule that has it.`),
+            el('span', { class: 'ltc-help-text', id: helpId }, `Words or short phrases to find the rule by (Payroll, time off): up to ${Rule.MOST_TAGS}, each up to ${Rule.TAG_MAX} characters. In the list, a tag shows every rule that has it.`),
             said,
-            errors.map(k => el('span', { class: 'sc-error' }, k === 'tags' ? this.errors[k] : `${tags[Number(k.slice(5))] ?? ''}: ${this.errors[k]}`)));
+            errors.map(k => el('span', { class: 'ltc-error' }, k === 'tags' ? this.errors[k] : `${tags[Number(k.slice(5))] ?? ''}: ${this.errors[k]}`)));
     }
 
     /** A labelled field bound to a draft value. path is the server's error key ("sub_rule.0.fail"). */
@@ -1234,31 +1234,31 @@ export class SwitchCraftEditor {
         const helpId = help ? uid() : null;
         const errorId = error ? uid() : null;
         if (error) {
-            control.classList.add('sc-invalid');
+            control.classList.add('ltc-invalid');
             control.setAttribute('aria-invalid', 'true');
         }
         // The error first, then the help: what is wrong is said before how the field is written.
         const said = [errorId, helpId].filter(Boolean).join(' ');
         if (said) control.setAttribute('aria-describedby', said);
         control.dataset.path = path;
-        return el('label', { class: 'sc-field' },
-            el('span', { class: 'sc-label' }, label),
+        return el('label', { class: 'ltc-field' },
+            el('span', { class: 'ltc-label' }, label),
             control,
-            help ? el('span', { class: 'sc-help-text', id: helpId }, help) : null,
-            error ? el('span', { class: 'sc-error', id: errorId }, error) : null);
+            help ? el('span', { class: 'ltc-help-text', id: helpId }, help) : null,
+            error ? el('span', { class: 'ltc-error', id: errorId }, error) : null);
     }
 
     text(value, onInput, attrs = {}) {
-        return el('input', { class: 'sc-input', type: 'text', value: value ?? '', ...attrs, oninput: (e) => this.change(() => onInput(e.target.value)) });
+        return el('input', { class: 'ltc-input', type: 'text', value: value ?? '', ...attrs, oninput: (e) => this.change(() => onInput(e.target.value)) });
     }
 
     select(values, value, onChange, labels) {
-        return el('select', { class: 'sc-input', onchange: (e) => { this.change(() => onChange(e.target.value)); this.refreshForm(); } }, options(values, value, labels));
+        return el('select', { class: 'ltc-input', onchange: (e) => { this.change(() => onChange(e.target.value)); this.refreshForm(); } }, options(values, value, labels));
     }
 
     /** Re-renders the open form in place (after a change that alters other fields' hints or requirements). */
     refreshForm() {
-        const form = this.root.querySelector('.sc-form');
+        const form = this.root.querySelector('.ltc-form');
         if (form) this.keepFocus(() => form.replaceWith(this.renderEditor()));
     }
 
@@ -1268,7 +1268,7 @@ export class SwitchCraftEditor {
             if (!byKind.has(o.type)) byKind.set(o.type, []);
             byKind.get(o.type).push(o);
         }
-        return el('select', { class: 'sc-input', onchange: (e) => { this.change(() => onChange(e.target.value)); this.refreshForm(); } },
+        return el('select', { class: 'ltc-input', onchange: (e) => { this.change(() => onChange(e.target.value)); this.refreshForm(); } },
             [...byKind].map(([kind, list]) => el('optgroup', { label: kind },
                 list.map(o => el('option', { value: o.name, selected: o.name === value }, `${o.name}  ·  ${(PHRASES[o.name] || [''])[0]}`)))));
     }
@@ -1280,12 +1280,12 @@ export class SwitchCraftEditor {
     pathsField(text, onChange, path, label = 'Data paths') {
         const help = uid();
         const error = this.errors[path] ? uid() : null;
-        return el('div', { class: 'sc-paths', dataset: { path } },
-            el('input', { class: 'sc-input sc-mono', type: 'text', value: text ?? '', placeholder: '["source.field"]', 'aria-label': label,
+        return el('div', { class: 'ltc-paths', dataset: { path } },
+            el('input', { class: 'ltc-input ltc-mono', type: 'text', value: text ?? '', placeholder: '["source.field"]', 'aria-label': label,
                 'aria-invalid': error ? 'true' : null, 'aria-describedby': [error, help].filter(Boolean).join(' '),
                 oninput: (e) => this.change(() => onChange(e.target.value)) }),
-            el('span', { class: 'sc-help-text', id: help }, 'Written ["source.field"]; for more than one, ["a.b", "c.d"].'),
-            error ? el('span', { class: 'sc-error', id: error }, this.errors[path]) : null);
+            el('span', { class: 'ltc-help-text', id: help }, 'Written ["source.field"]; for more than one, ["a.b", "c.d"].'),
+            error ? el('span', { class: 'ltc-error', id: error }, this.errors[path]) : null);
     }
 
     /**
@@ -1293,9 +1293,9 @@ export class SwitchCraftEditor {
      * types (the field is not re-rendered while it has the focus).
      */
     criteriaField(holder, path, operatorName) {
-        const hint = el('span', { class: 'sc-help-text sc-warning sc-criteria-hint', role: 'status' }, criteriaHint(holder.criteria, operatorName) ?? '');
+        const hint = el('span', { class: 'ltc-help-text ltc-warning ltc-criteria-hint', role: 'status' }, criteriaHint(holder.criteria, operatorName) ?? '');
         const input = this.text(holder.criteria, v => { holder.criteria = v; hint.textContent = criteriaHint(v, operatorName) ?? ''; },
-            { class: 'sc-input sc-mono', placeholder: criteriaForm(operatorName)[0] || 'Not used by this operator' });
+            { class: 'ltc-input ltc-mono', placeholder: criteriaForm(operatorName)[0] || 'Not used by this operator' });
         const field = this.field('Criteria', path, input, criteriaForm(operatorName)[1]);
         field.insertBefore(hint, input.nextSibling);
         return field;
@@ -1303,7 +1303,7 @@ export class SwitchCraftEditor {
 
     outcomeFields(target, prefix) {
         const warnNeeded = target.on_fail === 'WARN' || target.on_pass === 'WARN';
-        return el('div', { class: 'sc-grid sc-grid-2' },
+        return el('div', { class: 'ltc-grid ltc-grid-2' },
             this.field('When the check fails', `${prefix}on_fail`, this.select(ON_FAIL, target.on_fail, v => { target.on_fail = v; }), OUTCOME_HELP[target.on_fail]),
             this.field('When the check passes', `${prefix}on_pass`, this.select(ON_PASS, target.on_pass || 'CONTINUE', v => { target.on_pass = v; }), OUTCOME_HELP[target.on_pass || 'CONTINUE']),
             this.field('Fail message (required)', `${prefix}fail`, this.text(target.fail, v => { target.fail = v; }, { placeholder: 'What the user sees when this check fails' })),
@@ -1322,38 +1322,38 @@ export class SwitchCraftEditor {
         const browsing = this.browsing();
         const locked = reservedLock || browsing;
 
-        const description = el('textarea', { class: 'sc-input sc-textarea', rows: 3, placeholder: 'Why this rule exists, what it protects, and who asked for it.',
+        const description = el('textarea', { class: 'ltc-input ltc-textarea', rows: 3, placeholder: 'Why this rule exists, what it protects, and who asked for it.',
             oninput: (e) => { this.change(() => { d.description = e.target.value; }); counter.textContent = descriptionCount(e.target.value); } }, d.description || '');
-        const counter = el('span', { class: 'sc-help-text' }, descriptionCount(d.description));
+        const counter = el('span', { class: 'ltc-help-text' }, descriptionCount(d.description));
         // reservedHint()'s caution, or else areaHint()'s, kept current as the type or area is typed; a
         // read-only rule says so once, at the top.
         const hint = () => (locked ? '' : reservedHint(this.reserved, this.rules, d) ?? areaHint(this.rules, d) ?? '');
-        const placeHint = el('span', { class: 'sc-help-text sc-warning sc-area-hint', role: 'status' }, hint());
+        const placeHint = el('span', { class: 'ltc-help-text ltc-warning ltc-area-hint', role: 'status' }, hint());
         const placed = () => { this.followEnd(); placeHint.textContent = hint(); };
 
         const heading = uid();
-        const deleteWhy = el('span', { class: 'sc-visually-hidden', id: uid() }, 'Switch the rule off before deleting it.');
-        const form = el('form', { class: `sc-form${locked ? ' sc-read-only' : ''}${this.dirty && !browsing ? ' sc-dirty' : ''}`, 'aria-labelledby': heading, novalidate: true, onsubmit: (e) => { e.preventDefault(); if (!locked) this.save(); } },
+        const deleteWhy = el('span', { class: 'ltc-visually-hidden', id: uid() }, 'Switch the rule off before deleting it.');
+        const form = el('form', { class: `ltc-form${locked ? ' ltc-read-only' : ''}${this.dirty && !browsing ? ' ltc-dirty' : ''}`, 'aria-labelledby': heading, novalidate: true, onsubmit: (e) => { e.preventDefault(); if (!locked) this.save(); } },
             // Export and Import in the head's upper right corner, out of the sections' way.
-            el('div', { class: 'sc-form-head' },
+            el('div', { class: 'ltc-form-head' },
                 el(`h${Math.min(6, this.heading + (isNew ? 1 : 2))}`, { id: heading, tabindex: -1 }, isNew ? 'New rule' : `Rule ${d.id}`),
-                el('span', { class: 'sc-preview' }, this.sentence(d)),
+                el('span', { class: 'ltc-preview' }, this.sentence(d)),
                 this.renderTransfer(isNew, reservedLock)),
-            reservedLock ? el('div', { class: 'sc-alert sc-alert-info sc-read-only-note', role: 'status' }, reservedHint(this.reserved, this.rules, d)) : null,
+            reservedLock ? el('div', { class: 'ltc-alert ltc-alert-info ltc-read-only-note', role: 'status' }, reservedHint(this.reserved, this.rules, d)) : null,
             !isNew && this.keepsHistory ? this.renderHistory(reservedLock) : null,
             // "rule" is an error about the rule as a whole (no one field): it is shown here, in full.
-            errorCount ? el('div', { class: 'sc-alert sc-alert-danger sc-error-count', tabindex: -1 }, `${errorCount} thing${errorCount > 1 ? 's' : ''} to fix before this rule can be saved.`,
-                this.errors.rule ? el('div', { class: 'sc-error' }, this.errors.rule) : null) : null,
+            errorCount ? el('div', { class: 'ltc-alert ltc-alert-danger ltc-error-count', tabindex: -1 }, `${errorCount} thing${errorCount > 1 ? 's' : ''} to fix before this rule can be saved.`,
+                this.errors.rule ? el('div', { class: 'ltc-error' }, this.errors.rule) : null) : null,
 
             // Why the rule exists and its tags first (under the count of what to fix, when there is any): folded to one
             // line until the author opens it, or a save finds a problem in it.
             this.renderAbout(d, description, counter, locked),
 
-            el('fieldset', { class: 'sc-fieldset' }, el('legend', {}, 'Where it applies'),
-                el('div', { class: 'sc-grid sc-grid-4' },
-                    this.field('Type', 'type', this.text(d.type, v => { d.type = v; placed(); }, { list: 'sc-types', placeholder: 'e.g. STATUS' }), 'A grouping your app asks for, with the area.'),
-                    this.field('Area', 'area', this.text(d.area, v => { d.area = v; placed(); }, { list: 'sc-areas', placeholder: 'e.g. APPROVED' }), 'The status, action or screen it guards.'),
-                    this.field('Sequence', 'sequence', el('input', { class: 'sc-input', type: 'number', min: 1, max: Rule.MOST_RULES, step: 1, value: d.sequence,
+            el('fieldset', { class: 'ltc-fieldset' }, el('legend', {}, 'Where it applies'),
+                el('div', { class: 'ltc-grid ltc-grid-4' },
+                    this.field('Type', 'type', this.text(d.type, v => { d.type = v; placed(); }, { list: 'ltc-types', placeholder: 'e.g. STATUS' }), 'A grouping your app asks for, with the area.'),
+                    this.field('Area', 'area', this.text(d.area, v => { d.area = v; placed(); }, { list: 'ltc-areas', placeholder: 'e.g. APPROVED' }), 'The status, action or screen it guards.'),
+                    this.field('Sequence', 'sequence', el('input', { class: 'ltc-input', type: 'number', min: 1, max: Rule.MOST_RULES, step: 1, value: d.sequence,
                         required: true,
                         oninput: (e) => { this.sequenceTyped = true; this.change(() => { d.sequence = e.target.value === '' ? '' : Number(e.target.value); }); },
                         // The sub-rules are named by it (4.1, 4.2): renamed once the number is in.
@@ -1363,30 +1363,30 @@ export class SwitchCraftEditor {
                             if (parent !== null) this.change(() => { d.sub_rule = numberSubRules(d.sub_rule.map(s => (Rule.subPlace(s.sequence) === null ? s : Object.assign(s, { sequence: Rule.underParent(s.sequence, parent) }))), parent); });
                             this.refreshForm();
                         } }), 'Where it runs in the area, top to bottom: most critical first. Typing a number another rule uses moves that rule, and those after it, one place later.'),
-                    el('div', { class: 'sc-field' }, el('span', { class: 'sc-label', 'aria-hidden': 'true' }, 'Active'),
-                        el('label', { class: 'sc-switch' },
+                    el('div', { class: 'ltc-field' }, el('span', { class: 'ltc-label', 'aria-hidden': 'true' }, 'Active'),
+                        el('label', { class: 'ltc-switch' },
                             el('input', { type: 'checkbox', checked: Boolean(Number(d.active)), 'aria-label': 'Active', onchange: (e) => this.setDraftActive(e.target.checked) }),
-                            el('span', { class: 'sc-slider' })),
-                        el('span', { class: 'sc-help-text' }, 'Leave off until it is ready. Off, none of its sub-rules runs either.'))),
+                            el('span', { class: 'ltc-slider' })),
+                        el('span', { class: 'ltc-help-text' }, 'Leave off until it is ready. Off, none of its sub-rules runs either.'))),
                 placeHint,
-                el('datalist', { id: 'sc-areas' }, this.areas().map(a => el('option', { value: a }))),
-                el('datalist', { id: 'sc-types' }, this.types().map(t => el('option', { value: t })))),
+                el('datalist', { id: 'ltc-areas' }, this.areas().map(a => el('option', { value: a }))),
+                el('datalist', { id: 'ltc-types' }, this.types().map(t => el('option', { value: t })))),
 
-            el('fieldset', { class: 'sc-fieldset' }, el('legend', {}, 'The check'),
-                el('div', { class: 'sc-grid sc-grid-3' },
-                    el('div', { class: 'sc-field' }, el('span', { class: 'sc-label', 'aria-hidden': 'true' }, 'Target data'),
+            el('fieldset', { class: 'ltc-fieldset' }, el('legend', {}, 'The check'),
+                el('div', { class: 'ltc-grid ltc-grid-3' },
+                    el('div', { class: 'ltc-field' }, el('span', { class: 'ltc-label', 'aria-hidden': 'true' }, 'Target data'),
                         this.pathsField(d.target, v => { d.target = v; }, 'target', 'Target data')),
                     this.field('Operator', 'operator_name', this.operatorSelect(d.operator_name, v => { d.operator_name = v; }), op?.description || ''),
                     this.criteriaField(d, 'criteria', d.operator_name))),
 
-            el('fieldset', { class: 'sc-fieldset' }, el('legend', {}, 'What happens'), this.outcomeFields(d, '')),
+            el('fieldset', { class: 'ltc-fieldset' }, el('legend', {}, 'What happens'), this.outcomeFields(d, '')),
 
-            el('fieldset', { class: 'sc-fieldset' }, el('legend', {}, `Sub-rules (${d.sub_rule.length})`),
-                el('p', { class: 'sc-help-text' }, 'They run only when the check above passes.'),
-                d.sub_rule.length && !Number(d.active) ? el('p', { class: 'sc-help-text' }, 'The rule is off, so none of them runs. Each keeps its own switch for when the rule is on.') : null,
-                this.errors.sub_rule ? el('span', { class: 'sc-error' }, this.errors.sub_rule) : null,
+            el('fieldset', { class: 'ltc-fieldset' }, el('legend', {}, `Sub-rules (${d.sub_rule.length})`),
+                el('p', { class: 'ltc-help-text' }, 'They run only when the check above passes.'),
+                d.sub_rule.length && !Number(d.active) ? el('p', { class: 'ltc-help-text' }, 'The rule is off, so none of them runs. Each keeps its own switch for when the rule is on.') : null,
+                this.errors.sub_rule ? el('span', { class: 'ltc-error' }, this.errors.sub_rule) : null,
                 d.sub_rule.map((sub, i) => this.renderSubRule(sub, i)),
-                el('button', { class: 'sc-btn sc-btn-sm', type: 'button', onclick: () => {
+                el('button', { class: 'ltc-btn ltc-btn-sm', type: 'button', onclick: () => {
                     // Switched off, as a new rule is, after every sub-rule there is, all numbered (ten or more take two places).
                     const parent = wholeNumber(d.sequence);
                     const next = parent === null ? '' : Rule.subSequence(parent, d.sub_rule.length + 1, d.sub_rule.length + 1);
@@ -1397,7 +1397,7 @@ export class SwitchCraftEditor {
                     this.refreshForm();
                 } }, '+ Add a sub-rule')),
 
-            el('fieldset', { class: 'sc-fieldset' }, el('legend', {}, `Reactions (${d.reaction.length})${actsOn(d) ? ` · acts on: ${actsOn(d)}` : ''}`),
+            el('fieldset', { class: 'ltc-fieldset' }, el('legend', {}, `Reactions (${d.reaction.length})${actsOn(d) ? ` · acts on: ${actsOn(d)}` : ''}`),
                 this.renderReactions(d.reaction, 'reaction')),
 
             browsing ? null : this.renderPreview(),
@@ -1406,28 +1406,28 @@ export class SwitchCraftEditor {
             this.loaded && !browsing ? this.renderLoaded(isNew) : null,
             // A rule that is read here (a reserved set's, an earlier version on show) has Close alone: no Save
             // or Delete that could only be pressed in vain.
-            el('div', { class: 'sc-form-actions' },
-                locked ? null : el('button', { class: 'sc-btn sc-btn-primary sc-save', type: 'submit', title: 'Save: store this rule. Unsaved changes keep this button turning' }, 'Save'),
+            el('div', { class: 'ltc-form-actions' },
+                locked ? null : el('button', { class: 'ltc-btn ltc-btn-primary ltc-save', type: 'submit', title: 'Save: store this rule. Unsaved changes keep this button turning' }, 'Save'),
                 // Closed while browsing, the author's own draft comes back first, so unsaved changes are asked about.
-                el('button', { class: 'sc-btn sc-keep', type: 'button', onclick: () => {
+                el('button', { class: 'ltc-btn ltc-keep', type: 'button', onclick: () => {
                     if (this.browsing()) { this.backToCurrent(); this.open(null); return; }
                     this.dirty = false; this.open(null);
                 } }, locked ? 'Close' : 'Cancel'),
                 // Deploy changes no rule, so a read-only rule has it too: its set, as saved, to the next evaluation. Hidden
                 // while the history is stepped through: an earlier version on show is never what would be deployed.
-                isNew || !this.deploys || browsing ? null : el('button', { class: 'sc-btn sc-btn-deploy sc-deploy', type: 'button',
+                isNew || !this.deploys || browsing ? null : el('button', { class: 'ltc-btn ltc-btn-deploy ltc-deploy', type: 'button',
                     title: `Deploy: ${d.type} · ${d.area}, as saved, is read by its next evaluation`, onclick: () => this.confirmDeploy(this.rules.find(r => r.id === d.id) ?? d) }, 'Deploy'),
-                isNew || locked ? null : el('button', { class: 'sc-btn sc-btn-danger sc-push-right', type: 'button', disabled: Boolean(d.active),
+                isNew || locked ? null : el('button', { class: 'ltc-btn ltc-btn-danger ltc-push-right', type: 'button', disabled: Boolean(d.active),
                     title: d.active ? 'Switch the rule off before deleting it' : null, 'aria-describedby': d.active ? deleteWhy.id : null,
                     onclick: () => this.confirmDelete() }, 'Delete'),
                 d.active && !isNew && !locked ? deleteWhy : null),
             // Who changed it last, at the form's foot: read when wanted, never in the way.
-            isNew ? null : el('p', { class: 'sc-muted sc-meta' }, `Last changed by ${d.updated_by || 'unknown'} · ${d.updated_at || ''}`),
+            isNew ? null : el('p', { class: 'ltc-muted ltc-meta' }, `Last changed by ${d.updated_by || 'unknown'} · ${d.updated_at || ''}`),
         );
         if (locked) {
             // What reads stays: folding a sub-rule open, a script's view, Close. What would change it goes.
             for (const control of form.querySelectorAll('input, select, textarea, button')) {
-                if (!control.matches('.sc-fold, .sc-keep, .sc-deploy, .sc-script-view, .sc-history-nav, .sc-export')) control.disabled = true;
+                if (!control.matches('.ltc-fold, .ltc-keep, .ltc-deploy, .ltc-script-view, .ltc-history-nav, .ltc-export')) control.disabled = true;
             }
         }
         return form;
@@ -1451,25 +1451,25 @@ export class SwitchCraftEditor {
         if (!h) return null;
         const n = h.entries.length;
         if (n === 0) {
-            return el('div', { class: 'sc-history', role: 'status' },
-                el('span', { class: 'sc-help-text' }, 'No history is kept for this rule yet: it starts with its next save.'));
+            return el('div', { class: 'ltc-history', role: 'status' },
+                el('span', { class: 'ltc-help-text' }, 'No history is kept for this rule yet: it starts with its next save.'));
         }
         const entry = h.entries[h.at];
         const last = h.at === n - 1;
         const what = last ? `the rule as it stands${this.dirty ? ', with your unsaved changes' : ''}`
             : entry.kind === 'origin' ? 'as first saved' : 'an earlier version';
-        return el('div', { class: `sc-history${last ? '' : ' sc-history-past'}`, role: 'group', 'aria-label': 'History' },
-            el('div', { class: 'sc-history-steps' },
+        return el('div', { class: `ltc-history${last ? '' : ' ltc-history-past'}`, role: 'group', 'aria-label': 'History' },
+            el('div', { class: 'ltc-history-steps' },
                 // On the oldest version there is nothing older: no button, as Newer on the newest.
-                h.at === 0 ? null : el('button', { class: 'sc-btn sc-btn-sm sc-history-nav', type: 'button', onclick: () => this.step(h.at - 1) }, el('span', { 'aria-hidden': 'true' }, '◀ '), 'Older'),
-                el('span', { class: 'sc-history-at', role: 'status' },
+                h.at === 0 ? null : el('button', { class: 'ltc-btn ltc-btn-sm ltc-history-nav', type: 'button', onclick: () => this.step(h.at - 1) }, el('span', { 'aria-hidden': 'true' }, '◀ '), 'Older'),
+                el('span', { class: 'ltc-history-at', role: 'status' },
                     `Version ${h.at + 1} of ${n}, ${what} · saved by ${entry.rule.updated_by || 'unknown'}${entry.rule.updated_at ? ` · ${entry.rule.updated_at}` : ''}`),
                 // On the newest version there is nothing newer: no button, never one pressed in vain.
-                last ? null : el('button', { class: 'sc-btn sc-btn-sm sc-history-nav', type: 'button', onclick: () => this.step(h.at + 1) }, 'Newer', el('span', { 'aria-hidden': 'true' }, ' ▶'))),
-            last ? null : el('p', { class: 'sc-help-text' }, `Version ${h.at + 1}, read only. The rule as it stands is version ${n}.`),
-            last ? null : el('div', { class: 'sc-history-actions' },
-                el('button', { class: 'sc-btn sc-btn-sm sc-history-nav', type: 'button', onclick: () => this.backToCurrent() }, 'Back to current'),
-                el('button', { class: 'sc-btn sc-btn-sm sc-btn-primary sc-history-nav sc-history-load', type: 'button', disabled: Boolean(reservedLock),
+                last ? null : el('button', { class: 'ltc-btn ltc-btn-sm ltc-history-nav', type: 'button', onclick: () => this.step(h.at + 1) }, 'Newer', el('span', { 'aria-hidden': 'true' }, ' ▶'))),
+            last ? null : el('p', { class: 'ltc-help-text' }, `Version ${h.at + 1}, read only. The rule as it stands is version ${n}.`),
+            last ? null : el('div', { class: 'ltc-history-actions' },
+                el('button', { class: 'ltc-btn ltc-btn-sm ltc-history-nav', type: 'button', onclick: () => this.backToCurrent() }, 'Back to current'),
+                el('button', { class: 'ltc-btn ltc-btn-sm ltc-btn-primary ltc-history-nav ltc-history-load', type: 'button', disabled: Boolean(reservedLock),
                     title: reservedLock ? 'A rule in a reserved set is read here, not changed.' : null, onclick: () => this.loadVersion() }, 'Load this version')));
     }
 
@@ -1542,7 +1542,7 @@ export class SwitchCraftEditor {
         this.history = null;
         this.dirty = true;
         this.render();
-        this.root.querySelector('.sc-loaded-note')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
+        this.root.querySelector('.ltc-loaded-note')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
     }
 
     /** Above Save: what was loaded into the form, a history version or an imported rule, and that it is not saved. */
@@ -1553,7 +1553,7 @@ export class SwitchCraftEditor {
             ? [`Version ${this.loaded.version} is loaded, not saved. `, save, ' brings it back; ', cancel, ' leaves the rule as it is.']
             : [`${this.loaded.imported ?? 'The pasted rule'} is imported, switched off, not saved. `, save,
                 isNew ? ' adds it; ' : ' stores it as this rule; ', cancel, isNew ? ' leaves nothing behind.' : ' leaves the rule as it is.'];
-        return el('div', { class: 'sc-alert sc-alert-info sc-loaded-note', role: 'status' }, ...said);
+        return el('div', { class: 'ltc-alert ltc-alert-info ltc-loaded-note', role: 'status' }, ...said);
     }
 
     // ---------------------------------------------------------------- export and import
@@ -1564,12 +1564,12 @@ export class SwitchCraftEditor {
      * switched off and unsaved; never into a rule that is read only.
      */
     renderTransfer(isNew, reservedLock) {
-        return el('div', { class: 'sc-transfer' },
+        return el('div', { class: 'ltc-transfer' },
             // History first, left of Export, while its bar is closed: a store that keeps none shows no button.
-            !isNew && this.keepsHistory && !this.history ? el('button', { class: 'sc-btn sc-btn-sm sc-history-nav sc-history-open', type: 'button',
+            !isNew && this.keepsHistory && !this.history ? el('button', { class: 'ltc-btn ltc-btn-sm ltc-history-nav ltc-history-open', type: 'button',
                 title: 'Its earlier versions: step back through them, and bring one back.', onclick: () => this.openHistory() }, 'History') : null,
-            isNew ? null : el('button', { class: 'sc-btn sc-btn-sm sc-export', type: 'button', title: 'Export downloads the rule as saved, as JSON.', onclick: () => this.exportShown() }, 'Export'),
-            el('button', { class: 'sc-btn sc-btn-sm sc-import', type: 'button', disabled: Boolean(reservedLock),
+            isNew ? null : el('button', { class: 'ltc-btn ltc-btn-sm ltc-export', type: 'button', title: 'Export downloads the rule as saved, as JSON.', onclick: () => this.exportShown() }, 'Export'),
+            el('button', { class: 'ltc-btn ltc-btn-sm ltc-import', type: 'button', disabled: Boolean(reservedLock),
                 title: reservedLock ? 'A rule in a reserved set is read here, not changed.'
                     : isNew ? 'Import loads a rule from JSON into this form, switched off, for Save to add.'
                         : 'Import loads a rule from JSON into this form, switched off, for Save to store.',
@@ -1599,7 +1599,7 @@ export class SwitchCraftEditor {
 
     /** Asks for the rule to import, then loads it into the form (loadImport()). */
     importModal() {
-        importDialog({ onRead: (rule, name) => this.loadImport(rule, name), returnTo: () => this.root.querySelector('.sc-form-head [tabindex="-1"]') });
+        importDialog({ onRead: (rule, name) => this.loadImport(rule, name), returnTo: () => this.root.querySelector('.ltc-form-head [tabindex="-1"]') });
     }
 
     /**
@@ -1630,7 +1630,7 @@ export class SwitchCraftEditor {
         this.errors = {};
         this.dirty = true;
         this.render();
-        this.root.querySelector('.sc-loaded-note')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
+        this.root.querySelector('.ltc-loaded-note')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
         return true;
     }
 
@@ -1639,20 +1639,20 @@ export class SwitchCraftEditor {
         const op = this.operator(sub.operator_name);
         const open = this.subOpen.has(sub);
         const fold = () => { if (!this.subOpen.delete(sub)) this.subOpen.add(sub); this.refreshForm(); };
-        return el('div', { class: `sc-card sc-sub-card${open ? ' sc-open' : ''}` },
-            el('div', { class: 'sc-sub-head' },
-                el('button', { class: 'sc-fold', type: 'button', 'aria-expanded': String(open), title: open ? 'Fold this sub-rule' : 'Open this sub-rule', onclick: fold },
-                    el('span', { class: 'sc-chevron', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
+        return el('div', { class: `ltc-card ltc-sub-card${open ? ' ltc-open' : ''}` },
+            el('div', { class: 'ltc-sub-head' },
+                el('button', { class: 'ltc-fold', type: 'button', 'aria-expanded': String(open), title: open ? 'Fold this sub-rule' : 'Open this sub-rule', onclick: fold },
+                    el('span', { class: 'ltc-chevron', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
                     el('strong', {}, `Sub-rule ${this.shown(sub.sequence)}`, Number(sub.active) ? null : ' · off'),
-                    open ? null : el('span', { class: 'sc-sentence' }, this.sentence({ target: sub.depends, operator_name: sub.operator_name, criteria: sub.criteria }))),
+                    open ? null : el('span', { class: 'ltc-sentence' }, this.sentence({ target: sub.depends, operator_name: sub.operator_name, criteria: sub.criteria }))),
                 this.subSwitch(Boolean(Number(sub.active)), Boolean(Number(this.draft.active)), (on) => { this.change(() => { sub.active = on ? 1 : 0; }); this.refreshForm(); }, false, `Sub-rule ${this.shown(sub.sequence)} active`),
-                el('span', { class: `sc-badge sc-badge-${String(sub.on_fail).toLowerCase()}`, title: OUTCOME_HELP[sub.on_fail] }, sub.on_fail),
-                el('button', { class: 'sc-link sc-link-danger', type: 'button', 'aria-label': `Remove sub-rule ${this.shown(sub.sequence)}`, onclick: () => { this.change(() => { this.draft.sub_rule = removeSubRule(this.draft.sub_rule, i, this.draft.sequence); }); this.refreshForm(); } }, 'Remove')),
+                el('span', { class: `ltc-badge ltc-badge-${String(sub.on_fail).toLowerCase()}`, title: OUTCOME_HELP[sub.on_fail] }, sub.on_fail),
+                el('button', { class: 'ltc-link ltc-link-danger', type: 'button', 'aria-label': `Remove sub-rule ${this.shown(sub.sequence)}`, onclick: () => { this.change(() => { this.draft.sub_rule = removeSubRule(this.draft.sub_rule, i, this.draft.sequence); }); this.refreshForm(); } }, 'Remove')),
             // Folded, its fields stay in the form, hidden, so every path and its error still has its field.
-            el('div', { class: 'sc-sub-body', hidden: !open },
-            el('div', { class: 'sc-grid sc-grid-3' },
+            el('div', { class: 'ltc-sub-body', hidden: !open },
+            el('div', { class: 'ltc-grid ltc-grid-3' },
                 // Shown and typed as stored, and as the list shows it: 1.3 under rule 1.
-                this.withWas(sub, this.field('Sequence', `${prefix}sequence`, el('input', { class: 'sc-input', type: 'text', inputmode: 'decimal', value: this.shown(sub.sequence),
+                this.withWas(sub, this.field('Sequence', `${prefix}sequence`, el('input', { class: 'ltc-input', type: 'text', inputmode: 'decimal', value: this.shown(sub.sequence),
                     onchange: (e) => {
                         const { to, error } = readSubSequence(e.target.value, this.draft.sequence);
                         if (error) this.errors[`${prefix}sequence`] = error;
@@ -1662,13 +1662,13 @@ export class SwitchCraftEditor {
                         }
                         this.refreshForm();
                     } }), `Where it runs under this rule, top to bottom: most critical first. Type ${this.draft.sequence}.1 to put it first; one already there, and those after it, move one place later.`))),
-            el('div', { class: 'sc-grid sc-grid-3' },
-                el('div', { class: 'sc-field' }, el('span', { class: 'sc-label', 'aria-hidden': 'true' }, 'Depends on'),
+            el('div', { class: 'ltc-grid ltc-grid-3' },
+                el('div', { class: 'ltc-field' }, el('span', { class: 'ltc-label', 'aria-hidden': 'true' }, 'Depends on'),
                     this.pathsField(sub.depends, v => { sub.depends = v; }, `${prefix}depends`, 'Depends on')),
                 this.field('Operator', `${prefix}operator_name`, this.operatorSelect(sub.operator_name, v => { sub.operator_name = v; }), op?.description || ''),
                 this.criteriaField(sub, `${prefix}criteria`, sub.operator_name)),
             this.outcomeFields(sub, prefix),
-            el('div', { class: 'sc-sub-reactions' }, el('span', { class: 'sc-label' }, 'Reactions of this sub-rule'),
+            el('div', { class: 'ltc-sub-reactions' }, el('span', { class: 'ltc-label' }, 'Reactions of this sub-rule'),
                 this.renderReactions(sub.reaction, `${prefix}reaction`))));
     }
 
@@ -1680,9 +1680,9 @@ export class SwitchCraftEditor {
         const title = locked ? `${on ? 'Active' : 'Off'}. ${READ_ONLY}`
             : !ruleOn ? `The rule is off, so this sub-rule does not run; its own switch is ${on ? 'on' : 'off'}`
             : on ? 'Active: switch off' : 'Off: never evaluated, it passes by default and fires nothing. Switch on';
-        return el('label', { class: `sc-switch${ruleOn ? '' : ' sc-switch-held'}`, title },
+        return el('label', { class: `ltc-switch${ruleOn ? '' : ' ltc-switch-held'}`, title },
             el('input', { type: 'checkbox', checked: on, 'aria-label': label, disabled: locked, onchange: (e) => onChange(e.target.checked) }),
-            el('span', { class: 'sc-slider' }));
+            el('span', { class: 'ltc-slider' }));
     }
 
     /** The open rule's Active, from the form or its row: one state, saved with the rule. */
@@ -1701,15 +1701,15 @@ export class SwitchCraftEditor {
     }
 
     renderReactions(list, path) {
-        return el('div', { class: 'sc-reactions' },
-            list.length === 0 ? el('p', { class: 'sc-help-text' }, 'None. A reaction acts on the page, or calls the host\'s handlers, when the check passes or fails.') : null,
+        return el('div', { class: 'ltc-reactions' },
+            list.length === 0 ? el('p', { class: 'ltc-help-text' }, 'None. A reaction acts on the page, or calls the host\'s handlers, when the check passes or fails.') : null,
             list.map((r, i) => {
                 const at = `${path}.${i}.`;
                 const kind = idsKind(r.action);
                 const script = kind === 'script' ? decodeScript(r.ids?.[0] ?? '') : null;
                 const listField = (label, placeholder) => this.field(label, `${at}ids`, this.text((r.ids || []).join(', '),
-                    v => { r.ids = v.split(',').map(s => s.trim()).filter(Boolean); }, { class: 'sc-input sc-mono', placeholder }));
-                return el('div', { class: 'sc-reaction', role: 'group', 'aria-label': `Reaction ${i + 1}` },
+                    v => { r.ids = v.split(',').map(s => s.trim()).filter(Boolean); }, { class: 'ltc-input ltc-mono', placeholder }));
+                return el('div', { class: 'ltc-reaction', role: 'group', 'aria-label': `Reaction ${i + 1}` },
                     this.field('Action', `${at}action`, this.select(REACTION_ACTIONS, r.action, v => {
                         // The ids mean something else under another kind of action: they are cleared.
                         if (idsKind(v) !== kind) r.ids = [];
@@ -1719,20 +1719,20 @@ export class SwitchCraftEditor {
                     }, ACTION_LABELS)),
                     kind === 'elements'
                         ? this.field('Scope', `${at}scope`, this.select(REACTION_SCOPES, r.scope, v => { r.scope = v; }))
-                        : this.field('Scope', `${at}scope`, el('input', { class: 'sc-input', value: 'none', disabled: true })),
+                        : this.field('Scope', `${at}scope`, el('input', { class: 'ltc-input', value: 'none', disabled: true })),
                     this.field('When', `${at}on_condition`, this.select(REACTION_WHEN, r.on_condition, v => { r.on_condition = v; }, { on_pass: 'the check passes', on_fail: 'the check fails' })),
                     kind === 'script'
-                        ? this.field('Script', `${at}ids`, el('button', { class: 'sc-btn sc-btn-sm sc-script-view', type: 'button', onclick: () => this.scriptModal(r) },
+                        ? this.field('Script', `${at}ids`, el('button', { class: 'ltc-btn ltc-btn-sm ltc-script-view', type: 'button', onclick: () => this.scriptModal(r) },
                             script === null ? 'Write the script' : `Edit script (${script.split('\n').length} lines)`))
                         : kind === 'call'
                             ? listField('Handler names', 'flagForReview, notify')
                             : listField('Element ids', 'field_one, field_two'),
-                    el('button', { class: 'sc-icon-btn', type: 'button', title: 'Remove this reaction', 'aria-label': `Remove reaction ${i + 1}`, onclick: () => { this.change(() => list.splice(i, 1)); this.refreshForm(); } }, '×'));
+                    el('button', { class: 'ltc-icon-btn', type: 'button', title: 'Remove this reaction', 'aria-label': `Remove reaction ${i + 1}`, onclick: () => { this.change(() => list.splice(i, 1)); this.refreshForm(); } }, '×'));
             }),
-            this.errors[path] ? el('span', { class: 'sc-error' }, this.errors[path]) : null,
+            this.errors[path] ? el('span', { class: 'ltc-error' }, this.errors[path]) : null,
             list.length >= MOST_REACTIONS
-                ? el('p', { class: 'sc-help-text' }, `At most ${MOST_REACTIONS} reactions here: one reaction can name many element ids.`)
-                : el('button', { class: 'sc-link', type: 'button', onclick: () => {
+                ? el('p', { class: 'ltc-help-text' }, `At most ${MOST_REACTIONS} reactions here: one reaction can name many element ids.`)
+                : el('button', { class: 'ltc-link', type: 'button', onclick: () => {
                     this.change(() => list.push({ action: 'readonly', scope: 'self', on_condition: 'on_pass', ids: [] }));
                     this.refreshForm();
                 } }, '+ add a reaction'));
@@ -1742,31 +1742,31 @@ export class SwitchCraftEditor {
 
     /** A modal; closed, the focus goes back to what opened it, or, redrawn meanwhile, to the open rule's heading. */
     modal(title, body, actions, options = {}) {
-        return modal(title, body, actions, { returnTo: () => this.root.querySelector('.sc-form-head [tabindex="-1"]'), ...options });
+        return modal(title, body, actions, { returnTo: () => this.root.querySelector('.ltc-form-head [tabindex="-1"]'), ...options });
     }
 
     descriptionModal() {
-        const area = el('textarea', { class: 'sc-input sc-textarea sc-textarea-tall', 'aria-label': 'Description' }, this.draft.description || '');
-        const count = el('span', { class: 'sc-help-text' }, descriptionCount(area.value));
+        const area = el('textarea', { class: 'ltc-input ltc-textarea ltc-textarea-tall', 'aria-label': 'Description' }, this.draft.description || '');
+        const count = el('span', { class: 'ltc-help-text' }, descriptionCount(area.value));
         area.addEventListener('input', () => { count.textContent = descriptionCount(area.value); });
-        this.modal(`Description: rule ${this.draft.id ?? '(new)'}`, el('div', { class: 'sc-modal-body' }, area, count), (close) => [
-            el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: () => { this.change(() => { this.draft.description = area.value; }); close(); this.refreshForm(); } }, 'Use this text'),
-            el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Cancel'),
+        this.modal(`Description: rule ${this.draft.id ?? '(new)'}`, el('div', { class: 'ltc-modal-body' }, area, count), (close) => [
+            el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: () => { this.change(() => { this.draft.description = area.value; }); close(); this.refreshForm(); } }, 'Use this text'),
+            el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Cancel'),
         ], { wide: true });
     }
 
     scriptModal(reaction) {
         // A rule in a reserved set shows its script, never changes it.
-        const viewOnly = this.root.querySelector('.sc-form')?.classList.contains('sc-read-only') ?? false;
+        const viewOnly = this.root.querySelector('.ltc-form')?.classList.contains('ltc-read-only') ?? false;
         const current = decodeScript(reaction.ids?.[0] ?? '') ?? '';
-        const keys = el('p', { class: 'sc-help-text', id: uid() }, viewOnly ? 'Read only.' : 'Tab indents; Shift+Tab leaves the box.');
-        const area = el('textarea', { class: 'sc-code', spellcheck: 'false', 'aria-label': 'Reaction script', 'aria-describedby': keys.id, readonly: viewOnly }, current);
-        const status = el('span', { class: 'sc-code-status', role: 'status' });
+        const keys = el('p', { class: 'ltc-help-text', id: uid() }, viewOnly ? 'Read only.' : 'Tab indents; Shift+Tab leaves the box.');
+        const area = el('textarea', { class: 'ltc-code', spellcheck: 'false', 'aria-label': 'Reaction script', 'aria-describedby': keys.id, readonly: viewOnly }, current);
+        const status = el('span', { class: 'ltc-code-status', role: 'status' });
         const check = () => {
             const problem = !isAscii(area.value) ? 'Non-ASCII characters found: scripts must be ASCII only.' : scriptSyntaxProblem(area.value);
             const ok = problem === null;
             status.textContent = ok ? `${area.value.split('\n').length} lines · ASCII only · parses` : problem;
-            status.classList.toggle('sc-code-bad', !ok);
+            status.classList.toggle('ltc-code-bad', !ok);
             return ok;
         };
         area.addEventListener('input', check);
@@ -1781,16 +1781,16 @@ export class SwitchCraftEditor {
             }
         });
         check();
-        this.modal('Reaction script', el('div', { class: 'sc-modal-body' },
-            el('p', { class: 'sc-warning' }, 'This script runs in the user\'s browser when the condition is met. It is stored base64-encoded.'),
-            keys, area, status), (close) => viewOnly ? [el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Close')] : [
-            el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: () => {
+        this.modal('Reaction script', el('div', { class: 'ltc-modal-body' },
+            el('p', { class: 'ltc-warning' }, 'This script runs in the user\'s browser when the condition is met. It is stored base64-encoded.'),
+            keys, area, status), (close) => viewOnly ? [el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Close')] : [
+            el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: () => {
                 if (!check()) return;
                 this.change(() => { reaction.ids = area.value.trim() === '' ? [] : [btoa(area.value)]; });
                 close();
                 this.refreshForm();
             } }, 'Use this script'),
-            el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Cancel'),
+            el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Cancel'),
         ], { wide: true });
     }
 
@@ -1807,14 +1807,14 @@ export class SwitchCraftEditor {
             lost = n === null ? 'all its history' : `all its history (${n} saved version${n === 1 ? '' : 's'})`;
             if (this.draft !== d) return; // closed meanwhile
         }
-        this.modal('Delete this rule?', el('div', { class: 'sc-modal-body' },
+        this.modal('Delete this rule?', el('div', { class: 'ltc-modal-body' },
             el('p', {}, this.sentence(d)),
-            lost ? el('p', { class: 'sc-alert sc-alert-danger sc-delete-history', role: 'alert' },
+            lost ? el('p', { class: 'ltc-alert ltc-alert-danger ltc-delete-history', role: 'alert' },
                 `Deleting it deletes ${lost} too. Neither the rule nor any earlier version of it can be brought back.`) : null,
-            el('p', { class: 'sc-help-text' }, `${d.type} · ${d.area} · sequence ${d.sequence}. This cannot be undone. To stop a rule without losing it, switch it off instead.`)),
+            el('p', { class: 'ltc-help-text' }, `${d.type} · ${d.area} · sequence ${d.sequence}. This cannot be undone. To stop a rule without losing it, switch it off instead.`)),
         (close) => [
-            el('button', { class: 'sc-btn sc-btn-danger', type: 'button', onclick: async () => { close(); await this.remove(d.id); } }, 'Delete rule'),
-            el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Keep it'),
+            el('button', { class: 'ltc-btn ltc-btn-danger', type: 'button', onclick: async () => { close(); await this.remove(d.id); } }, 'Delete rule'),
+            el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Keep it'),
         ]);
     }
 
@@ -1824,16 +1824,16 @@ export class SwitchCraftEditor {
      * deployed: they are said so, and stay in the form.
      */
     confirmDeploy(rule) {
-        const unsaved = this.dirty ? el('p', { class: 'sc-alert sc-alert-info sc-deploy-unsaved', role: 'status' },
+        const unsaved = this.dirty ? el('p', { class: 'ltc-alert ltc-alert-info ltc-deploy-unsaved', role: 'status' },
             'Your unsaved changes to this rule are not deployed: only what is saved is. Save first to deploy them.') : null;
         const body = rule === null
-            ? [el('p', {}, 'Every rule set, as saved, is read by its next evaluation, wherever SwitchCraft is tapped.'),
-                el('p', { class: 'sc-help-text' }, 'Until a set is deployed, its evaluations read it as it was when they last kept it, until the rule cache\'s time runs out.')]
+            ? [el('p', {}, 'Every tap\'s rules, as saved, are read by its next evaluation, wherever Tapcraft is tapped.'),
+                el('p', { class: 'ltc-help-text' }, 'Until a set is deployed, its evaluations read it as it was when they last kept it, until the rule cache\'s time runs out.')]
             : [el('p', {}, `${rule.type} · ${rule.area}, every rule in it as saved, is read by its next evaluation.`),
-                el('p', { class: 'sc-help-text' }, 'A rule set is deployed whole: every rule saved in it since it was last deployed goes with this one.')];
-        this.modal(rule === null ? 'Re-Deploy every rule set?' : 'Deploy this rule set?', el('div', { class: 'sc-modal-body' }, unsaved, ...body), (close) => [
-            el('button', { class: 'sc-btn sc-btn-deploy', type: 'button', onclick: async () => { close(); await this.deploy(rule); } }, rule === null ? 'Re-Deploy' : 'Deploy'),
-            el('button', { class: 'sc-btn', type: 'button', onclick: close }, 'Not now'),
+                el('p', { class: 'ltc-help-text' }, 'A tap\'s rules are deployed whole: every rule saved in it since it was last deployed goes with this one.')];
+        this.modal(rule === null ? 'Re-Deploy every tap\'s rules?' : 'Deploy these Tap Rules?', el('div', { class: 'ltc-modal-body' }, unsaved, ...body), (close) => [
+            el('button', { class: 'ltc-btn ltc-btn-deploy', type: 'button', onclick: async () => { close(); await this.deploy(rule); } }, rule === null ? 'Re-Deploy' : 'Deploy'),
+            el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Not now'),
         ]);
     }
 
@@ -1847,7 +1847,7 @@ export class SwitchCraftEditor {
             this.toast(body.error || `Deploying failed (${status}).`, 'danger');
             return;
         }
-        this.toast(rule === null ? 'Every rule set deployed: each is read as saved by its next evaluation.'
+        this.toast(rule === null ? 'Every tap\'s rules deployed: each tap reads them as saved at its next evaluation.'
             : `${rule.type} · ${rule.area} deployed: read as saved by its next evaluation.`, 'success');
     }
 
@@ -1904,7 +1904,7 @@ export class SwitchCraftEditor {
         this.inFlight ??= new Set();
         if (this.inFlight.has(action)) return null;
         this.inFlight.add(action);
-        const submit = this.root.querySelector('.sc-form button[type="submit"]');
+        const submit = this.root.querySelector('.ltc-form button[type="submit"]');
         const label = submit?.textContent;
         if (submit && action === 'save') {
             submit.disabled = true;
@@ -1928,7 +1928,7 @@ export class SwitchCraftEditor {
      * read), or on the count of what to fix when no field is named; scrolled into view.
      */
     toErrors() {
-        const target = this.root.querySelector('.sc-form [aria-invalid="true"]') ?? this.root.querySelector('.sc-error-count');
+        const target = this.root.querySelector('.ltc-form [aria-invalid="true"]') ?? this.root.querySelector('.ltc-error-count');
         if (!target) return;
         target.focus({ preventScroll: true });
         target.scrollIntoView({ behavior: motion(), block: 'center' });
@@ -1944,7 +1944,7 @@ export class SwitchCraftEditor {
             this.errors = { sequence: full ? fullSetText(rule.type, rule.area) : `The sequence is a whole number from 1 to ${Rule.MOST_RULES} (the evaluation order).` };
             this.refreshForm();
             this.toErrors();
-            this.toast(full ? 'Its rule set is full: no rule can join it.' : 'The rule needs its sequence: where it runs in its type and area.', 'danger');
+            this.toast(full ? 'Its Tap Rules are full: no rule can join them.' : 'The rule needs its sequence: where it runs in its type and area.', 'danger');
             return;
         }
         const problems = this.scriptProblems(rule);
@@ -2076,16 +2076,16 @@ export class SwitchCraftEditor {
         if (!message) return;
         if (kind === 'danger') {
             // Its × is drawn by the stylesheet, so the toast's text is its message alone; the button is named Dismiss.
-            const node = el('div', { class: `sc-toast sc-toast-${kind}`, role: 'alert' }, el('span', {}, message),
-                el('button', { class: 'sc-icon-btn sc-toast-close', type: 'button', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: () => node.remove() }));
+            const node = el('div', { class: `ltc-toast ltc-toast-${kind}`, role: 'alert' }, el('span', {}, message),
+                el('button', { class: 'ltc-icon-btn ltc-toast-close', type: 'button', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: () => node.remove() }));
             this.toasts.append(node);
             return;
         }
-        const node = el('div', { class: `sc-toast sc-toast-${kind}`, role: 'status' }, message);
+        const node = el('div', { class: `ltc-toast ltc-toast-${kind}`, role: 'status' }, message);
         this.toasts.append(node);
-        setTimeout(() => node.classList.add('sc-toast-out'), 3500);
+        setTimeout(() => node.classList.add('ltc-toast-out'), 3500);
         setTimeout(() => node.remove(), 4100);
     }
 }
 
-export default SwitchCraftEditor;
+export default LogicTapcraftEditor;

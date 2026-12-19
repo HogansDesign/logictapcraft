@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
-use SwitchCraft\Access\Gate;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Access\Gate;
+use LogicTapcraft\Services\Values;
 use stdClass;
 
 /**

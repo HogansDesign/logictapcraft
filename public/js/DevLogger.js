@@ -29,8 +29,8 @@
 export const LEVELS = Object.freeze({ 1: 'CRITICAL', 2: 'ERROR', 3: 'WARN', 4: 'INFO', 5: 'DEBUG', 999: 'FOCUS' });
 
 /**
- * The road sign each level's lines lead with ("[⛔ ERROR] …"): the theme's --sc-sign-* tokens
- * (public/css/switchcraft-theme.css), which the PHP port names too (SwitchCraft\Logging\LogSigns); a
+ * The road sign each level's lines lead with ("[⛔ ERROR] …"): the theme's --ltc-sign-* tokens
+ * (public/css/logictapcraft-theme.css), which the PHP port names too (LogicTapcraft\Logging\LogSigns); a
  * test holds all three alike.
  */
 export const SIGNS = Object.freeze({ CRITICAL: '🛑', ERROR: '⛔', WARN: '⚠️', INFO: 'ℹ️', DEBUG: '🚧', FOCUS: '🚦' });

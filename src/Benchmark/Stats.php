@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 use InvalidArgumentException;
 
 /**
- * What a set of timings says (vendor/bin/switchcraft-benchmark): how many, the median and the 95th
+ * What a set of timings says (vendor/bin/logictapcraft-benchmark): how many, the median and the 95th
  * percentile in microseconds, and the calls a second the median allows. The median, not the mean: one call
  * caught by the garbage collector or the scheduler would drag a mean, and a benchmark run by hand on a laptop
  * has many such calls. Percentiles are nearest-rank: always a time that was measured.

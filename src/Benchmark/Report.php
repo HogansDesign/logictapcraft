@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Benchmark;
+namespace LogicTapcraft\Benchmark;
 
 /**
- * The benchmark's report, in Markdown (vendor/bin/switchcraft-benchmark): the machine and the method first,
+ * The benchmark's report, in Markdown (vendor/bin/logictapcraft-benchmark): the machine and the method first,
  * since a number without them means nothing, then a table for each part that ran. A row is a label and
  * Stats::summary()'s numbers, with what it measured beside them.
  */
@@ -17,7 +17,7 @@ final class Report
     /** @param array<string, string> $machine label => value, in the order given */
     public static function header(array $machine): string
     {
-        $lines = ["# SwitchCraft benchmark", '', '| | |', '|---|---|'];
+        $lines = ["# LogicTapcraft benchmark", '', '| | |', '|---|---|'];
         foreach ($machine as $label => $value) {
             $lines[] = "| {$label} | " . self::cell($value) . ' |';
         }

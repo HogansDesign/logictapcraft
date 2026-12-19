@@ -5,33 +5,33 @@
  * The backend check: holds your backend, through your transport, to the contract the JS engine reads it
  * by. Run it in the browser's console, on a page that can reach your backend, or from any test runner:
  *
- *     import { checkBackend, formatReport } from '/switchcraft/testing/backendContract.js';
+ *     import { checkBackend, formatReport } from '/logictapcraft/testing/backendContract.js';
  *     const report = await checkBackend({
- *         transport,                                           // yours, as you pass it to createSwitchCraft()
+ *         transport,                                           // yours, as you pass it to createLogicTapcraft()
  *         source: { name: 'policy', answered: 'harbor', other: 'lakeside', noRecord: 'nowhere', refused: '../harbor' },
- *         ruleStore: true,                                     // the kit's rules are in your store; false: it serves no rule sets
+ *         ruleStore: true,                                     // the kit's rules are in your store; false: it serves no Tap Rules
  *     });
  *     console.log(formatReport(report));
  *
  * Data sources (action fetch_requested_data_source), for the source you name: a record is answered
  * {success: true, data} and the data is JSON holding it; another record is another answer; a request
- * with no record is no_record; a refusal carries a reason SwitchCraft knows (SOURCE_REASONS) and its
- * text; a source the backend has not registered is not_found. Rule sets (action get_rule_set), once the
+ * with no record is no_record; a refusal carries a reason LogicTapcraft knows (SOURCE_REASONS) and its
+ * text; a source the backend has not registered is not_found. Tap Rules (action get_tap_rules), once the
  * kit's rules (rule-store-check.json, beside this file) are in your store: KIT · STORE reads back
  * through Rule.js exactly as written, and (type, area) is matched exactly; or, for a backend that serves
- * no rule sets (ruleStore: false), asking it for one is refused. Every option is required and every
+ * no Tap Rules (ruleStore: false), asking it for one is refused. Every option is required and every
  * check runs: nothing skips. Nothing here needs Node or a test runner.
  */
 
 import Rule from '../js/Rule.js';
-import { SwitchCraftError } from '../js/engine/errors.js';
+import { LogicTapcraftError } from '../js/engine/errors.js';
 import { SOURCE_REASONS, createDataLoader } from '../js/browser/DataLoader.js';
 
 /** The kit's rules, the same file the PHP kit's rule store check writes. */
 export const RULE_STORE_CHECK = new URL('./rule-store-check.json', import.meta.url);
 
 /** A source name no backend registers: asking for it must be refused as not_found. */
-export const UNKNOWN_SOURCE = 'switchcraft-kit-no-such-source';
+export const UNKNOWN_SOURCE = 'logictapcraft-kit-no-such-source';
 
 const TYPE = 'KIT';
 const AREA = 'STORE';
@@ -118,7 +118,7 @@ function asRule(row, which) {
     try {
         return Rule.fromObject(row);
     } catch (err) {
-        return fail(`${which} reads as a row SwitchCraft refuses: ${err.message}`);
+        return fail(`${which} reads as a row LogicTapcraft refuses: ${err.message}`);
     }
 }
 
@@ -165,8 +165,8 @@ async function anUnknownSourceIsNotFound({ transport, source, timeout }) {
 }
 
 async function theKitsRulesReadBackAsWritten({ transport, timeout, rules }) {
-    const rows = dataOf(await call(transport, { action: 'get_rule_set', type: TYPE, area: AREA }, timeout), `the rule set ${TYPE} · ${AREA}`);
-    if (!Array.isArray(rows)) fail(`The rule set ${TYPE} · ${AREA} is a list of rows; it was ${shown(rows)}.`);
+    const rows = dataOf(await call(transport, { action: 'get_tap_rules', type: TYPE, area: AREA }, timeout), `the Tap Rules ${TYPE} · ${AREA}`);
+    if (!Array.isArray(rows)) fail(`The Tap Rules ${TYPE} · ${AREA} are a list of rows; they were ${shown(rows)}.`);
     const written = new Map((await rules()).rules.map(row => [Number(row.sequence), row]));
     const read = new Map();
     for (const row of rows) {
@@ -190,32 +190,32 @@ async function theKitsRulesReadBackAsWritten({ transport, timeout, rules }) {
     }
 }
 
-async function aRuleSetIsMatchedExactly({ transport, timeout, rules }) {
+async function aTapsRulesAreMatchedExactly({ transport, timeout, rules }) {
     for (const [type, area] of (await rules()).probes) {
-        const rows = dataOf(await call(transport, { action: 'get_rule_set', type, area }, timeout), `the rule set ${shown([type, area])}`);
+        const rows = dataOf(await call(transport, { action: 'get_tap_rules', type, area }, timeout), `the Tap Rules ${shown([type, area])}`);
         if (!Array.isArray(rows) || rows.length !== 0) {
-            fail(`A rule set is matched exactly, byte for byte: ${shown([type, area])} is not ${shown([TYPE, AREA])}, so it holds no rules; it answered ${shown(rows)}. A case- or accent-insensitive comparison (a database's default collation) breaks it.`);
+            fail(`A tap's rules are matched exactly, byte for byte: ${shown([type, area])} is not ${shown([TYPE, AREA])}, so it holds no rules; it answered ${shown(rows)}. A case- or accent-insensitive comparison (a database's default collation) breaks it.`);
         }
     }
 }
 
-async function aBackendWithNoRuleSetsRefusesThem({ transport, timeout }) {
-    const answer = await call(transport, { action: 'get_rule_set', type: TYPE, area: AREA }, timeout);
+async function aBackendWithNoTapRulesRefusesThem({ transport, timeout }) {
+    const answer = await call(transport, { action: 'get_tap_rules', type: TYPE, area: AREA }, timeout);
     if (answer.via === 'success' && answer.body?.success === true) {
-        fail(`ruleStore: false says your backend serves no rule sets, but it answered ${TYPE} · ${AREA} with ${shown(answer.body.data)}: load the kit's rules and give ruleStore: true.`);
+        fail(`ruleStore: false says your backend serves no Tap Rules, but it answered ${TYPE} · ${AREA} with ${shown(answer.body.data)}: load the kit's rules and give ruleStore: true.`);
     }
-    if (answer.via === 'timeout') fail(`The rule set ${TYPE} · ${AREA}: the transport gave no answer in time; a backend that serves no rule sets refuses them.`);
+    if (answer.via === 'timeout') fail(`The Tap Rules ${TYPE} · ${AREA}: the transport gave no answer in time; a backend that serves no Tap Rules refuses them.`);
 }
 
 const SOURCE_CHECKS = [aRecordIsAnsweredAsJson, anotherRecordIsAnotherAnswer, aRequestWithNoRecordIsNoRecord, aRefusalSaysWhy, anUnknownSourceIsNotFound];
-const RULE_CHECKS = [theKitsRulesReadBackAsWritten, aRuleSetIsMatchedExactly];
-const NO_RULE_CHECKS = [aBackendWithNoRuleSetsRefusesThem];
+const RULE_CHECKS = [theKitsRulesReadBackAsWritten, aTapsRulesAreMatchedExactly];
+const NO_RULE_CHECKS = [aBackendWithNoTapRulesRefusesThem];
 
-/** The checks, by name, in the order they run: the source's, then the rule sets' (ruleStore: true) or the one for a backend that serves none (false). */
+/** The checks, by name, in the order they run: the source's, then the Tap Rules' (ruleStore: true) or the one for a backend that serves none (false). */
 export const CHECKS = Object.freeze({
     source: Object.freeze(SOURCE_CHECKS.map(check => check.name)),
     ruleStore: Object.freeze(RULE_CHECKS.map(check => check.name)),
-    noRuleSets: Object.freeze(NO_RULE_CHECKS.map(check => check.name)),
+    noTapRules: Object.freeze(NO_RULE_CHECKS.map(check => check.name)),
 });
 
 /** The keys a source is given by, every one required. */
@@ -227,24 +227,24 @@ const SOURCE_KEYS = ['name', 'answered', 'other', 'noRecord', 'refused'];
  * given or cannot run on, naming it.
  *
  * @param {object}   options
- * @param {function} options.transport   (payloadJson, onSuccess, onError, signal): yours, as createSwitchCraft() takes it
+ * @param {function} options.transport   (payloadJson, onSuccess, onError, signal): yours, as createLogicTapcraft() takes it
  * @param {object}   options.source      {name, answered, other, noRecord, refused, params?}: one of your data sources,
  *                                       a key it has a record for, another with its own, a well-formed key with
  *                                       none, and one it refuses (malformed, or not this caller's)
- * @param {boolean}  options.ruleStore   true: the kit's rules are in your store; false: your backend serves no rule sets
+ * @param {boolean}  options.ruleStore   true: the kit's rules are in your store; false: your backend serves no Tap Rules
  * @param {function} [options.read]      () => the kit's rules file, parsed (default: fetched from beside this file)
  * @param {number}   [options.timeout]   milliseconds to wait for each answer (default 10000)
  */
 export async function checkBackend({ transport, source, ruleStore, read, timeout = 10000 } = {}) {
-    if (typeof transport !== 'function') throw new SwitchCraftError('checkBackend: give transport, (payloadJson, onSuccess, onError), as createSwitchCraft() takes it.');
+    if (typeof transport !== 'function') throw new LogicTapcraftError('checkBackend: give transport, (payloadJson, onSuccess, onError), as createLogicTapcraft() takes it.');
     if (source === null || typeof source !== 'object') {
-        throw new SwitchCraftError('checkBackend: give source, {name, answered, other, noRecord, refused}: one of your data sources and the keys to ask it.');
+        throw new LogicTapcraftError('checkBackend: give source, {name, answered, other, noRecord, refused}: one of your data sources and the keys to ask it.');
     }
     const missing = SOURCE_KEYS.filter(key => source[key] === undefined);
-    if (missing.length > 0) throw new SwitchCraftError(`checkBackend: source needs ${missing.join(', ')}: every key is required (${SOURCE_KEYS.join(', ')}).`);
-    if (typeof source.name !== 'string' || source.name === '') throw new SwitchCraftError('checkBackend: source.name is the name your backend registers the source by.');
+    if (missing.length > 0) throw new LogicTapcraftError(`checkBackend: source needs ${missing.join(', ')}: every key is required (${SOURCE_KEYS.join(', ')}).`);
+    if (typeof source.name !== 'string' || source.name === '') throw new LogicTapcraftError('checkBackend: source.name is the name your backend registers the source by.');
     if (typeof ruleStore !== 'boolean') {
-        throw new SwitchCraftError('checkBackend: give ruleStore: true once the kit\'s rules are in your store, or false when your backend serves no rule sets.');
+        throw new LogicTapcraftError('checkBackend: give ruleStore: true once the kit\'s rules are in your store, or false when your backend serves no Tap Rules.');
     }
     let file = null;
     const rules = async () => file ??= await (read ?? (async () => (await fetch(RULE_STORE_CHECK)).json()))();

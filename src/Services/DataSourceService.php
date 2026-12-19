@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Services;
+namespace LogicTapcraft\Services;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\DataSources\MemoryCache;
-use SwitchCraft\Exceptions\DataSourceException;
-use SwitchCraft\Logging\DebugGate;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Logging\DebugGate;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
@@ -26,7 +26,7 @@ use Throwable;
  * server-side evaluations, so both read the same data the same way.
  *
  * The cache is any PSR-16 cache the host runs (MemoryCache, for one request, when it passes none). An
- * answer is kept under switchcraft_datasource_<sha1 of [the source's name, its cache key] as JSON>, a key every
+ * answer is kept under logictapcraft_source_<sha1 of [the source's name, its cache key] as JSON>, a key every
  * PSR-16 cache accepts, for the source's TTL in seconds. The cache only saves a fetch: a read that
  * throws is a miss and a write that throws or answers false keeps nothing, each a warning, so a cache that is down never
  * takes out a source that can still answer.
@@ -211,10 +211,10 @@ final class DataSourceService
         return $data;
     }
 
-    /** The cache key for a source's answer: switchcraft_datasource_ and 40 hex digits, a key every PSR-16 cache accepts. */
+    /** The cache key for a source's answer: logictapcraft_source_ and 40 hex digits, a key every PSR-16 cache accepts. */
     public static function cacheKey(string $name, string $sourceKey): string
     {
         // The pair as JSON, so no two pairs read as one ("a", "b,c" is never "a,b", "c").
-        return 'switchcraft_datasource_' . sha1(json_encode([$name, $sourceKey], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+        return 'logictapcraft_source_' . sha1(json_encode([$name, $sourceKey], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
     }
 }

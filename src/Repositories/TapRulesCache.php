@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use InvalidArgumentException;
 use RuntimeException;
@@ -13,12 +13,12 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Psr\SimpleCache\CacheInterface;
 use stdClass;
-use SwitchCraft\DataSources\MemoryCache;
-use SwitchCraft\Logging\DebugGate;
+use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\Logging\DebugGate;
 use Throwable;
 
 /**
- * The rule cache: a RuleSourceInterface in front of the rule store, each rule set kept in the host's PSR-16
+ * The rule cache: a RuleSourceInterface in front of the rule store, each tap's rules kept in the host's PSR-16
  * cache under its own key for the config's ttl. An evaluation reads a set from the cache first; a set the
  * cache does not hold (never read, run out, evicted) is read from the store, kept, and answered. Built by
  * Services::ruleCache() when the config's ruleCache switches it on.
@@ -49,16 +49,16 @@ use Throwable;
  * fails an evaluation: the set is read from the store, and a WARNING logged. deploy() and redeploy() throw
  * when the cache fails: a deploy that did not happen is never reported as done.
  */
-final class RuleSetCache implements RuleSourceInterface
+final class TapRulesCache implements RuleSourceInterface
 {
-    /** The prefix of every key a rule set is kept under; the data sources' answers are kept under their own. */
-    public const string PREFIX = 'sc_rules_';
+    /** The prefix of every key a tap's rules are kept under; the data sources' answers are kept under their own. */
+    public const string PREFIX = 'ltc_rules_';
 
     /** The key the generation is kept under. */
-    public const string GENERATION = 'sc_rules_generation';
+    public const string GENERATION = 'ltc_rules_generation';
 
     /** The prefix of the key each set's token is kept under. */
-    public const string TOKEN = 'sc_rules_set_';
+    public const string TOKEN = 'ltc_rules_set_';
 
     /** The host's logger behind the gate (DebugGate::gate()). */
     private readonly LoggerInterface $logger;
@@ -105,7 +105,7 @@ final class RuleSetCache implements RuleSourceInterface
         return substr(sha1(json_encode([$type, $area], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 32);
     }
 
-    public function ruleSet(string $type, string $area): array
+    public function tapRules(string $type, string $area): array
     {
         $context = ['type' => $type, 'area' => $area];
         try {
@@ -115,32 +115,32 @@ final class RuleSetCache implements RuleSourceInterface
             $key = self::key($this->kept(self::GENERATION, $kept[self::GENERATION] ?? null), $this->kept($tokenKey, $kept[$tokenKey] ?? null), $type, $area);
             $raw = $this->cache->get($key);
         } catch (Throwable $e) {
-            $this->logger->warning('The rule cache could not be read; the rule set is read from the store.', $context + ['exception' => $e]);
-            return $this->source->ruleSet($type, $area);
+            $this->logger->warning('The rule cache could not be read; the Tap Rules are read from the store.', $context + ['exception' => $e]);
+            return $this->source->tapRules($type, $area);
         }
         if ($raw !== null) {
             // Silenced: text that is not serialize()'s raises a notice; it is answered false, and read from the store.
             $rows = is_string($raw) ? @unserialize($raw, ['allowed_classes' => [stdClass::class]]) : false;
             if (is_array($rows) && array_is_list($rows) && self::readable($rows)) {
-                $this->logger->debug('Rule set read from the rule cache.', $context + ['rules' => count($rows)]);
+                $this->logger->debug('Tap Rules read from the rule cache.', $context + ['rules' => count($rows)]);
                 return $rows;
             }
-            $this->logger->warning('The rule cache held something unreadable for a rule set; it is read from the store again.', $context);
+            $this->logger->warning('The rule cache held something unreadable for a tap\'s rules; they are read from the store again.', $context);
         }
-        $rows = $this->source->ruleSet($type, $area);
+        $rows = $this->source->tapRules($type, $area);
         try {
             if (!$this->cache->set($key, serialize($rows), $this->ttl)) {
                 throw new RuntimeException('the cache answered false');
             }
-            $this->logger->debug('Rule set read from the store and kept in the rule cache.', $context + ['rules' => count($rows), 'ttl' => $this->ttl]);
+            $this->logger->debug('Tap Rules read from the store and kept in the rule cache.', $context + ['rules' => count($rows), 'ttl' => $this->ttl]);
         } catch (Throwable $e) {
-            $this->logger->warning('The rule cache could not keep a rule set; the next evaluation reads the store again.', $context + ['exception' => $e]);
+            $this->logger->warning('The rule cache could not keep a tap\'s rules; the next evaluation reads the store again.', $context + ['exception' => $e]);
         }
         return $rows;
     }
 
     /**
-     * Deploy: one rule set (type, area) given a new token, so the next evaluation of it reads what is saved, and
+     * Deploy: one tap's rules (type, area) given a new token, so the next evaluation of it reads what is saved, and
      * what an evaluation in flight read before it is kept where none looks.
      *
      * @throws Throwable when the cache fails: the set may still be served as it was kept
@@ -148,12 +148,12 @@ final class RuleSetCache implements RuleSourceInterface
     public function deploy(string $type, string $area): void
     {
         if (!$this->cache->set(self::tokenKey($type, $area), self::newToken(), null)) {
-            throw new RuntimeException('The rule cache did not forget the rule set: the cache answered false');
+            throw new RuntimeException('The rule cache did not forget the Tap Rules: the cache answered false');
         }
     }
 
     /**
-     * Re-Deploy: every rule set forgotten, so each one's next evaluation reads what is saved. A new
+     * Re-Deploy: every tap's rules forgotten, so each one's next evaluation reads what is saved. A new
      * generation is written; the sets kept under the old one are never read again and run out by their ttl.
      *
      * @throws Throwable when the cache fails: the sets may still be served as they were kept

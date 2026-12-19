@@ -3,12 +3,12 @@
 
 /*
  * The Employee Time Off Request page module: its own styles, scoped under .tor. --c is the form's colour.
- * Its colours are the SwitchCraft theme's tokens where the page links the theme, else its own.
+ * Its colours are the LogicTapcraft theme's tokens where the page links the theme, else its own.
  */
 .tor {
-    --tor-line: var(--sc-field-edge, #808388); --tor-muted: var(--sc-muted, #5f6b76);
-    --tor-red: var(--sc-stop, #c0392b); --tor-green: var(--sc-go, #2e8b57);
-    --tor-field: var(--sc-surface, #fff); --tor-ink: var(--sc-text, #212529); --tor-soft: var(--sc-surface-sunk, #f1f3f5); --tor-border: var(--sc-border, #dee2e6);
+    --tor-line: var(--ltc-field-edge, #808388); --tor-muted: var(--ltc-muted, #5f6b76);
+    --tor-red: var(--ltc-stop, #c0392b); --tor-green: var(--ltc-go, #2e8b57);
+    --tor-field: var(--ltc-surface, #fff); --tor-ink: var(--ltc-text, #212529); --tor-soft: var(--ltc-surface-sunk, #f1f3f5); --tor-border: var(--ltc-border, #dee2e6);
 }
 .tor h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
 .tor-field { margin-bottom: .8rem; border-left: 3px solid var(--c, #466a90); padding-left: .6rem; }
@@ -18,7 +18,7 @@
     border: 1px solid var(--tor-line); border-radius: .45rem; background: var(--tor-field);
 }
 .tor-submit { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
-.tor-btn { font: inherit; font-size: .9rem; font-weight: 600; border: 1px solid var(--sc-accent, #212529); background: var(--sc-accent, #212529); color: var(--sc-on-accent, #fff); border-radius: .45rem; padding: .45rem .9rem; cursor: pointer; }
+.tor-btn { font: inherit; font-size: .9rem; font-weight: 600; border: 1px solid var(--ltc-accent, #212529); background: var(--ltc-accent, #212529); color: var(--ltc-on-accent, #fff); border-radius: .45rem; padding: .45rem .9rem; cursor: pointer; }
 .tor-btn:hover { filter: brightness(.94); }
 .tor-outcome { font-weight: 600; }
 /* Read by a screen reader, never seen: what a run showed or hid (module.js). */

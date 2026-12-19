@@ -1,7 +1,7 @@
 {
   "rules": [
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 1,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 1,
       "target": ["page.title"], "operator_name": "str_=", "criteria": ["Time Off Request"],
       "sub_rule": [
         { "active": 1, "sequence": 1.1, "depends": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ policy.max_days }}"],
@@ -16,7 +16,7 @@
       "description": "On the Time Off Request form: within the office's limits, and not starting on a company holiday."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 2,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 2,
       "target": ["request.type"], "operator_name": "str_=", "criteria": ["Vacation"],
       "sub_rule": [
         { "active": 1, "sequence": 2.1, "depends": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ employee.vacation_allowance }}"],
@@ -27,7 +27,7 @@
       "description": "Vacation: no more than the days the HR system says the employee has available."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 3,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 3,
       "target": ["request.type"], "operator_name": "str_=", "criteria": ["Bereavement"],
       "sub_rule": [
         { "active": 1, "sequence": 3.1, "depends": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ policy.bereavement_days }}"],
@@ -38,7 +38,7 @@
       "description": "Bereavement: longer than the office's bereavement leave gets a warning."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 4,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 4,
       "target": ["request.type"], "operator_name": "str_=", "criteria": ["Sick"],
       "sub_rule": [
         { "active": 1, "sequence": 4.1, "depends": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ policy.sick_note_days }}"],
@@ -49,7 +49,7 @@
       "description": "Sick leave: past the office's limit, a doctor's note is needed."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 5,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 5,
       "target": ["employee.tenure_years"], "operator_name": "between", "criteria": [0, 1],
       "sub_rule": [
         { "active": 1, "sequence": 5.1, "depends": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ policy.first_year_max }}"],
@@ -60,7 +60,7 @@
       "description": "New hires (first year, from the HR system) get the office's first-year limit."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 6,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 6,
       "target": ["request.type"], "operator_name": "in_set", "criteria": ["Bereavement"], "sub_rule": null,
       "on_fail": "LOG", "on_pass": "CONTINUE",
       "reaction": [{ "action": "hide", "scope": "self", "on_condition": "on_fail", "ids": ["grp_relationship"] }],
@@ -68,7 +68,7 @@
       "description": "The Relationship field shows only for bereavement."
     },
     {
-      "active": 1, "type": "SC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 7,
+      "active": 1, "type": "LTC_DEMO_FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 7,
       "target": ["request.days"], "operator_name": "num_<=", "criteria": ["{{ policy.review_days }}"], "sub_rule": null,
       "on_fail": "LOG", "on_pass": "CONTINUE",
       "reaction": [{ "action": "hide", "scope": "self", "on_condition": "on_pass", "ids": ["grp_note"] }],

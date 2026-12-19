@@ -5,19 +5,19 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Services\Values;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
 use stdClass;
 
 /**
- * The rule store as one JSON file, for a host with no database: the rows the switchcraft_rule table would hold,
+ * The rule store as one JSON file, for a host with no database: the rows the logictapcraft_rule table would hold,
  * in the same stored form, written and read by RuleRepository::toRow() and fromRow(), so a rule reads
  * the same from this file as from MySQL. The operator catalog is database/operators.json (the schema
  * file's catalog, row for row).
@@ -45,7 +45,7 @@ use stdClass;
  */
 final class JsonFileRuleRepository extends ArrayRuleRepository
 {
-    private const string ABOUT = 'A SwitchCraft rule store: one row per rule, as the switchcraft_rule table holds it. Written by JsonFileRuleRepository; change it through the repository (Rule Manager), not by hand.';
+    private const string ABOUT = 'A LogicTapcraft rule store: one row per rule, as the logictapcraft_rule table holds it. Written by JsonFileRuleRepository; change it through the repository (Rule Manager), not by hand.';
 
     /** @var array<string, array{id: int, name: string, type: string, description: ?string}> name => operator */
     private readonly array $operators;

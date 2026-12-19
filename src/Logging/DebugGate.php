@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Logging;
+namespace LogicTapcraft\Logging;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -14,7 +14,7 @@ use Stringable;
 use Throwable;
 
 /**
- * The config's debug switch, in front of the host's PSR-3 logger: what SwitchCraft logs through
+ * The config's debug switch, in front of the host's PSR-3 logger: what LogicTapcraft logs through
  * (Config\Services::logger()).
  *
  * Debug on: every line passes to the host's logger as it is.

@@ -5,17 +5,17 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Demo;
+namespace LogicTapcraft\Testing\Demo;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Demo\HeadlessDemo;
+use LogicTapcraft\Demo\HeadlessDemo;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * The headless demo (bin/switchcraft-demo): the demo's own files, run by the PHP engine on the pinned
- * clock (2026-11-15), data loaded first, then the rule set.
+ * The headless demo (bin/logictapcraft-demo): the demo's own files, run by the PHP engine on the pinned
+ * clock (2026-11-15), data loaded first, then the Tap Rules.
  */
 final class HeadlessDemoTest extends DemoTestCase
 {
@@ -30,9 +30,9 @@ final class HeadlessDemoTest extends DemoTestCase
     }
 
     #[Test]
-    public function itRunsTheDemosRuleSetFromItsFiles(): void
+    public function itRunsTheDemosTapRulesFromItsFiles(): void
     {
-        self::assertSame(['type' => 'SC_DEMO_FORM_LOAD', 'area' => 'TIME_OFF_REQUEST', 'rules' => 7, 'cases' => 5, 'today' => '2026-11-15'], $this->demo->about());
+        self::assertSame(['type' => 'LTC_DEMO_FORM_LOAD', 'area' => 'TIME_OFF_REQUEST', 'rules' => 7, 'cases' => 5, 'today' => '2026-11-15'], $this->demo->about());
     }
 
     #[Test]
@@ -118,7 +118,7 @@ final class HeadlessDemoTest extends DemoTestCase
     {
         $text = $this->demo->render($this->demo->runAll());
 
-        self::assertStringStartsWith('SwitchCraft demo: the SC_DEMO_FORM_LOAD · TIME_OFF_REQUEST rule set (7 rules), today 2026-11-15 (UTC)', $text);
+        self::assertStringStartsWith('Logic Tapcraft demo: the LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST Tap Rules (7 rules), today 2026-11-15 (UTC)', $text);
         self::assertStringContainsString("1. Sam asks for 6 days of vacation, three weeks out\n   Sam Rivera · Vacation · 6 days from 2026-12-06\n   → goes through, with 1 warning\n     WARN  Longer than quick approval", $text);
         self::assertStringContainsString("   → stopped\n     STOP  That start date is a company holiday. Pick a working day.", $text);
         self::assertStringNotContainsString('ERROR', $text);
@@ -159,11 +159,11 @@ final class HeadlessDemoTest extends DemoTestCase
     }
 
     #[Test]
-    public function theDemosFormAndRuleSetAreThePageModuleItNames(): void
+    public function theDemosFormAndTapRulesAreThePageModuleItNames(): void
     {
         $module = HeadlessDemo::module(self::DEMO);
         self::assertSame('time-off-request', $module['name']);
-        self::assertSame(['type' => 'SC_DEMO_FORM_LOAD', 'area' => 'TIME_OFF_REQUEST'], $module['ruleset']);
+        self::assertSame(['type' => 'LTC_DEMO_FORM_LOAD', 'area' => 'TIME_OFF_REQUEST'], $module['tap']);
         self::assertSame(realpath(self::DEMO . '/../modules/time-off-request/rules.json'), realpath(HeadlessDemo::rulesFile(self::DEMO)));
     }
 
@@ -181,14 +181,14 @@ final class HeadlessDemoTest extends DemoTestCase
     #[Test]
     public function aModuleWithoutATypeAndAreaIsRefused(): void
     {
-        foreach ([[], ['ruleset' => 'FORM_LOAD'], ['ruleset' => ['type' => 'FORM_LOAD']], ['ruleset' => ['type' => 'A', 'area' => 2]]] as $definition) {
+        foreach ([[], ['tap' => 'FORM_LOAD'], ['tap' => ['type' => 'FORM_LOAD']], ['tap' => ['type' => 'A', 'area' => 2]]] as $definition) {
             $demo = $this->site(['module' => 'form'], $definition);
             $e = self::thrown(static fn() => HeadlessDemo::module($demo), InvalidArgumentException::class);
             self::assertNotNull($e, json_encode($definition));
-            self::assertSame('modules/form/module.json: ruleset must hold a type and an area', $e->getMessage());
+            self::assertSame('modules/form/module.json: tap must hold a type and an area', $e->getMessage());
         }
-        $demo = $this->site(['module' => 'form'], ['ruleset' => ['type' => 'A', 'area' => 'B']]);
-        self::assertSame(['type' => 'A', 'area' => 'B'], HeadlessDemo::module($demo)['ruleset']);
+        $demo = $this->site(['module' => 'form'], ['tap' => ['type' => 'A', 'area' => 'B']]);
+        self::assertSame(['type' => 'A', 'area' => 'B'], HeadlessDemo::module($demo)['tap']);
     }
 
     #[Test]
@@ -206,17 +206,17 @@ final class HeadlessDemoTest extends DemoTestCase
         self::assertSame(['office' => 'O\'Hogan "x"', 'dates' => ['2026-12-25'], 'names' => ['2026-12-25' => 'Christmas Day']], $sources[2]->fetch(['foreign_key' => 'harbor']), 'read from the folder given, recurring days as dates');
         self::assertSame(['max_days' => 10], $sources[1]->fetch(['foreign_key' => 'harbor']), 'one file per source, <name>.json: the record the key names');
         self::assertSame(['max_days' => 7], $sources[1]->fetch(['foreign_key' => 'lakeside']));
-        self::assertSame('no_record', self::thrown(static fn() => $sources[1]->fetch(['foreign_key' => 'ridgeview']), \SwitchCraft\Exceptions\DataSourceException::class)?->reason,
+        self::assertSame('no_record', self::thrown(static fn() => $sources[1]->fetch(['foreign_key' => 'ridgeview']), \LogicTapcraft\Exceptions\DataSourceException::class)?->reason,
             'a key with no record in the file is no record');
         self::assertSame([0, 0, 0], array_map(static fn($s): int => $s->getCacheTTL(), $sources), 'the files may be edited by hand');
-        self::assertSame('no_record', self::thrown(static fn() => $sources[0]->fetch(['foreign_key' => 'sam']), \SwitchCraft\Exceptions\DataSourceException::class)?->reason,
+        self::assertSame('no_record', self::thrown(static fn() => $sources[0]->fetch(['foreign_key' => 'sam']), \LogicTapcraft\Exceptions\DataSourceException::class)?->reason,
             'never the package\'s own data/ when another folder is given');
     }
 
     #[Test]
     public function aModulesOtherSourcesAreNotLoaded(): void
     {
-        $demo = $this->site(['module' => 'form'], ['ruleset' => ['type' => 'A', 'area' => 'B'], 'sources' => [
+        $demo = $this->site(['module' => 'form'], ['tap' => ['type' => 'A', 'area' => 'B'], 'sources' => [
             ['name' => 'request', 'kind' => 'form'], ['name' => 'page', 'kind' => 'page'], ['name' => 'orders', 'kind' => 'loader', 'key' => 'request.id'],
         ]]);
 
@@ -242,9 +242,9 @@ final class HeadlessDemoTest extends DemoTestCase
         return "$public/demo";
     }
 
-    /** The demo reads its rule set through the package's file store: a rules.json that is not a rule file is refused in its words. */
+    /** The demo reads its Tap Rules through the package's file store: a rules.json that is not a rule file is refused in its words. */
     #[Test]
-    public function itReadsItsRuleSetThroughTheFileStore(): void
+    public function itReadsItsTapRulesThroughTheFileStore(): void
     {
         $public = $this->scratch() . '/public';
         foreach (['demo', 'modules'] as $dir) {

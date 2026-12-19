@@ -4,17 +4,17 @@
     "load": {
       "step": 1,
       "heading": "The form opens: its data loads",
-      "does": "SwitchCraft brings in what the rules need from systems outside it: the employee's record from the HR system, then that office's Policies and Holiday schedule."
+      "does": "Tapcraft brings in what the rules need from systems outside it: the employee's record from the HR system, then that office's Policies and Holiday schedule."
     },
-    "ruleset": {
+    "tap": {
       "step": 2,
-      "heading": "The form's rule set runs",
-      "does": "The app asks SwitchCraft for its rule set by type and area. On load, and again on every change, it shows or hides parts of the form and finds what would stop or warn."
+      "heading": "The form's Tap Rules run",
+      "does": "The app asks Tapcraft for its Tap Rules by type and area. On load, and again on every change, it shows or hides parts of the form and finds what would stop or warn."
     },
     "submit": {
       "step": 3,
       "heading": "Submit is pressed",
-      "does": "The app runs the same rule set once more and acts on the answer: stop the submit, or let it through with warnings."
+      "does": "The app runs the same Tap Rules once more and acts on the answer: stop the submit, or let it through with warnings."
     }
   }
 }

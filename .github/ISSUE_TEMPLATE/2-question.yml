@@ -2,7 +2,7 @@
 # Copyright 2026 James F. Hogan, Jr.
 
 name: A question
-description: Something you'd like to do with SwitchCraft.
+description: Something you'd like to do with LogicTapcraft.
 labels: [question]
 body:
   - type: textarea

@@ -5,21 +5,21 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Cases;
+namespace LogicTapcraft\Cases;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Services\EvaluationMethod;
-use SwitchCraft\Services\SwitchCraftService;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\LogicTapcraftService;
+use LogicTapcraft\Services\Values;
 use JsonException;
 use Psr\Log\NullLogger;
 use stdClass;
 use Throwable;
 
 /**
- * Your rules, tested from their files: a rules folder read as rule sets with their cases, each case run
+ * Your rules, tested from their files: a rules folder read as Tap Rules with their cases, each case run
  * on its whole set and held to what it expects and to its full result, recorded once. RuleCasesTestCase runs it
  * in your PHPUnit suite; public/testing/ruleCases.js runs the same files through the JS engine.
  *
@@ -33,13 +33,13 @@ use Throwable;
  * case {name, rule?, scenario?, today?, data_sources, unavailable?, expect, page?}: expect is the verdict
  * (success, conclusion_by), passed per rule evaluated, the reason of each rule that dropped out, and the
  * reactions triggered as "<seq> <on_condition> <action> [<scope>] [<ids>]" (a script's ids left out).
- * A results file holds each case's whole result, written by record mode (SWITCHCRAFT_CASES_RECORD=1) and
+ * A results file holds each case's whole result, written by record mode (LOGICTAPCRAFT_CASES_RECORD=1) and
  * reviewed as code: a change to any rule, message or reaction shows in its diff.
  */
 final class RuleCases
 {
-    /** The environment variable that switches record mode on: SWITCHCRAFT_CASES_RECORD=1. */
-    public const string RECORD = 'SWITCHCRAFT_CASES_RECORD';
+    /** The environment variable that switches record mode on: LOGICTAPCRAFT_CASES_RECORD=1. */
+    public const string RECORD = 'LOGICTAPCRAFT_CASES_RECORD';
 
     /** The keys a case may hold, in order; name, data_sources and expect are required. */
     public const array CASE_KEYS = ['name', 'rule', 'scenario', 'today', 'data_sources', 'unavailable', 'expect', 'page'];
@@ -117,7 +117,7 @@ final class RuleCases
 
     /**
      * One case's decision, ready to make: each call builds the engine over the set and the case's data and
-     * evaluates, as result() does, a throw left to the caller. vendor/bin/switchcraft-benchmark times it.
+     * evaluates, as result() does, a throw left to the caller. vendor/bin/logictapcraft-benchmark times it.
      *
      * @param array<string, callable(array<string, mixed>, array<string, mixed>): void> $handlers
      * @return Closure(): array<string, mixed>
@@ -131,7 +131,7 @@ final class RuleCases
         $unavailable = array_map(static fn(string $reason): array => ['reason' => $reason], (array) ($case['unavailable'] ?? []));
         $sources = (array) $case['data_sources'];
         $logger = new NullLogger();
-        return static fn(): array => (new SwitchCraftService(new EvaluationMethod($logger, $now), $logger, $theSet['rules'], $sources,
+        return static fn(): array => (new LogicTapcraftService(new EvaluationMethod($logger, $now), $logger, $theSet['rules'], $sources,
             $handlers, $unavailable, ['type' => $theSet['type'], 'area' => $theSet['area']]))->runEvaluation();
     }
 
@@ -363,7 +363,7 @@ final class RuleCases
         return (string) Values::json($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
-    /** Whether record mode is on: SWITCHCRAFT_CASES_RECORD=1. It writes the record; it never skips a check. */
+    /** Whether record mode is on: LOGICTAPCRAFT_CASES_RECORD=1. It writes the record; it never skips a check. */
     public static function recording(): bool
     {
         return getenv(self::RECORD) === '1';

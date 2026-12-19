@@ -86,11 +86,11 @@ export function createReactions({ document, log }) {
     }
 
     /**
-     * Locks one field and marks it `switchcraft-readonly` and `aria-readonly`. A field already marked is left as it is, so
+     * Locks one field and marks it `logictapcraft-readonly` and `aria-readonly`. A field already marked is left as it is, so
      * a rule that fires again adds nothing. Answers false for a field the reaction cannot lock.
      */
     function lock(el) {
-        if (el.classList.contains('switchcraft-readonly')) return true;
+        if (el.classList.contains('logictapcraft-readonly')) return true;
         const tag = el.tagName;
         const type = el.type;
 
@@ -105,13 +105,13 @@ export function createReactions({ document, log }) {
         } else {
             return false;
         }
-        el.classList.add('switchcraft-readonly');
+        el.classList.add('logictapcraft-readonly');
         // Said to a screen reader too: a select or a box that refuses a change is otherwise silent about why.
         el.setAttribute('aria-readonly', 'true');
         return true;
     }
 
-    const switchCraftActionHandlers = {
+    const logicTapcraftActionHandlers = {
         remove(reactionList) {
 
             reactionList.forEach(({ ids, scope = 'self' }) => {
@@ -212,7 +212,7 @@ export function createReactions({ document, log }) {
         });
 
         Object.entries(actionsToRun).forEach(([actionName, reactionsForAction]) => {
-            const handler = switchCraftActionHandlers[actionName];
+            const handler = logicTapcraftActionHandlers[actionName];
 
             if (typeof handler === 'function') {
                 handler(reactionsForAction, sources);

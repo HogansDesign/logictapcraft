@@ -9,8 +9,8 @@
  * pressing a card opens its detail below the cards, a table ranked by what it measures, and pressing it again
  * closes it. A column's heading sorts the table.
  *
- *   import { SwitchCraftHitsReport } from '/switchcraft/editor/hits-report.js';
- *   new SwitchCraftHitsReport(document.getElementById('rule-hits'), { config }).mount();
+ *   import { LogicTapcraftHitsReport } from '/logictapcraft/editor/hits-report.js';
+ *   new LogicTapcraftHitsReport(document.getElementById('rule-hits'), { config }).mount();
  *
  * Given ruleLink, a page's address with {id} in it, each rule's set in a table links there: the Rule Editor's page,
  * mounted with that id as its rule option, opens the rule ('/rules?rule={id}').
@@ -52,12 +52,12 @@ const named = (r) => `${set(r)}, rule ${r.sequence}`;
 const leader = (rows, card) => (rows.length === 0 ? { value: '–', caption: 'Nothing in this window.' } : card(rows[0]));
 
 const RULE_COLUMNS = [
-    { key: 'set', label: 'Rule set', value: set, links: true },
+    { key: 'set', label: 'Tap Rules', value: set, links: true },
     { key: 'sequence', label: 'Rule', value: (r) => r.sequence, numeric: true },
 ];
 /** A rule's hits, as every view that counts them means them. */
 const HITS = { key: 'hits', label: 'Hits', value: (r) => r.hits, numeric: true,
-    about: 'The runs of its rule set it took part in: evaluated (passed or failed) or dropped out.' };
+    about: 'The runs of its tap it took part in: evaluated (passed or failed) or dropped out.' };
 
 /**
  * Each view: its key in the report, its heading, what it measures and how (about), its card, and its columns
@@ -143,19 +143,19 @@ export function sortRows(rows, column, direction = 'descending') {
     }).map(([row]) => row);
 }
 
-export class SwitchCraftHitsReport {
+export class LogicTapcraftHitsReport {
     /**
      * @param {HTMLElement} root
      * @param {{config?: object, endpoint?: string, title?: string, heading?: number, fetchOptions?: RequestInit, docs?: string|false, ruleLink?: string|null}} options
-     *        config: the SwitchCraft configuration, whose endpoints.editor is where the report is read; endpoint: an
+     *        config: the LogicTapcraft configuration, whose endpoints.editor is where the report is read; endpoint: an
      *        address given in code, used in place of the config's; heading: the title's level (1 to 4), each view's one
      *        below; docs: where the docs are (DOCS by default; false for no links); ruleLink: where a rule opens in the
      *        Rule Editor, {id} its id (null, the default: a rule's set is text)
      */
     constructor(root, { config, endpoint, title = 'Rule Hits', heading = 2, fetchOptions = {}, docs = DOCS, ruleLink = null } = {}) {
-        if (!root) throw new Error('SwitchCraftHitsReport: a root element is required.');
+        if (!root) throw new Error('LogicTapcraftHitsReport: a root element is required.');
         const address = endpoint ?? (config?.endpoints === undefined ? undefined : readEndpoints(config.endpoints).editor);
-        if (!address) throw new Error('SwitchCraftHitsReport: no endpoint: set endpoints.editor in the SwitchCraft config, or pass endpoint.');
+        if (!address) throw new Error('LogicTapcraftHitsReport: no endpoint: set endpoints.editor in the Tapcraft config, or pass endpoint.');
         if (![1, 2, 3, 4].includes(heading)) throw new Error(`Invalid heading: ${JSON.stringify(heading)} (the title's level, 1 to 4)`);
         if (ruleLink !== null && !(typeof ruleLink === 'string' && ruleLink.includes('{id}'))) throw new Error(`Invalid ruleLink: ${JSON.stringify(ruleLink)} (an address with {id} in it, or null)`);
         this.ruleLink = ruleLink;
@@ -173,16 +173,16 @@ export class SwitchCraftHitsReport {
 
     /** Draws the report and reads its first window. */
     async mount() {
-        this.root.classList.add('sc-editor', 'sc-hits');
+        this.root.classList.add('ltc-editor', 'ltc-hits');
         announcer();
-        const select = el('select', { id: 'sc-hits-days', class: 'sc-input', onchange: (e) => this.load(Number(e.target.value)) },
+        const select = el('select', { id: 'ltc-hits-days', class: 'ltc-input', onchange: (e) => this.load(Number(e.target.value)) },
             WINDOWS.map(d => el('option', { value: d, selected: d === this.days }, d === 1 ? 'The last day' : `The last ${d} days`)));
-        this.status = el('p', { class: 'sc-muted sc-hits-totals', role: 'status' });
-        this.body = el('div', { class: 'sc-hits-views' });
+        this.status = el('p', { class: 'ltc-muted ltc-hits-totals', role: 'status' });
+        this.body = el('div', { class: 'ltc-hits-views' });
         this.root.replaceChildren(
             titled(`h${this.heading}`, this.title, docsLink(this.docs, 'guides/rule-hits', 'How rule hits work')),
             // The window and what it holds, on one line: the totals beside the choice that sets them.
-            el('div', { class: 'sc-hits-window' }, el('label', { for: 'sc-hits-days' }, 'Window'), select, this.status),
+            el('div', { class: 'ltc-hits-window' }, el('label', { for: 'ltc-hits-days' }, 'Window'), select, this.status),
             this.body,
         );
         await this.load(this.days);
@@ -197,7 +197,7 @@ export class SwitchCraftHitsReport {
             this.report = null;
             this.body.replaceChildren();
             this.status.textContent = body?.error_code === 'NO_HITS'
-                ? 'Rule hits are off: no run is recorded. Turn on hits in the SwitchCraft config to start.'
+                ? 'Rule hits are off: no run is recorded. Turn on hits in the Tapcraft config to start.'
                 : (body?.error ?? `The report could not be read (${status}).`);
             return;
         }
@@ -224,10 +224,10 @@ export class SwitchCraftHitsReport {
 
     draw() {
         const notes = this.report.recording_since === null ? ['Nothing is recorded yet.'] : [];
-        this.cards = el('ul', { class: 'sc-hits-cards', 'aria-label': 'The report at a glance' }, VIEWS.map(view => this.card(view)));
-        this.detail = el('div', { id: 'sc-hits-detail', class: 'sc-hits-detail' });
+        this.cards = el('ul', { class: 'ltc-hits-cards', 'aria-label': 'The report at a glance' }, VIEWS.map(view => this.card(view)));
+        this.detail = el('div', { id: 'ltc-hits-detail', class: 'ltc-hits-detail' });
         this.body.replaceChildren(
-            ...notes.map(n => el('p', { class: 'sc-hits-note' }, n)),
+            ...notes.map(n => el('p', { class: 'ltc-hits-note' }, n)),
             this.cards,
             this.detail,
         );
@@ -239,20 +239,20 @@ export class SwitchCraftHitsReport {
         const { value, caption } = view.card(this.report);
         return el('li', {},
             el('button', {
-                type: 'button', id: `sc-hits-card-${view.key}`, class: `sc-hits-card sc-hits-tone-${view.tone}`,
-                'aria-expanded': String(this.open === view.key), 'aria-controls': 'sc-hits-detail',
+                type: 'button', id: `ltc-hits-card-${view.key}`, class: `ltc-hits-card ltc-hits-tone-${view.tone}`,
+                'aria-expanded': String(this.open === view.key), 'aria-controls': 'ltc-hits-detail',
                 onclick: () => this.toggle(view),
             },
-            el('span', { class: 'sc-hits-card-title' }, view.title),
-            el('span', { class: 'sc-hits-card-value' }, value),
-            el('span', { class: 'sc-hits-card-caption' }, caption)));
+            el('span', { class: 'ltc-hits-card-title' }, view.title),
+            el('span', { class: 'ltc-hits-card-value' }, value),
+            el('span', { class: 'ltc-hits-card-caption' }, caption)));
     }
 
     /** Opens a view's detail, or closes it when it is the one open. The focus stays on its card. */
     toggle(view) {
         this.open = this.open === view.key ? null : view.key;
-        for (const button of this.cards.querySelectorAll('.sc-hits-card')) {
-            button.setAttribute('aria-expanded', String(button.id === `sc-hits-card-${this.open}`));
+        for (const button of this.cards.querySelectorAll('.ltc-hits-card')) {
+            button.setAttribute('aria-expanded', String(button.id === `ltc-hits-card-${this.open}`));
         }
         this.showDetail();
         if (this.open === null) {
@@ -271,29 +271,29 @@ export class SwitchCraftHitsReport {
 
     section(view) {
         const level = Math.min(this.heading + 1, 6);
-        const id = `sc-hits-${view.key}`;
+        const id = `ltc-hits-${view.key}`;
         let rows = view.rows(this.report);
         const sort = this.sorted[view.key];
         if (sort) rows = sortRows(rows, view.columns.find(c => c.key === sort.column), sort.direction);
         const more = view.key === 'never_met' && this.report.never_met.count > rows.length
-            ? el('p', { class: 'sc-muted' }, `The first ${rows.length} of ${this.report.never_met.count}, by rule set.`) : null;
+            ? el('p', { class: 'ltc-muted' }, `The first ${rows.length} of ${this.report.never_met.count}, by Tap Rules.`) : null;
         // Never met reads only as far back as the record: said here, where it matters, when recording began inside the window.
         const since = this.report.recording_since;
         const young = view.key === 'never_met' && since !== null && Date.parse(since.replace(' ', 'T') + 'Z') > Date.now() - this.days * 86_400_000
-            ? el('p', { class: 'sc-muted sc-hits-since' }, `Recording began ${since.slice(0, 16)} UTC: a rule here may only be new to the record.`) : null;
-        const table = rows.length === 0 ? el('p', { class: 'sc-muted' }, 'Nothing in this window.') : el('table', { class: 'sc-hits-table' },
-            el('caption', { class: 'sc-visually-hidden' }, view.title),
+            ? el('p', { class: 'ltc-muted ltc-hits-since' }, `Recording began ${since.slice(0, 16)} UTC: a rule here may only be new to the record.`) : null;
+        const table = rows.length === 0 ? el('p', { class: 'ltc-muted' }, 'Nothing in this window.') : el('table', { class: 'ltc-hits-table' },
+            el('caption', { class: 'ltc-visually-hidden' }, view.title),
             el('thead', {}, el('tr', {}, view.columns.map(column => {
                 const current = sort?.column === column.key ? sort.direction : null;
-                return el('th', { scope: 'col', 'aria-sort': current ?? 'none', class: column.numeric ? 'sc-num' : null },
-                    el('button', { type: 'button', class: 'sc-hits-sort', onclick: () => this.sortBy(view, column) },
-                        column.label, el('span', { class: 'sc-visually-hidden' }, current ? `, sorted ${current}` : ', sort')));
+                return el('th', { scope: 'col', 'aria-sort': current ?? 'none', class: column.numeric ? 'ltc-num' : null },
+                    el('button', { type: 'button', class: 'ltc-hits-sort', onclick: () => this.sortBy(view, column) },
+                        column.label, el('span', { class: 'ltc-visually-hidden' }, current ? `, sorted ${current}` : ', sort')));
             }))),
             el('tbody', {}, rows.map(row => el('tr', {}, view.columns.map(column =>
-                el('td', { class: column.numeric ? 'sc-num' : null }, this.cell(column, row)))))));
-        return el('section', { class: 'sc-hits-view', 'aria-labelledby': id },
+                el('td', { class: column.numeric ? 'ltc-num' : null }, this.cell(column, row)))))));
+        return el('section', { class: 'ltc-hits-view', 'aria-labelledby': id },
             el(`h${level}`, { id }, view.title),
-            el('p', { class: 'sc-muted' }, view.about),
+            el('p', { class: 'ltc-muted' }, view.about),
             more,
             young,
             this.key(view),
@@ -303,7 +303,7 @@ export class SwitchCraftHitsReport {
     /** Under a view's heading, what each column whose label is not plain on its own counts. */
     key(view) {
         const noted = view.columns.filter(c => c.about);
-        return el('dl', { class: 'sc-hits-key', 'aria-label': `${view.title}: what each column counts` },
+        return el('dl', { class: 'ltc-hits-key', 'aria-label': `${view.title}: what each column counts` },
             noted.flatMap(c => [el('dt', {}, c.label), el('dd', {}, c.about)]));
     }
 
@@ -312,7 +312,7 @@ export class SwitchCraftHitsReport {
         const text = column.show ? column.show(row) : String(column.value(row));
         if (!column.links || this.ruleLink === null) return text;
         return el('a', { href: this.ruleLink.replaceAll('{id}', encodeURIComponent(row.rule_id)) },
-            text, el('span', { class: 'sc-visually-hidden' }, `, rule ${row.sequence}: open it in the Rule Editor`));
+            text, el('span', { class: 'ltc-visually-hidden' }, `, rule ${row.sequence}: open it in the Rule Editor`));
     }
 
     /** Sorts a view by a column: descending first, then each press the other way. The focus stays on its heading. */
@@ -322,9 +322,9 @@ export class SwitchCraftHitsReport {
         this.sorted[view.key] = { column: column.key, direction };
         const fresh = this.section(view);
         this.detail.replaceChildren(fresh);
-        [...fresh.querySelectorAll('.sc-hits-sort')][view.columns.indexOf(column)]?.focus();
+        [...fresh.querySelectorAll('.ltc-hits-sort')][view.columns.indexOf(column)]?.focus();
         announce(`${view.title} sorted by ${column.label}, ${direction}.`);
     }
 }
 
-export default SwitchCraftHitsReport;
+export default LogicTapcraftHitsReport;
