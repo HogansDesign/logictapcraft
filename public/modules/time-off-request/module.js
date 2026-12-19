@@ -2,10 +2,10 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * The Employee Time Off Request page module: a form guarded by its rule set, mountable on any page.
+ * The Employee Time Off Request page module: a form guarded by its Tap Rules, mountable on any page.
  *
- *   import { mount } from '/switchcraft/modules/time-off-request/module.js';
- *   const tor = await mount(el, { switchCraft, log, onResult });
+ *   import { mount } from '/logictapcraft/modules/time-off-request/module.js';
+ *   const tor = await mount(el, { logicTapcraft, log, onResult });
  *   tor.run();        // load its data and evaluate now (it also runs on every change)
  *   tor.unmount();    // take the form away; no callback fires after it
  *
@@ -14,8 +14,8 @@
  * rule definitions (rules.json, the set module.json names: the demo rules), its source chain
  * (module.json: the signed-in employee's record from page.user, then that office's policy and holidays;
  * the default start, three weeks on, moves past that office's holidays while it is untouched)
- * and when it evaluates (on mount, on every change, on Submit). The host owns where rules and data come from: it builds `switchCraft`
- * (createSwitchCraft) with its rules (rules() here, or the same rules from its own store), its transport
+ * and when it evaluates (on mount, on every change, on Submit). The host owns where rules and data come from: it builds `logicTapcraft`
+ * (createLogicTapcraft) with its rules (rules() here, or the same rules from its own store), its transport
  * and the document the reactions act on.
  *
  * onResult(run) is called after each evaluation with
@@ -61,11 +61,11 @@ function firstDayOutside(day, avoid) {
 
 /** The module's stylesheet, linked once per document. */
 function linkStyles(doc) {
-    if (doc.querySelector('link[data-switchcraft-module="time-off-request"]')) return;
+    if (doc.querySelector('link[data-logictapcraft-module="time-off-request"]')) return;
     const link = doc.createElement('link');
     link.rel = 'stylesheet';
     link.href = new URL('module.css', HERE).href;
-    link.dataset.switchcraftModule = 'time-off-request';
+    link.dataset.logictapcraftModule = 'time-off-request';
     doc.head.append(link);
 }
 
@@ -84,15 +84,15 @@ export function rules() {
 /**
  * @param {Element}  el                  where the form goes; its contents are replaced
  * @param {object}   host
- * @param {object}   host.switchCraft    the host's engine (createSwitchCraft), with a transport
+ * @param {object}   host.logicTapcraft    the host's engine (createLogicTapcraft), with a transport
  * @param {object}   [host.log]          a devLogger-shaped logger for the module's own lines
  * @param {function} [host.onResult]     (run) => void, after each evaluation
  * @returns {Promise<{definition: object, run: function, submit: function, unmount: function}>}
  */
-export async function mount(el, { switchCraft, log = null, onResult = () => {} } = {}) {
+export async function mount(el, { logicTapcraft, log = null, onResult = () => {} } = {}) {
     if (!el || typeof el.replaceChildren !== 'function') throw new Error('time-off-request: mount() needs an element');
-    if (!switchCraft || typeof switchCraft.evaluate !== 'function' || typeof switchCraft.load !== 'function') {
-        throw new Error('time-off-request: mount() needs { switchCraft } from createSwitchCraft(), with a transport');
+    if (!logicTapcraft || typeof logicTapcraft.evaluate !== 'function' || typeof logicTapcraft.load !== 'function') {
+        throw new Error('time-off-request: mount() needs { logicTapcraft } from createLogicTapcraft(), with a transport');
     }
     const def = await definition();
     const markup = (await files)[1];
@@ -128,7 +128,7 @@ export async function mount(el, { switchCraft, log = null, onResult = () => {} }
     }
 
     const loaders = def.sources.filter(s => s.kind === 'loader');
-    const { type, area } = def.ruleset;
+    const { type, area } = def.tap;
     let mounted = true;
     let timer = null;
     let latest = 0;
@@ -139,7 +139,7 @@ export async function mount(el, { switchCraft, log = null, onResult = () => {} }
 
     /**
      * One evaluation: each loader loaded by its key (read from the form or an earlier source), the
-     * screen restored (a hide is one-way), then the rule set. Runs one at a time, so one run's data
+     * screen restored (a hide is one-way), then the Tap Rules. Runs one at a time, so one run's data
      * never lands in another's; a run asked for while another waits replaces it. A run that fails
      * rejects for its caller and is logged; the runs after it still run.
      */
@@ -155,7 +155,7 @@ export async function mount(el, { switchCraft, log = null, onResult = () => {} }
             for (const src of loaders) {
                 const key = read(known, src.key);
                 keys[src.name] = key === undefined || key === null ? '' : String(key);
-                sources[src.name] = await switchCraft.load(src.name, keys[src.name]);
+                sources[src.name] = await logicTapcraft.load(src.name, keys[src.name]);
                 known[src.name] = sources[src.name];
                 if (!mounted) return null;
             }
@@ -170,7 +170,7 @@ export async function mount(el, { switchCraft, log = null, onResult = () => {} }
                 const node = doc.getElementById(elId);
                 if (node && el.contains(node)) node.style.display = '';
             }
-            const result = await switchCraft.evaluate(type, area, { page, request });
+            const result = await logicTapcraft.evaluate(type, area, { page, request });
             if (!mounted) return null;
             log?.debug?.('time-off-request: evaluated', { keys, success: result.success });
             if (submitted) answer(result);

@@ -2,16 +2,16 @@
 <!-- summary: Wired areas, building the context, calling the engine, acting on and reporting the result -->
 # Integrating a Host
 
-_Last updated: 2026-12-12 13:27:33 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
-This guide covers how a host application calls SwitchCraft at a checkpoint, and what it owes in return.
+This guide covers how a host application calls Logic Tapcraft at a checkpoint, and what it owes in return.
 
 ---
 
 ## 1. Declare your wired areas
 
 **You choose the type and the area.** Neither is a fixed list: they're groupings your app uses to
-ask for the rule set that applies at a moment, `evaluate(type, area)`. Pick few, and pick them on
+ask for the Tap Rules that apply at a moment, `evaluate(type, area)`. Pick few, and pick them on
 purpose, e.g. `STATUS · APPROVED` for a status change, `FORM_LOAD · TIME_OFF_REQUEST` for a form.
 
 Keep one table of every place you evaluate. Show the same table in Rule Manager's help panel. A rule
@@ -34,32 +34,32 @@ way nobody writes rules for an area that will never be evaluated.
 ## 2. Build the context, then evaluate
 
 ```javascript
-import { createSwitchCraft, devLogger } from '/switchcraft/js/switchcraft.js';
+import { createLogicTapcraft, devLogger } from '/logictapcraft/js/logictapcraft.js';
 
-const switchCraft = createSwitchCraft({ transport: myBackendCall });   // once per page
+const logicTapcraft = createLogicTapcraft({ transport: myBackendCall });   // once per page
 
-async function switchCraftCheck(type, area) {
+async function logicTapcraftCheck(type, area) {
     try {
         // load() never rejects: a source with no record, or a backend that is down, is recorded as
         // unavailable, and only the rules that read it drop out (named in engine_error).
-        await switchCraft.load('tenant_configuration', tenantId);
-        await switchCraft.load('user_authorization', currentUser);
+        await logicTapcraft.load('tenant_configuration', tenantId);
+        await logicTapcraft.load('user_authorization', currentUser);
 
         // The form is given inline; it merges over the loaded sources.
-        return await switchCraft.evaluate(type, area, { request: serializeForm('#time_off_form') });
+        return await logicTapcraft.evaluate(type, area, { request: serializeForm('#time_off_form') });
     } catch (err) {
         // Same shape as an engine failure, so the caller has exactly one test.
-        return switchCraft.unevaluated(err?.message || 'SwitchCraft check failed');
+        return logicTapcraft.unevaluated(err?.message || 'LogicTapcraft check failed');
     }
 }
 ```
 
-**Load sources with `switchCraft.load()`**, never by fetching them yourself and passing `null` in: only
+**Load sources with `logicTapcraft.load()`**, never by fetching them yourself and passing `null` in: only
 `load()` tells the engine a source could not be had. A source that can't be had (no record, the
 backend down, data that is not JSON) takes out only the rules that read it, each an entry of
 `engine_error.dropped` with the source, the reason, what it was loaded with and the paths it reads. Every other
 rule still applies, a `RESTRICT` included: a vendor that is down costs the rules that depend on
-it, never the user's work. Register a lazy source before `switchCraftCheck()`, and only while an active
+it, never the user's work. Register a lazy source before `logicTapcraftCheck()`, and only while an active
 rule in that area reads it.
 
 ### The demo's form, wired the same way
@@ -70,12 +70,12 @@ takes itself, with its own form and its own elements.
 
 | Step | In the demo | In your page |
 |---|---|---|
-| 1. Build the engine, once per page | [`demo.js`](../../public/demo/demo.js): `createSwitchCraft({ config, rules, transport, document, logger })` | `createSwitchCraft({ config, transport: httpTransport(config) })`: rules and data from your backend; `document` is your page, the default |
+| 1. Build the engine, once per page | [`demo.js`](../../public/demo/demo.js): `createLogicTapcraft({ config, rules, transport, document, logger })` | `createLogicTapcraft({ config, transport: httpTransport(config) })`: rules and data from your backend; `document` is your page, the default |
 | 2. Know who the page is for | [`module.js`](../../public/modules/time-off-request/module.js) `run()`: `page = { title, user }`, `user` from the **Signed in as** choice (simulated) | Your session's user id. The form never asks for it |
 | 3. Read the form | `request` = the form's fields, by name | Your form, serialized |
-| 4. Load each source, keyed by what is already known | [`module.json`](../../public/modules/time-off-request/module.json) lists the sources in loading order, each with the path of its key; `run()` reads each key from what is known so far and calls `switchCraft.load(name, key)`: `employee` by `page.user`, then `policy` and `holidays` by `employee.office` of the record just loaded | One `load()` per source, in order: `load('employee', session.userId)`, then `load('policy', employee.office)` |
+| 4. Load each source, keyed by what is already known | [`module.json`](../../public/modules/time-off-request/module.json) lists the sources in loading order, each with the path of its key; `run()` reads each key from what is known so far and calls `logicTapcraft.load(name, key)`: `employee` by `page.user`, then `policy` and `holidays` by `employee.office` of the record just loaded | One `load()` per source, in order: `load('employee', session.userId)`, then `load('policy', employee.office)` |
 | 5. Your backend answers one record | The `DataLoader` hands the transport `{ action, dataset_name, foreign_key }`; the demo has no backend, so its own transport (in `demo.js`) reads the page's `demo/data/<name>.json` and answers the record under that key, or `no_record` | The shipped `httpTransport` POSTs `{"foreign_key": …}` to `/data-source/{name}`, routed to `DataSourceController`; `DataSourceService` asks your registered `DataSourceInterface`, which looks the key up however it does (a query, an endpoint, a `FileDataSource` with `recordKey`) |
-| 6. Evaluate | `switchCraft.evaluate(type, area, { page, request })`, on open, after each change and on Submit | At each checkpoint you declared (§1) |
+| 6. Evaluate | `logicTapcraft.evaluate(type, area, { page, request })`, on open, after each change and on Submit | At each checkpoint you declared (§1) |
 | 7. Reactions act on your elements | Rules show and hide the module's own elements by id (`grp_relationship`, `grp_note`: its `screen_elements`), in the `document` the engine was given | Your elements' ids, in your page |
 | 8. Act on the answer | Submit: a `RESTRICT` stops it, a `WARN` is noted | §3 below |
 
@@ -87,19 +87,19 @@ another reference.
 The same steps with no module, in a page of your own:
 
 ```javascript
-import { createSwitchCraft } from '/switchcraft/js/switchcraft.js';
-import { httpTransport } from '/switchcraft/transport/httpTransport.js';
-import config from '/assets/switchcraft.config.js';
+import { createLogicTapcraft } from '/logictapcraft/js/logictapcraft.js';
+import { httpTransport } from '/logictapcraft/transport/httpTransport.js';
+import config from '/assets/logictapcraft.config.js';
 
-const switchCraft = createSwitchCraft({ config, transport: httpTransport(config) });
+const logicTapcraft = createLogicTapcraft({ config, transport: httpTransport(config) });
 
 async function check(form, userId) {
     const page = { user: userId };
     const request = Object.fromEntries(new FormData(form));
-    const employee = await switchCraft.load('employee', page.user);
-    await switchCraft.load('policy', employee?.office ?? '');
-    await switchCraft.load('holidays', employee?.office ?? '');
-    return switchCraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { page, request });
+    const employee = await logicTapcraft.load('employee', page.user);
+    await logicTapcraft.load('policy', employee?.office ?? '');
+    await logicTapcraft.load('holidays', employee?.office ?? '');
+    return logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { page, request });
 }
 
 form.addEventListener('change', () => check(form, session.userId));
@@ -108,7 +108,7 @@ form.addEventListener('change', () => check(form, session.userId));
 ## 3. Act on the result: verdict first, then report
 
 ```javascript
-const result = await switchCraftCheck('STATUS', 'APPROVED');
+const result = await logicTapcraftCheck('STATUS', 'APPROVED');
 
 if (!result.success) {
     revertStatusControl();
@@ -119,7 +119,7 @@ result.warnings.forEach(w => showWarning(w.message)); // "Ignore and proceed" is
 if (result.engine_error) {                           // independent of the verdict — never `else`
     const nothingRan = result.evaluations.length === 0;
     const { message, dropped } = result.engine_error;
-    devLogger.error(`SwitchCraft: ${message}`, { dropped });   // one line; each rule dropped beside it
+    devLogger.error(`LogicTapcraft: ${message}`, { dropped });   // one line; each rule dropped beside it
     writeRecordNote([
         nothingRan ? 'The rules could not run for this transition.' : 'Some rules could not run; the others were applied.',
         ...dropped.map(d => `Rule ${d.rule.sequence ?? '?'}: ${d.message}`),   // a sub-rule by its own sequence, 5.1
@@ -154,8 +154,8 @@ The full contract is in [results and failure semantics](../reference/results-and
 ## 5. Ship the styles
 
 Locked fields must look locked in every theme: link the package's starter styles,
-`<link rel="stylesheet" href="/switchcraft/css/switchcraft.css">`, and set its variables to fit, or style
-`.switchcraft-readonly` yourself. See [reactions › page reactions](../reference/reactions.md).
+`<link rel="stylesheet" href="/logictapcraft/css/logictapcraft.css">`, and set its variables to fit, or style
+`.logictapcraft-readonly` yourself. See [reactions › page reactions](../reference/reactions.md).
 
 ## 6. Keep the contract with reaction scripts
 
@@ -165,7 +165,7 @@ that scripts rely on stable. When you must change one, search the rules first
 
 ## 7. Mount the Rule Editor
 
-The editor ships in the package. SwitchCraft has no login: every request asks **your access control**
+The editor ships in the package. Tapcraft has no login: every request asks **your access control**
 first (`AccessControlInterface`, [access](../reference/php-config.md#access)), and anyone it lets use the `rules` section
 can change rules and author page scripts. Wire it to your own sign-in and ACL. Let only IT write `script`
 and `call` reactions ([who writes reactions](../reference/reactions.md#who-writes-reactions)). Give it
@@ -175,23 +175,23 @@ and `call` reactions ([who writes reactions](../reference/reactions.md#who-write
 and writes through any `RuleRepositoryInterface`; the package's `RuleRepository` is the MySQL one.
 
 ```php
-use SwitchCraft\Controllers\EditorController;
-use SwitchCraft\Repositories\RuleRepository;
+use LogicTapcraft\Controllers\EditorController;
+use LogicTapcraft\Repositories\RuleRepository;
 
 $controller = new EditorController(
-    new RuleRepository($pdo),                     // your connection to the switchcraft tables
+    new RuleRepository($pdo),                     // your connection to the logictapcraft tables
     $access,                                         // your AccessControlInterface; its user() is written to updated_by
                                                      // (starter: $services->access(fn(): string => $currentUser->email))
     $services->logger($psrLogger),                   // every save and delete, and failed requests, behind the
                                                      // config's debug (a NullLogger to log nothing)
-    fn(string $event, array $rule, ?array $previous) => $cache->clearRuleSets($rule, $previous), // optional
-    reserved: $services->reserved(),                 // the SC_ sets closed to authors, or as your config says
+    fn(string $event, array $rule, ?array $previous) => $cache->clearTapRules($rule, $previous), // optional
+    reserved: $services->reserved(),                 // the LTC_ sets closed to authors, or as your config says
 );
 
 // GET  {prefix}/rules    GET  {prefix}/operators    POST {prefix}/save    POST {prefix}/history    POST {prefix}/delete
 // history reads a rule's saved versions for the editor's History, where your store keeps them (RuleHistoryInterface).
 // A user your access control does not let use the rules section is answered 403, before anything else.
-// A save into a reserved set (a type or area that starts SC_), or of a rule in one, is 422, its delete
+// A save into a reserved set (a type or area that starts LTC_), or of a rule in one, is 422, its delete
 // 403, both RESERVED, unless your config opens them (php-config › Reserved sets).
 // A body that is not a JSON object is answered 400, an unknown route 404.
 // Pass the body as its raw JSON text: the controller decodes it so an empty {} stays an object. A body
@@ -204,21 +204,21 @@ header('X-Content-Type-Options: nosniff');   // an answer may quote what was ask
 echo json_encode($body);
 ```
 
-**Page.** Serve `vendor/hogansdesign/switchcraft/public/` to the browser (an alias or a copy step)
+**Page.** Serve `vendor/hogansdesign/logictapcraft/public/` to the browser (an alias or a copy step)
 and mount the editor:
 
 ```html
-<link rel="stylesheet" href="/switchcraft/editor/editor.css">
-<div id="switchcraft-editor"></div>
+<link rel="stylesheet" href="/logictapcraft/editor/editor.css">
+<div id="logictapcraft-editor"></div>
 <script type="module">
-  import config from '/assets/switchcraft.config.js';   // endpoints.editor: '/admin/switchcraft', this environment's
-  import { SwitchCraftEditor } from '/switchcraft/editor/editor.js';
-  new SwitchCraftEditor(document.getElementById('switchcraft-editor'), { config }).mount();
+  import config from '/assets/logictapcraft.config.js';   // endpoints.editor: '/admin/logictapcraft', this environment's
+  import { LogicTapcraftEditor } from '/logictapcraft/editor/editor.js';
+  new LogicTapcraftEditor(document.getElementById('logictapcraft-editor'), { config }).mount();
 </script>
 ```
 
 The editor's routes follow the config's `endpoints.editor`, so the address is set once per
-environment ([SwitchCraft configuration](../reference/js-engine.md#switchcraft-configuration)). An
+environment ([Tapcraft configuration](../reference/js-engine.md#tapcraft-configuration)). An
 `endpoint` passed in code is used in its place.
 
 For [the Practice Lane](practice-lane.md), a page of its own, route a second address,
@@ -241,6 +241,6 @@ For a host's own tools, `RuleApiController` answers rule administration in the e
 editor's: `Content-Type` and `Accept` stay `application/json`, and the method and body are the
 editor's.
 
-The styles are scoped under `.sc-editor`, and every colour is a token of the package's theme
-(`--sc-accent`, `--sc-surface`, `--sc-stop`, …), which `editor.css` imports: set a few to match your own
+The styles are scoped under `.ltc-editor`, and every colour is a token of the package's theme
+(`--ltc-accent`, `--ltc-surface`, `--ltc-stop`, …), which `editor.css` imports: set a few to match your own
 look ([theming](theming.md)).

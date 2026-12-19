@@ -2,7 +2,7 @@
 <!-- summary: Why a rule didn't fire: configuration hazards, caches, comparing environments -->
 # Diagnostics
 
-_Last updated: 2026-12-09 22:26:46 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 Rules are configuration, read from a store any tool can write to, so the engine has to survive whatever a
 rule store holds. Each hazard on this page
@@ -17,7 +17,7 @@ acts out of sight of the application's code: a block, a warning, a hidden or rea
 `script` reaction. Search the rules' descriptions for the screen or field, and check the definition
 of each rule found ([your rules are configuration you own](delivering-rules.md#your-rules-are-configuration-you-own)).
 
-All SQL below is MySQL 8. Replace `{schema}` with the schema that holds the switchcraft tables.
+All SQL below is MySQL 8. Replace `{schema}` with the schema that holds the logictapcraft tables.
 
 ---
 
@@ -37,7 +37,7 @@ Rules whose own messages are missing:
 
 ```sql
 SELECT id, active, type, area, sequence, on_fail, on_pass
-FROM {schema}.switchcraft_rule
+FROM {schema}.logictapcraft_rule
 WHERE LOWER(TRIM(COALESCE(pass, ''))) IN ('', 'null')
    OR LOWER(TRIM(COALESCE(fail, ''))) IN ('', 'null')
    OR ((on_fail = 'WARN' OR on_pass = 'WARN') AND LOWER(TRIM(COALESCE(warn, ''))) IN ('', 'null'));
@@ -48,7 +48,7 @@ Sub-rules whose messages are missing, at every index:
 ```sql
 SELECT gr.id, gr.active, gr.type, gr.area, j.idx,
        JSON_UNQUOTE(JSON_EXTRACT(j.depends,'$[0]')) AS first_depends, j.on_fail, j.on_pass
-FROM {schema}.switchcraft_rule gr,
+FROM {schema}.logictapcraft_rule gr,
      JSON_TABLE(COALESCE(gr.sub_rule, CAST('[]' AS JSON)), '$[*]' COLUMNS (
         idx     FOR ORDINALITY,
         depends JSON         PATH '$.depends',
@@ -96,8 +96,8 @@ sees it**, and nothing reports it.
 
 ```sql
 SELECT gr.id, gr.type, gr.area, gr.operator_id
-FROM {schema}.switchcraft_rule gr
-LEFT JOIN {schema}.switchcraft_operator go ON go.id = gr.operator_id
+FROM {schema}.logictapcraft_rule gr
+LEFT JOIN {schema}.logictapcraft_operator go ON go.id = gr.operator_id
 WHERE go.id IS NULL;
 ```
 
@@ -108,7 +108,7 @@ string has the same effect.
 
 ```sql
 SELECT gr.type, gr.area, COUNT(*) AS rows_total, SUM(gr.active = 1) AS rows_active
-FROM {schema}.switchcraft_rule gr
+FROM {schema}.logictapcraft_rule gr
 GROUP BY gr.type, gr.area
 HAVING rows_active = 0
 ORDER BY gr.type, gr.area;
@@ -128,7 +128,7 @@ a key whose name starts with an existing key's name, search the rules:
 
 ```sql
 SELECT id, active, type, area, sequence
-FROM {schema}.switchcraft_rule
+FROM {schema}.logictapcraft_rule
 WHERE target LIKE '%request.start%'
    OR CAST(sub_rule AS CHAR) LIKE '%request.start%'
    OR criteria LIKE '%request.start%';
@@ -139,12 +139,12 @@ as well.
 
 ### Caches
 
-A change saved in the store may not be what an evaluation read yet. Two caches can hold a rule set:
+A change saved in the store may not be what an evaluation read yet. Two caches can hold a tap's rules:
 
 | Cache | Holds | A change shows |
 |---|---|---|
-| The rule cache (the PHP configuration's [`ruleCache`](../reference/php-config.md#the-rule-cache), when on) | Each rule set, per type and area, as it was last deployed | When the author presses **Deploy** (its set) or **Re-Deploy** (every set) in the Rule Editor, or when its `ttl` runs out. A fix saved but not deployed "did nothing" yet; so did a direct data fix or a rule file a release delivered, until Re-Deploy. With debug on, the log says which: `Rule set read from the rule cache.` or `Rule set read from the store and kept in the rule cache.` |
-| The browser's `RuleManager` | Each rule set, per type and area, for the life of the page | On the next page load, or after `invalidateCache()` |
+| The rule cache (the PHP configuration's [`ruleCache`](../reference/php-config.md#the-rule-cache), when on) | Each tap's rules, per type and area, as they were last deployed | When the author presses **Deploy** (its set) or **Re-Deploy** (every set) in the Rule Editor, or when its `ttl` runs out. A fix saved but not deployed "did nothing" yet; so did a direct data fix or a rule file a release delivered, until Re-Deploy. With debug on, the log says which: `Tap Rules read from the rule cache.` or `Tap Rules read from the store and kept in the rule cache.` |
+| The browser's `RuleManager` | Each tap's rules, per type and area, for the life of the page | On the next page load, or after `invalidateCache()` |
 
 ## Comparing environments
 
@@ -160,8 +160,8 @@ SELECT gr.id, gr.active, gr.sequence,
            COALESCE(CAST(gr.reaction AS CHAR),''),
            COALESCE(gr.pass,''), COALESCE(gr.fail,''), COALESCE(gr.warn,'')
        )) AS behaviour_md5
-FROM {schema}.switchcraft_rule gr
-LEFT JOIN {schema}.switchcraft_operator go ON go.id = gr.operator_id
+FROM {schema}.logictapcraft_rule gr
+LEFT JOIN {schema}.logictapcraft_operator go ON go.id = gr.operator_id
 ORDER BY gr.type, gr.area, gr.sequence;
 ```
 

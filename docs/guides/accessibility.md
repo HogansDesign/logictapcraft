@@ -17,7 +17,7 @@ system asks. Each screen's page says what it does in its own row or paragraph:
 | When you… | Keep |
 |---|---|
 | Mount the editor or the lane as your page's main content | `heading: 1`, so its title is the page's heading ([Rule Manager › Options](rule-manager.md#the-editor-as-shipped), [the Practice Lane](practice-lane.md#mounting-it)) |
-| Set the theme's tokens | text at 4.5:1 on its background, and `--sc-field-edge` at 3:1 ([theming](theming.md)) |
+| Set the theme's tokens | text at 4.5:1 on its background, and `--ltc-field-edge` at 3:1 ([theming](theming.md)) |
 | Use reactions that show or hide part of your page | a live region that says what changed, in your words ([reactions](../reference/reactions.md#read-only)) |
 | Alter the starter code | every control's name, the live regions and the focus handling it already has |
 | Write a rule's messages | plain words: a screen reader reads them aloud as written ([writing rules](rule-authoring.md)) |

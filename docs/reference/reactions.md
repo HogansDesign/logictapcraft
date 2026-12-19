@@ -2,7 +2,7 @@
 <!-- summary: `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits -->
 # Reactions
 
-_Last updated: 2026-12-14 23:42:10 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
 A reaction is what a rule's outcome does beyond the verdict: attached to a parent rule or a sub-rule,
 triggered when the outcome its `on_condition` names happens. **A reaction never decides a verdict; it
@@ -11,7 +11,7 @@ are called reactions. **One structure, both ports. The action says where a react
 
 | Action | Runs on | JS engine (the page) | PHP engine (the server) |
 |---|---|---|---|
-| `readonly`, `hide`, `remove` | the page | Acts on the page passed to `createSwitchCraft()` as `document` (none: listed, not acted on) | Listed in the result, nothing more |
+| `readonly`, `hide`, `remove` | the page | Acts on the page passed to `createLogicTapcraft()` as `document` (none: listed, not acted on) | Listed in the result, nothing more |
 | `script` | the page | Runs its one script (base64 in `ids`) | Listed in the result, nothing more |
 | `call` | the host | Listed in the result, nothing more | Hands the reaction to the host's handlers that `ids` names, and lists a receipt for each: see [host handlers](#call-host-handlers) |
 | When | | Once the verdict is reached, inside `evaluate()`, so they have fired when the result comes back | The same, inside `runEvaluation()` |
@@ -29,7 +29,7 @@ handler acts on the server's own verdict and the data it was sent, never on what
 
 **A row never says which port it is for.** The adopter decides that by grouping: its own type and area
 for a set that runs in only one port, a separate table with its own editor, or no database at all.
-SwitchCraft facilitates the adopter's architecture; it never gates it.
+Logic Tapcraft facilitates the adopter's architecture; it never gates it.
 
 ## Who writes reactions
 
@@ -39,7 +39,7 @@ They are for an advanced implementation, and need the rule author and IT working
 
 **Our advice: let only IT write `script` and `call` reactions,** and guard the editor so that other
 authors can't. Who may author what is IT's decision, never the engine's
-([who does what](../concepts/overview.md#who-does-what)). SwitchCraft takes the "great power, great responsibility" approach and enforces none of
+([who does what](../concepts/overview.md#who-does-what)). Tapcraft takes the "great power, great responsibility" approach and enforces none of
 this. The caution is real: a script written by someone who doesn't fully understand it is costly to
 find and to clean up.
 
@@ -49,7 +49,7 @@ find and to clean up.
 
 | Action | Effect | Scope | `ids` |
 |---|---|---|---|
-| `readonly` | Locks a field and adds the `switchcraft-readonly` class: see [read-only](#read-only) | `self`, `parent`, `closest_li` | element ids |
+| `readonly` | Locks a field and adds the `logictapcraft-readonly` class: see [read-only](#read-only) | `self`, `parent`, `closest_li` | element ids |
 | `hide` | `display: none` | `self`, `parent`, `closest_li` | element ids |
 | `remove` | Removes the element | `self`, `parent`, `closest_li` | element ids |
 | `script` | Runs a script on the page: see [scripts](#scripts) | none | exactly one base64 script |
@@ -83,7 +83,7 @@ logger, and the reaction does nothing there.
 | Any other (`file`, `range`, `color`, a button) | Nothing: a WARN names the field and its type |
 
 Every field it locks is also marked `aria-readonly="true"` ([accessibility](../guides/accessibility.md)), so a screen reader says it can't be changed (a
-`select` or a box is otherwise silent about why it refuses). A field already marked `switchcraft-readonly` is
+`select` or a box is otherwise silent about why it refuses). A field already marked `logictapcraft-readonly` is
 left as it is, so a rule that fires again on the same screen adds nothing to it. A container holding no field
 is a WARN.
 
@@ -123,7 +123,7 @@ Anything else is refused with the same message in both ports, for example:
 $handlers = [
     'flagForReview' => function (array $reaction, array $data): void { /* switch a path, set a flag … */ },
 ];
-$result = (new SwitchCraftService($methods, $logger, $rules, $data, $handlers))->runEvaluation();
+$result = (new LogicTapcraftService($methods, $logger, $rules, $data, $handlers))->runEvaluation();
 ```
 
 ```json
@@ -176,11 +176,11 @@ re-evaluated as the user types (the `/demo` form) is restored by the host first,
 again. A rule that should *show* something is written as a `hide` on the opposite condition.
 
 **Locked fields must look locked**, in every theme the host has. The package ships starter styles
-for `.switchcraft-readonly`, `public/css/switchcraft.css` (served at `/switchcraft/css/switchcraft.css`): an
+for `.logictapcraft-readonly`, `public/css/logictapcraft.css` (served at `/logictapcraft/css/logictapcraft.css`): an
 `input`, `select` or `textarea` it locked is greyed with a not-allowed cursor, a box or a choice faded;
 light by default, dark when the browser prefers it (unless the page says `data-theme="light"`) and when
 the page says `data-theme="dark"` or `data-bs-theme="dark"`. Its colours are the variables
-`--switchcraft-readonly-bg`, `-text` and `-border`. Link it, set the variables, or style the class yourself.
+`--logictapcraft-readonly-bg`, `-text` and `-border`. Link it, set the variables, or style the class yourself.
 
 ## Scripts
 
@@ -191,7 +191,7 @@ the page says `data-theme="dark"` or `data-bs-theme="dark"`. Its colours are the
 | Language | Modern JavaScript, as the browsers the host supports run it |
 | Checked | Both `Rule` classes hold `ids` to one entry. Rule Manager refuses to save a script that does not parse: it compiles it as the engine will and never calls it, and shows the browser's syntax error at the script field. The server checks that it is base64 of ASCII. Nothing checks what the script does |
 | At run time | A script that throws (a syntax error included, for one saved around Rule Manager) is logged as `'script' reaction: the script failed`; the verdict and the other reactions stand |
-| Responsibility | **The script is the adopter's code.** What it does, whether it works and its security are its author's to lint, review and test. SwitchCraft runs it as given when its rule's outcome triggers it, and promises nothing more |
+| Responsibility | **The script is the adopter's code.** What it does, whether it works and its security are its author's to lint, review and test. Tapcraft runs it as given when its rule's outcome triggers it, and promises nothing more |
 | Authoring | Written in Rule Manager's script editor. Delivered for review as `reaction-{n}.js` beside `rule_definition.json`, whose `ids` names the file |
 | Shape | A self-invoking function with no parameters. It reads the rule's data through `sources`, a copy of the data sources the engine provides, and reaches the host through the page, as any page script does |
 

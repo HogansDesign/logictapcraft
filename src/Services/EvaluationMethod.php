@@ -5,14 +5,14 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Services;
+namespace LogicTapcraft\Services;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Exceptions\SwitchCraftEngineError;
-use SwitchCraft\Exceptions\MissingFieldException;
-use SwitchCraft\Exceptions\UnreadableBoundException;
-use SwitchCraft\Logging\DebugGate;
+use LogicTapcraft\Exceptions\LogicTapcraftEngineError;
+use LogicTapcraft\Exceptions\MissingFieldException;
+use LogicTapcraft\Exceptions\UnreadableBoundException;
+use LogicTapcraft\Logging\DebugGate;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
@@ -69,7 +69,7 @@ final class EvaluationMethod
 
     /**
      * The rule (or sub-rule, by its own sequence) being evaluated, or null between rules: an operator's
-     * ERROR line carries it, so an author reading only errors can find the rule. SwitchCraftService sets
+     * ERROR line carries it, so an author reading only errors can find the rule. LogicTapcraftService sets
      * it around each rule and sub-rule, as engine/evaluate.js does for the JS operators.
      *
      * @param array{id: int, sequence: int|float}|null $rule
@@ -94,14 +94,14 @@ final class EvaluationMethod
     /**
      * Runs one operator.
      *
-     * @throws SwitchCraftEngineError for an operator the engine doesn't implement
+     * @throws LogicTapcraftEngineError for an operator the engine doesn't implement
      * @throws UnreadableBoundException when a bound path resolves to nothing
      */
     public function run(string $operator, mixed $values, mixed $criteria): bool
     {
         $method = self::OPERATORS[$operator] ?? null;
         if ($method === null) {
-            throw new SwitchCraftEngineError("Unsupported operator: $operator", 'unsupported_operator', ['operator' => $operator]);
+            throw new LogicTapcraftEngineError("Unsupported operator: $operator", 'unsupported_operator', ['operator' => $operator]);
         }
         return $this->$method($values, $criteria);
     }
@@ -211,7 +211,7 @@ final class EvaluationMethod
         return $this->left($values) !== $this->stringCriteria($criteria);
     }
 
-    /** @throws SwitchCraftEngineError when PCRE cannot finish the match */
+    /** @throws LogicTapcraftEngineError when PCRE cannot finish the match */
     private function regex(mixed $values, mixed $criteria): bool
     {
         // A sub-rule hands over its depends values as a list: the first is the one checked. The
@@ -228,7 +228,7 @@ final class EvaluationMethod
         $source = Values::string($path === null ? $entry : (Values::firstScalar($this->entryValue($entry)) ?? ''));
         $outside = Pattern::problem($source);
         if ($outside !== null && $path !== null) {
-            throw SwitchCraftEngineError::notAPattern([$path]);
+            throw LogicTapcraftEngineError::notAPattern([$path]);
         }
         if ($outside !== null) {
             $this->logger->debug('regex() - The pattern is outside the shared regex syntax:',
@@ -239,13 +239,13 @@ final class EvaluationMethod
         // A value past the most a pattern is matched against drops the rule out: a match never runs long.
         $length = (int) preg_match_all('/./su', $value);
         if ($length > Pattern::VALUE_MAX) {
-            throw new SwitchCraftEngineError("the value is $length characters, too long to match (at most " . Pattern::VALUE_MAX . ')');
+            throw new LogicTapcraftEngineError("the value is $length characters, too long to match (at most " . Pattern::VALUE_MAX . ')');
         }
         $result = @preg_match('~^(?:' . Pattern::pcre($source) . ')$~Du', $value);
         if ($result === false) {
             // PCRE gave up (its backtrack limit, say): the check never ran, so the rule drops out
             // rather than failing as if the value had not matched.
-            throw new SwitchCraftEngineError('the pattern could not be matched (' . preg_last_error_msg() . ')');
+            throw new LogicTapcraftEngineError('the pattern could not be matched (' . preg_last_error_msg() . ')');
         }
         return $result === 1;
     }
@@ -387,7 +387,7 @@ final class EvaluationMethod
             return null;
         }
         if ($from > $to) {
-            throw SwitchCraftEngineError::rangeReversed($this->referencesIn($criteria));
+            throw LogicTapcraftEngineError::rangeReversed($this->referencesIn($criteria));
         }
         return [$value, $from, $to];
     }
@@ -427,7 +427,7 @@ final class EvaluationMethod
             }
             // Order is important: [lower, upper], never swapped.
             if ($min > $max) {
-                throw SwitchCraftEngineError::rangeReversed($this->referencesIn($criteria));
+                throw LogicTapcraftEngineError::rangeReversed($this->referencesIn($criteria));
             }
             return $diff >= $min && $diff <= $max;
         }
@@ -510,7 +510,7 @@ final class EvaluationMethod
      * text (str_*). Anything else is the value the author typed, as typed
      * (Rule::criteriaProblem has checked it).
      *
-     * @throws UnreadableBoundException|SwitchCraftEngineError
+     * @throws UnreadableBoundException|LogicTapcraftEngineError
      */
     private function entryValue(mixed $entry): mixed
     {
@@ -524,10 +524,10 @@ final class EvaluationMethod
         }
         self::refuseObjectAt($path, $resolved);
         if (Values::severalValues($resolved)) {
-            throw SwitchCraftEngineError::severalValues([$path]);
+            throw LogicTapcraftEngineError::severalValues([$path]);
         }
         if (Values::holdsNumberOutOfTextRange($resolved)) {
-            throw SwitchCraftEngineError::numberOutOfRange([$path]);
+            throw LogicTapcraftEngineError::numberOutOfRange([$path]);
         }
         return Values::oneValue($resolved);
     }
@@ -572,7 +572,7 @@ final class EvaluationMethod
      * that holds a number outside Values::isTextSafeNumber() is out of range (field_number_out_of_range).
      *
      * @return list<mixed>
-     * @throws MissingFieldException|SwitchCraftEngineError
+     * @throws MissingFieldException|LogicTapcraftEngineError
      */
     private function referenceMembers(string $path): array
     {
@@ -582,10 +582,10 @@ final class EvaluationMethod
         $resolved = $this->getPropertyByPath($path)[0] ?? null;
         self::refuseObjectAt($path, $resolved);
         if (!is_array($resolved)) {
-            throw SwitchCraftEngineError::notASet([$path]);
+            throw LogicTapcraftEngineError::notASet([$path]);
         }
         if (Values::holdsNumberOutOfTextRange($resolved)) {
-            throw SwitchCraftEngineError::numberOutOfRange([$path]);
+            throw LogicTapcraftEngineError::numberOutOfRange([$path]);
         }
         return Values::flatList($resolved);
     }
@@ -626,7 +626,7 @@ final class EvaluationMethod
      * resolves to anything else that is not a number drops it too
      * (field_not_a_number): never a NAN bound that fails the rule as if it were judged.
      *
-     * @throws UnreadableBoundException|SwitchCraftEngineError
+     * @throws UnreadableBoundException|LogicTapcraftEngineError
      */
     private function resolveBound(mixed $c): float
     {
@@ -640,21 +640,21 @@ final class EvaluationMethod
         }
         self::refuseObjectAt($path, $raw);
         if (Values::severalValues($raw)) {
-            throw SwitchCraftEngineError::severalValues([$path]);
+            throw LogicTapcraftEngineError::severalValues([$path]);
         }
         $n = Values::number($raw);
         if (is_nan($n)) {
-            throw SwitchCraftEngineError::notANumber([$path]);
+            throw LogicTapcraftEngineError::notANumber([$path]);
         }
         return $n;
     }
 
-    /** @throws SwitchCraftEngineError when what a reference resolved to is, or holds, an object */
+    /** @throws LogicTapcraftEngineError when what a reference resolved to is, or holds, an object */
     private static function refuseObjectAt(string $path, mixed $resolved): void
     {
         foreach (Values::flatList($resolved) as $v) {
             if ($v instanceof stdClass) {
-                throw SwitchCraftEngineError::notAValue([$path]);
+                throw LogicTapcraftEngineError::notAValue([$path]);
             }
         }
     }

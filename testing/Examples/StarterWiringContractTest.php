@@ -5,17 +5,17 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Examples;
+namespace LogicTapcraft\Testing\Examples;
 
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Config\SwitchCraftConfig;
-use SwitchCraft\Config\Services;
-use SwitchCraft\Controllers\EvaluationController;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\DataSources\MemoryCache;
-use SwitchCraft\Repositories\FileRuleSource;
-use SwitchCraft\Services\DataSourceService;
-use SwitchCraft\Testing\WiringContractTestCase;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Config\LogicTapcraftConfig;
+use LogicTapcraft\Config\Services;
+use LogicTapcraft\Controllers\EvaluationController;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\Repositories\FileRuleSource;
+use LogicTapcraft\Services\DataSourceService;
+use LogicTapcraft\Testing\WiringContractTestCase;
 use Psr\Log\NullLogger;
 
 /**
@@ -48,7 +48,7 @@ final class StarterWiringContractTest extends WiringContractTestCase
     protected function config(): mixed
     {
         return [
-            'rules' => ['store' => 'files', 'file' => sys_get_temp_dir() . '/switchcraft-wiring-check-rules.json'],
+            'rules' => ['store' => 'files', 'file' => sys_get_temp_dir() . '/logictapcraft-wiring-check-rules.json'],
             'debug' => false,
             'dataSources' => ['folder' => __DIR__ . '/data'],
             'access' => [
@@ -61,7 +61,7 @@ final class StarterWiringContractTest extends WiringContractTestCase
 
     protected function access(string $user): AccessControlInterface
     {
-        return (new Services(SwitchCraftConfig::fromArray($this->config())))->access(static fn(): string => $user);
+        return (new Services(LogicTapcraftConfig::fromArray($this->config())))->access(static fn(): string => $user);
     }
 
     /** Each section, with a user whose level reaches it, read from the config's access by level. */

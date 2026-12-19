@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "SwitchCraft HTTP API",
-    "version": "0.1.0-beta.3",
-    "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and rule-set endpoints, evaluation and rule administration.",
-    "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. SwitchCraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
+    "title": "Logic Tapcraft HTTP API",
+    "version": "0.1.0-beta.4",
+    "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
+    "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -12,13 +12,13 @@
   },
   "servers": [
     {
-      "url": "https://your-host.example/switchcraft",
+      "url": "https://your-host.example/logictapcraft",
       "description": "Your host, where you mount the controllers"
     }
   ],
   "tags": [
     { "name": "Evaluation", "description": "One question, one conclusion: `Controllers\\EvaluationController`" },
-    { "name": "Data", "description": "A data source's data and a rule set's rows, for the JS engine in the browser, and its runs recorded: `Controllers\\DataSourceController`, `Controllers\\RuleSetController`, `Controllers\\HitsController`" },
+    { "name": "Data", "description": "A data source's data and a tap's rows, for the JS engine in the browser, and its runs recorded: `Controllers\\DataSourceController`, `Controllers\\TapRulesController`, `Controllers\\HitsController`" },
     { "name": "Rule Editor", "description": "Rule Manager's server side: `Controllers\\EditorController`. Plain JSON bodies, not the envelope" },
     { "name": "Practice Lane", "description": "The Practice Lane's routes over the practice store: `Controllers\\PracticeController`. The Rule Editor's routes answer here too, over the practice store" },
     { "name": "Rule administration", "description": "For your own tools and scripts: `Controllers\\RuleApiController`. Every answer is the envelope" }
@@ -28,7 +28,7 @@
       "post": {
         "tags": ["Evaluation"],
         "operationId": "evaluate",
-        "summary": "Evaluate a rule set on data",
+        "summary": "Evaluate a tap's rules on data",
         "description": "The active rules of (`type`, `area`), evaluated on `data_sources` and on each `load` source fetched by its criteria. A source that can't be had drops only the rules that read it, each named in `engine_error`.",
         "requestBody": {
           "required": true,
@@ -68,15 +68,15 @@
         }
       }
     },
-    "/rule-set": {
+    "/tap-rules": {
       "post": {
         "tags": ["Data"],
-        "operationId": "fetchRuleSet",
-        "summary": "Fetch one rule set's rows, for the JS engine",
+        "operationId": "fetchTapRules",
+        "summary": "Fetch one tap's rows, for the JS engine",
         "description": "The active rules of that exact (`type`, `area`), as stored: from the rule cache when it is on, else the store.",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TapName" } } }
         },
         "responses": {
           "200": {
@@ -235,10 +235,10 @@
       "post": {
         "tags": ["Rule Editor"],
         "operationId": "editorDeploy",
-        "summary": "Deploy one rule set: the rule cache forgets it",
+        "summary": "Deploy one tap's rules: the rule cache forgets it",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TapName" } } }
         },
         "responses": {
           "200": {
@@ -258,7 +258,7 @@
       "post": {
         "tags": ["Rule Editor"],
         "operationId": "editorRedeploy",
-        "summary": "Deploy every rule set",
+        "summary": "Deploy every tap's rules",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "type": "object", "maxProperties": 0 } } }
@@ -280,7 +280,7 @@
       "post": {
         "tags": ["Practice Lane"],
         "operationId": "practiceEvaluate",
-        "summary": "Run it: evaluate a practice rule set, with what the PHP engine logged",
+        "summary": "Run it: evaluate a practice tap's rules, with what the PHP engine logged",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeEvaluationRequest" } } }
@@ -507,7 +507,7 @@
         "summary": "Answered as the editor's: the practice store keeps no rule cache, so `404 NO_RULE_CACHE`",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RuleSetName" } } }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TapName" } } }
         },
         "responses": {
           "403": { "$ref": "#/components/responses/EditorRefused" },
@@ -538,10 +538,10 @@
       "get": {
         "tags": ["Rule administration"],
         "operationId": "listRules",
-        "summary": "Every rule, or one rule set's active rules",
+        "summary": "Every rule, or one tap's active rules",
         "parameters": [
-          { "name": "type", "in": "query", "required": false, "description": "With `area`: one rule set, matched exactly", "schema": { "type": "string" } },
-          { "name": "area", "in": "query", "required": false, "description": "With `type`: one rule set, matched exactly", "schema": { "type": "string" } }
+          { "name": "type", "in": "query", "required": false, "description": "With `area`: one tap's rules, matched exactly", "schema": { "type": "string" } },
+          { "name": "area", "in": "query", "required": false, "description": "With `type`: one tap's rules, matched exactly", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": {
@@ -969,7 +969,7 @@
         }
       },
       "HitsRun": {
-        "description": "One run of the JS engine: its rule set, its result as returned, and its times in whole microseconds",
+        "description": "One run of the JS engine: its Tap Rules, its result as returned, and its times in whole microseconds",
         "type": "object",
         "required": ["type", "area", "result", "elapsed_us", "rule_elapsed_us"],
         "properties": {
@@ -984,7 +984,7 @@
           }
         }
       },
-      "RuleSetName": {
+      "TapName": {
         "type": "object",
         "required": ["type", "area"],
         "properties": {
@@ -1365,7 +1365,7 @@
         "additionalProperties": false,
         "required": ["deployed"],
         "properties": {
-          "deployed": { "$ref": "#/components/schemas/RuleSetName" }
+          "deployed": { "$ref": "#/components/schemas/TapName" }
         }
       },
       "Redeployed": {

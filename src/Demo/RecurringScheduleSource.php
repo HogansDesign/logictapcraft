@@ -5,12 +5,12 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Demo;
+namespace LogicTapcraft\Demo;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\DataSourceInterface;
 
 /**
  * The demo's stand-in for a calendar system: a source whose answer may keep recurring days

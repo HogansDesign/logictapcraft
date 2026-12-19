@@ -4,7 +4,7 @@
 /**
  * From evaluated rules to the answer: drop what can't be used, gather the warnings, reach the verdict,
  * and the one result the engine returns when it can't evaluate at all. The shape is in
- * docs/reference/results-and-failure-semantics.md; the PHP port's is SwitchCraftService::finalEvaluationSummary().
+ * docs/reference/results-and-failure-semantics.md; the PHP port's is LogicTapcraftService::finalEvaluationSummary().
  */
 
 /**
@@ -21,10 +21,10 @@
  * a caller would read as an ordinary pass with nothing to report.
  */
 export function engineUnevaluated(reason, log, where = {}) {
-    // The one line both ports write when nothing was checked (EvaluationController, SwitchCraftService),
+    // The one line both ports write when nothing was checked (EvaluationController, LogicTapcraftService),
     // naming the set (type, area) when it is known, so an alert on UNCHECKED sees either.
     // The sentence is `message`, as engine_error's: `reason` names a code on every other line.
-    log.error('SwitchCraft could not evaluate: proceeding UNCHECKED.', { ...where, message: reason });
+    log.error('LogicTapcraft could not evaluate: proceeding UNCHECKED.', { ...where, message: reason });
 
     return {
         success: true,
@@ -42,7 +42,7 @@ export function engineUnevaluated(reason, log, where = {}) {
 
 /**
  * One entry of engine_error's `dropped`: the rule (its id, and its sequence: a sub-rule's own, 5.1), a
- * reason code, its message and the context it was dropped in. SwitchCraftService::dropped().
+ * reason code, its message and the context it was dropped in. LogicTapcraftService::dropped().
  */
 export function dropped(rule, reason, message, context = {}) {
     return { rule, reason, message, context };
@@ -52,7 +52,7 @@ export function dropped(rule, reason, message, context = {}) {
  * A dropped rule as an ERROR line carries it: the rule, the reason and the context's names (source,
  * fields, column, reads). The message is left out, and so are the criteria a source was loaded with and
  * its detail: they hold data, or the rule's own stored text, and are on the DEBUG line beside it.
- * SwitchCraftService::logDropped().
+ * LogicTapcraftService::logDropped().
  */
 export function logDropped(log, message, entry) {
     const { criteria, detail, ...names } = entry.context ?? {};
@@ -75,7 +75,7 @@ function droppedLine(entries) {
  * The rules and sub-rules that failed and blocked nothing, by what their failure did: a WARN warned, a
  * LOG only logged. A parent counts when it failed; a sub-rule only when it ran (its parent passed, and
  * it is switched on) and failed. The verdict never reads them: they are there so the author can tell a
- * set that passed cleanly from one that passed over failures. SwitchCraftService::failedWithoutBlocking().
+ * set that passed cleanly from one that passed over failures. LogicTapcraftService::failedWithoutBlocking().
  */
 function failedWithoutBlocking(evaluations) {
     const counts = { warned: 0, logged: 0 };
@@ -103,7 +103,7 @@ function setConclusion(results) {
         "conclusion_by": null,
         // Only a set that actually evaluated can report a pass. With nothing evaluated (an empty
         // area, or every rule dropped) there is no verdict to report.
-        "conclusion_notice": results.evaluations.length > 0 ? 'This rule set Passed.' : null,
+        "conclusion_notice": results.evaluations.length > 0 ? 'These Tap Rules Passed.' : null,
         "evaluations": results.evaluations,
         "warnings": results.warnings,
         "failed_without_blocking": failedWithoutBlocking(results.evaluations),
@@ -137,7 +137,7 @@ function setConclusion(results) {
  * The reactions the outcomes triggered, in order: each usable parent's whose on_condition matches its
  * outcome, then (sub-rules run only when the parent passed) each sub-rule's. Each is the reaction as
  * stored, plus where it came from: `sequence`, the parent's (5) or the sub-rule's own (5.1). The PHP
- * port's is SwitchCraftService::triggeredReactions().
+ * port's is LogicTapcraftService::triggeredReactions().
  */
 function triggeredReactions(usable) {
     const triggered = [];
@@ -156,7 +156,7 @@ function triggeredReactions(usable) {
 }
 
 /**
- * Gathers the warnings and reaches the verdict. SwitchCraftService::finalEvaluationSummary().
+ * Gathers the warnings and reaches the verdict. LogicTapcraftService::finalEvaluationSummary().
  *
  * @param results
  * @param engineErrors  dropped() entries collected upstream, reported in engine_error
@@ -229,7 +229,7 @@ export function finalEvaluationSummary(results, engineErrors, log, where = {}) {
     // or the rules' text (INFO and above may reach a host's monitoring). The whole result is at DEBUG.
     log.debug('The result, in full:', { summary });
     // The PHP port's line, in its words and keys (EvaluationController): one alert finds either.
-    log.info('Rule set evaluated.', {
+    log.info('Tap Rules evaluated.', {
         ...where, success: summary.success, conclusion_by: summary.conclusion_by,
         rules: (summary.evaluations || []).length, warnings: (summary.warnings || []).length,
         ...(summary.engine_error ? { engine_error: summary.engine_error.message } : {}),

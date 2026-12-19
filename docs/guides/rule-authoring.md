@@ -2,7 +2,7 @@
 <!-- summary: Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run -->
 # Rule Authoring
 
-_Last updated: 2026-12-12 13:27:33 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 This guide covers how to decide whether something belongs in a rule, how to state it as a
 rule in the rule's own syntax, and how to run it against data. Delivering the rule is covered in [delivering rules](delivering-rules.md). The engine's
@@ -181,7 +181,7 @@ so a check you need must be one that can run.
 | A rule left switched off | The rule is listed | It never runs, nor do its sub-rules | Switch it on once its cases pass |
 | Every rule of an area switched off | Every request goes through | Nothing was checked; the engine logs one ERROR line per evaluation ([an empty area](../reference/results-and-failure-semantics.md#an-empty-area-is-policy-not-oversight)) | Leave one rule on, or find such areas with [diagnostics](diagnostics.md#an-area-whose-last-active-rule-was-switched-off) |
 | A `RESTRICT` that reads data that can be missing or blank | The set passes | The rule dropped out, named in `engine_error`; a `RESTRICT` that dropped out blocks nothing | Where missing data must stop the work, add an `exists` `RESTRICT` on that field, earlier in the sequence |
-| `LOG` on a check that must stop the work | `This rule set Passed.` | The rule failed and only recorded it, as `LOG` means; `failed_without_blocking` counts it | `RESTRICT` |
+| `LOG` on a check that must stop the work | `These Tap Rules Passed.` | The rule failed and only recorded it, as `LOG` means; `failed_without_blocking` counts it | `RESTRICT` |
 | `["policy.allowed_types"]` on `in_set` or `str_=` | The rule runs | It compared the letters `policy.allowed_types`, never the data. (On a number operator the same entry is refused, above) | `["{{ policy.allowed_types }}"]`. The editor cautions as you type |
 
 The [Practice Lane](practice-lane.md#run-it) shows three of these as you practise: **Nothing ran** when no
@@ -207,7 +207,7 @@ without blocking.
   `sequence`, and a passing rule's sub-rules run under it by theirs. Order changes no verdict, but it
   decides what is seen first: the first `RESTRICT` that fails is the message the user sees, reactions
   run in this order, and a reader of the list, the result or the console meets the rules in it.
-  SwitchCraft cannot tell what is critical; the order is the author's. The same holds under a gate:
+  Logic Tapcraft cannot tell what is critical; the order is the author's. The same holds under a gate:
   the most important sub-rules at the top.
 
   | Sequence | Rule | Why here |
@@ -220,7 +220,7 @@ without blocking.
 
   `2.1` is sub-rule 1 of rule 2: a sub-rule's sequence is its place, stored as it is shown, its whole
   part its rule's (2.1, 2.2, … up to 2.9; past nine they take two places, 2.01 … 2.10, and past 99
-  three; a rule has at most 999, as a rule set has at most 999 rules). A sequence is unique in its area (a sub-rule's under its rule); in
+  three; a rule has at most 999, as a tap has at most 999 rules). A sequence is unique in its area (a sub-rule's under its rule); in
   Rule Manager, typing one already used moves that rule, and those after it, one place later.
 - **Pair a date operator with an `exists` rule.** A date operator can't check a missing or blank date:
   its rule drops out (rule 9) and blocks nothing, so a companion `exists` rule blocks it with its own message.
@@ -231,7 +231,7 @@ The editor proves a rule is well formed; only a run proves it does what you mean
 against data you write, in the browser console, and read what the engine logged:
 
 ```javascript
-await switchCraft.testEvaluation('STATUS', 'APPROVED', { request: { days: 12 }, policy: { max_days: 15 } });
+await logicTapcraft.testEvaluation('STATUS', 'APPROVED', { request: { days: 12 }, policy: { max_days: 15 } });
 ```
 
 - **ERROR** lines say which rules dropped out because the engine couldn't check them (a field not in

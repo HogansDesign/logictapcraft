@@ -15,12 +15,12 @@
  * @param {object}   host.log        a devLogger-shaped logger
  * @returns {{fetch: function(string, *, object=): Promise<*>, invalidateCache: function(): void}}
  */
-import { SwitchCraftError } from '../engine/errors.js';
+import { LogicTapcraftError } from '../engine/errors.js';
 import { jsonCopy } from '../engine/values.js';
 
 /**
  * The reasons a data source's refusal carries when the package answers it (DataSourceException::REASONS,
- * through DataSourceController): a refusal with one of them is SwitchCraft's own text, written to be shown.
+ * through DataSourceController): a refusal with one of them is LogicTapcraft's own text, written to be shown.
  * The PHP port lists the same reasons, in the same order.
  */
 export const SOURCE_REASONS = Object.freeze(['not_found', 'already_registered', 'invalid_criteria', 'fetch_failed', 'invalid_data_format', 'not_authorized', 'no_record']);
@@ -35,7 +35,7 @@ export const SOURCE_NAME = /^[A-Za-z](?:[A-Za-z0-9_-]*[A-Za-z0-9])?$/;
 /** Throws, in the PHP port's words, unless `name` is a data source name (SOURCE_NAME). */
 export function checkSourceName(name) {
     if (typeof name !== 'string' || !SOURCE_NAME.test(name)) {
-        throw new SwitchCraftError(`Invalid data source name: ${JSON.stringify(name) ?? String(name)}: it starts with a letter, ends with a letter or a digit, and holds only letters, digits, _ and - between.`);
+        throw new LogicTapcraftError(`Invalid data source name: ${JSON.stringify(name) ?? String(name)}: it starts with a letter, ends with a letter or a digit, and holds only letters, digits, _ and - between.`);
     }
 }
 
@@ -67,13 +67,13 @@ export function createDataLoader({ transport, log }) {
      * The backend's refusal as an error carrying its reason (error_code), its message (error) and its detail:
      * from a success:false answer, or from an HTTP error whose body (jqXHR.responseJSON) holds one. A reason in
      * SOURCE_REASONS is the package's answer (DataSourceController), its text written to be shown: a
-     * SwitchCraftError. Any other is the host's own, its text foreign: a plain Error, shown only with debug on.
+     * LogicTapcraftError. Any other is the host's own, its text foreign: a plain Error, shown only with debug on.
      * The detail is the envelope's `detail` when it carries one (DataSourceController's: what was wrong in the
      * refusal's own words, or null), the same the PHP port reports; an envelope with none gives its error text.
      */
     function refusal(sourceName, body) {
         const text = typeof body?.error === 'string' && body.error ? body.error : null;
-        const Kind = SOURCE_REASONS.includes(body.error_code) ? SwitchCraftError : Error;
+        const Kind = SOURCE_REASONS.includes(body.error_code) ? LogicTapcraftError : Error;
         const err = new Kind(text ?? `DataLoader: '${sourceName}' was refused (${body.error_code}).`);
         err.reason = body.error_code;
         err.detail = Object.hasOwn(body, 'detail') ? (typeof body.detail === 'string' && body.detail !== '' ? body.detail : null) : text;
@@ -95,7 +95,7 @@ export function createDataLoader({ transport, log }) {
      */
     async function fetch(sourceName, foreignKey, { params = {}, cache: useCache = true } = {}) {
         if (typeof sourceName !== 'string' || sourceName.trim() === '') {
-            throw new SwitchCraftError('DataLoader: a data source name is required.');
+            throw new LogicTapcraftError('DataLoader: a data source name is required.');
         }
         // Criteria are JSON (JSON.stringify would send Infinity as null): refused as the PHP port's
         // DataSourceController refuses them, invalid_criteria, before the transport is asked.
@@ -103,7 +103,7 @@ export function createDataLoader({ transport, log }) {
             jsonCopy({ foreign_key: foreignKey, ...params }, 'criteria');
         } catch (err) {
             const text = `The request to "${sourceName}" is not valid: ${err.message}.`;
-            throw Object.assign(new SwitchCraftError(text), { reason: 'invalid_criteria', detail: text });
+            throw Object.assign(new LogicTapcraftError(text), { reason: 'invalid_criteria', detail: text });
         }
 
         const request = () => new Promise((resolve, reject) => {
@@ -113,7 +113,7 @@ export function createDataLoader({ transport, log }) {
                 function (response) {
                     if (response === null || typeof response !== 'object' || !('success' in response)) {
                         // No envelope is no answer: the source could not be fetched, never "no record".
-                        const err = new SwitchCraftError(`DataLoader: '${sourceName}' answered with no envelope ({success, data}).`);
+                        const err = new LogicTapcraftError(`DataLoader: '${sourceName}' answered with no envelope ({success, data}).`);
                         err.reason = 'fetch_failed';
                         reject(err);
                     } else if (response.success) {
@@ -135,7 +135,7 @@ export function createDataLoader({ transport, log }) {
                     if (reasonIn(body) === 'no_record') resolve(null);
                     else if (reasonIn(body) !== null) reject(refusal(sourceName, body));
                     else if (typeof body?.error === 'string' && body.error !== '') reject(Object.assign(new Error(body.error), { reason: 'fetch_failed', detail: body.error }));
-                    else reject(err instanceof Error ? err : new SwitchCraftError(`DataLoader: '${sourceName}' could not be fetched.`));
+                    else reject(err instanceof Error ? err : new LogicTapcraftError(`DataLoader: '${sourceName}' could not be fetched.`));
                 }
             );
         });
@@ -143,7 +143,7 @@ export function createDataLoader({ transport, log }) {
         if (!useCache) {
             return request();
         }
-        return getOrFetch(`switchcraft:datasource:${sourceName}:${JSON.stringify([foreignKey, params])}`, request);
+        return getOrFetch(`logictapcraft:datasource:${sourceName}:${JSON.stringify([foreignKey, params])}`, request);
     }
 
     return {

@@ -6,15 +6,15 @@
 declare(strict_types=1);
 
 /*
- * SwitchCraft's PHP configuration for one environment: where the rules are kept and where the
+ * LogicTapcraft's PHP configuration for one environment: where the rules are kept and where the
  * data-source files are. What caches the data sources' answers is your own PSR-16 cache, passed to
- * $services->dataSources($logger, $cache). Copy it to switchcraft.config.php (its name without .dist) beside
+ * $services->dataSources($logger, $cache). Copy it to logictapcraft.config.php (its name without .dist) beside
  * your app, one copy per environment, and keep the copies out of git. Your app reads it:
  *
- *   use SwitchCraft\Config\SwitchCraftConfig;
- *   use SwitchCraft\Config\Services;
+ *   use LogicTapcraft\Config\LogicTapcraftConfig;
+ *   use LogicTapcraft\Config\Services;
  *
- *   $services = new Services(SwitchCraftConfig::fromArray(require __DIR__ . '/switchcraft.config.php'),
+ *   $services = new Services(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'),
  *       pdo: fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']));   (only for mysql)
  *
  * Every key below is checked: an unknown one, a store that isn't one, or a setting missing or of the
@@ -31,21 +31,21 @@ return [
      * server that serves it hands out your rules and your data.
      */
 
-    /* MySQL: the tables database/mysql/switchcraft_mysql_schema_create.sql builds. Needs PHP's pdo_mysql,
+    /* MySQL: the tables database/mysql/logictapcraft_mysql_schema_create.sql builds. Needs PHP's pdo_mysql,
      * and the pdo connector above. The user and password come from the environment: one that is not set
      * reads as false, and is refused. */
     'rules' => [
         'store' => 'mysql',
         'dsn' => 'mysql:host=localhost;dbname=app;charset=utf8mb4',
-        'user' => getenv('SWITCHCRAFT_DB_USER'),
-        'password' => getenv('SWITCHCRAFT_DB_PASSWORD'),
+        'user' => getenv('LOGICTAPCRAFT_DB_USER'),
+        'password' => getenv('LOGICTAPCRAFT_DB_PASSWORD'),
     ],
 
     /* One JSON file, for a host that keeps no database. Its folder must exist; the file is created by the
      * first save. To use it, close the MySQL store's array in a comment and open this.
     'rules' => [
         'store' => 'files',
-        'file' => __DIR__ . '/storage/switchcraft-rules.json',
+        'file' => __DIR__ . '/storage/logictapcraft-rules.json',
     ],
     */
 
@@ -55,8 +55,8 @@ return [
     'practice' => [
         'store' => 'mysql',
         'dsn' => 'mysql:host=localhost;dbname=app_practice;charset=utf8mb4',
-        'user' => getenv('SWITCHCRAFT_DB_USER'),
-        'password' => getenv('SWITCHCRAFT_DB_PASSWORD'),
+        'user' => getenv('LOGICTAPCRAFT_DB_USER'),
+        'password' => getenv('LOGICTAPCRAFT_DB_PASSWORD'),
     ],
     */
 
@@ -64,9 +64,9 @@ return [
      * Whether this environment may show detail: a foreign exception's own message (a database's, a
      * cache's, a handler's: it may hold a host, a table or a secret), its trace, what a rule read.
      * Required: true or false, nothing else. true only for an environment no one outside can see.
-     * SwitchCraft logs through $services->logger($yours): off, no DEBUG line and no detail (a foreign
+     * LogicTapcraft logs through $services->logger($yours): off, no DEBUG line and no detail (a foreign
      * exception's text, its trace, a cache key) reaches your logger; on, they do. Your host can read it
-     * too ($config->debug, or SwitchCraftConfig::debugSetting()), say to write no debug log at all.
+     * too ($config->debug, or LogicTapcraftConfig::debugSetting()), say to write no debug log at all.
      */
     'debug' => false,
 
@@ -76,9 +76,9 @@ return [
     ],
 
     /*
-     * STARTER CODE, hard-coded on purpose: who may use each section of the shipped starter code. SwitchCraft
+     * STARTER CODE, hard-coded on purpose: who may use each section of the shipped starter code. LogicTapcraft
      * has no login, password or session; this only shows where your own ACL plugs in. Replace it: implement
-     * SwitchCraft\Access\AccessControlInterface over the access control you already run (your roles table,
+     * LogicTapcraft\Access\AccessControlInterface over the access control you already run (your roles table,
      * your directory, your framework's gates) and pass that to the controllers instead of
      * $services->access(…), which reads this. A user is any text you choose; it is what a save records.
      *
@@ -90,9 +90,9 @@ return [
     'access' => [
         'levels' => ['DEMO', 'PRACTICE', 'ADMIN'],
         'users' => [
-            'demo@switchcraft.pkg' => 'DEMO',
-            'student@switchcraft.pkg' => 'PRACTICE',
-            'admin@switchcraft.pkg' => 'ADMIN',
+            'demo@logictapcraft.pkg' => 'DEMO',
+            'student@logictapcraft.pkg' => 'PRACTICE',
+            'admin@logictapcraft.pkg' => 'ADMIN',
         ],
         'sections' => [
             'demo' => 'DEMO',
@@ -102,18 +102,18 @@ return [
     ],
 
     /*
-     * The reserved rule sets: a rule whose type or area starts the prefix is one of SwitchCraft's own (the
+     * The reserved Tap Rules: a rule whose type or area starts the prefix is one of LogicTapcraft's own (the
      * demo's, the Practice Lane's). The Rule Editor and the rule API refuse to save a rule into one, change one
      * or delete one; set editable to true to let your authors edit them after all. Left out, these values.
      */
     'reserved' => [
-        'prefix' => 'SC_',
+        'prefix' => 'LTC_',
         'editable' => false,
     ],
 
     /*
-     * The rule cache: every rule set read for an evaluation (POST /evaluate, and the browser's rule sets through
-     * RuleSetController) is read from your PSR-16 cache first, and from the rule store only when the cache does
+     * The rule cache: every tap's rules read for an evaluation (POST /evaluate, and the browser's Tap Rules through
+     * TapRulesController) is read from your PSR-16 cache first, and from the rule store only when the cache does
      * not hold it or its ttl has run out; then it is kept again. It puts the rule author in charge of when a saved
      * rule reaches the evaluations: a save changes the store, never the cache, so the evaluations go on reading the
      * set as it was kept until the author deploys it (the Rule Editor's Deploy, a rule's whole set; Re-Deploy,
@@ -121,8 +121,8 @@ return [
      * the same way: Re-Deploy, or the ttl, brings it in.
      *
      * Needs a cache that outlives a request and that every server that evaluates shares (Redis, Memcached): pass
-     * it to $services->ruleCache($cache, $logger) for the editor, and $services->ruleSets($cache, $logger) where
-     * the evaluations read rule sets. Off (or left out), there is no Deploy: a saved rule is read by the next
+     * it to $services->ruleCache($cache, $logger) for the editor, and $services->tapRules($cache, $logger) where
+     * the evaluations read Tap Rules. Off (or left out), there is no Deploy: a saved rule is read by the next
      * evaluation.
      *
      * enabled: true or false. ttl: whole seconds, 1 or more, that a set is kept before it is read from the store
@@ -136,7 +136,7 @@ return [
     /*
      * Rule hits: what each rule did at runtime. Each evaluation is recorded as a run (its verdict, the time it took;
      * never the result, its data or its messages) and a hit per parent rule (passed, failed or dropped out; whether it decided the set; the first of its
-     * sub-rules that did not pass; its own time), in the tables database/mysql/switchcraft_mysql_schema_create.sql
+     * sub-rules that did not pass; its own time), in the tables database/mysql/logictapcraft_mysql_schema_create.sql
      * builds, beside the rules. They show which rules are never met, which are met hardest, and which keep
      * deciding the set. Recording never changes a verdict: when it fails, the evaluation stands and a WARNING is
      * logged. MySQL only: refused when the rules are kept in a file. Left out, nothing is recorded. To use it,
@@ -145,7 +145,7 @@ return [
      * keepDays: whole days, 1 to 3650. Runs older than this are purged by every 100th record and before each
      *           report (a batch at a time), so the tables keep about this many days.
      * php:      true or false: the PHP engine records its evaluations (POST /evaluate, and your own calls built by
-     *           $services). The JS engine's own switch is hits in switchcraft.config.js.
+     *           $services). The JS engine's own switch is hits in logictapcraft.config.js.
      * practice: true or false: the Practice Lane records its runs too, in its own store's database (refused unless
      *           the practice store is MySQL).
     'hits' => [

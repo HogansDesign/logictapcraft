@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Examples;
+namespace LogicTapcraft\Testing\Examples;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\Testing\DataSourceContractTestCase;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\Testing\DataSourceContractTestCase;
 
 /**
  * The data source check held to the package's own FileDataSource: an office's leave policy, one JSON

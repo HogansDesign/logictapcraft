@@ -9,10 +9,10 @@ declare(strict_types=1);
 /*
  * Your rules' cases, checked with PHP alone. From a project that installed the package:
  *
- *   vendor/bin/switchcraft-cases rules/              every case on its whole set, to its expect and its recorded result
- *   vendor/bin/switchcraft-cases --record rules/     records each set's results (review the diff), and checks every expect
+ *   vendor/bin/logictapcraft-cases rules/              every case on its whole set, to its expect and its recorded result
+ *   vendor/bin/logictapcraft-cases --record rules/     records each set's results (review the diff), and checks every expect
  *
- * Exits 0 when every check passes, 1 when one fails, 2 when it is asked wrongly (SwitchCraft\Cases\RuleCasesCommand).
+ * Exits 0 when every check passes, 1 when one fails, 2 when it is asked wrongly (LogicTapcraft\Cases\RuleCasesCommand).
  * The only file loaded is Composer's autoloader.
  */
 
@@ -24,7 +24,7 @@ if (is_file(__DIR__ . '/../../../autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
 }
 
-['code' => $code, 'out' => $out, 'err' => $err] = SwitchCraft\Cases\RuleCasesCommand::run(array_slice($argv, 1));
+['code' => $code, 'out' => $out, 'err' => $err] = LogicTapcraft\Cases\RuleCasesCommand::run(array_slice($argv, 1));
 fwrite(STDOUT, $out);
 fwrite(STDERR, $err);
 exit($code);

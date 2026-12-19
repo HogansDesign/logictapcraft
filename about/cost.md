@@ -2,15 +2,15 @@
 <!-- summary: What a decision costs, measured: both engines on sets of 1 to 999 rules, each store, and your own runtime -->
 # What It Costs
 
-_Last updated: 2026-12-16 22:16:14 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
-What SwitchCraft costs to run, measured on one laptop with the package's own benchmark. These are our numbers on our
+What Logic Tapcraft costs to run, measured on one laptop with the package's own benchmark. These are our numbers on our
 machine: yours will differ, and the package lets you measure them on yours, on demand and in your own runtime, every
 day (below).
 
 ## In short
 
-- **A typical tap decides in well under a millisecond.** A set of 10 rules takes about 0.2 ms in PHP and 0.13 ms in
+- **A typical evaluation decides in well under a millisecond.** A set of 10 rules takes about 0.2 ms in PHP and 0.13 ms in
   JavaScript; a single rule about 0.02 ms in either.
 - **Size costs in a straight line.** About 20 µs a rule in PHP and 12 µs in JavaScript, from 10 rules to 999, the most a set holds.
 - **Reading the rules costs about as much as deciding them.** One MySQL read of a set takes 0.1 to 0.3 ms; your own
@@ -18,8 +18,8 @@ day (below).
 
 ## What the time buys
 
-SwitchCraft is not the fastest way to evaluate a condition, and does not try to be. An expression evaluated by a
-compiled or native engine can take a microsecond. Each SwitchCraft decision does more than that, every time:
+Tapcraft is not the fastest way to evaluate a condition, and does not try to be. An expression evaluated by a
+compiled or native engine can take a microsecond. Each Tapcraft decision does more than that, every time:
 
 | Every decision… | So that… |
 |---|---|
@@ -30,7 +30,7 @@ compiled or native engine can take a microsecond. Each SwitchCraft decision does
 
 ## Deciding
 
-The rules and the data already in hand, no I/O: the engine built over the rule set and its data, then the
+The rules and the data already in hand, no I/O: the engine built over the Tap Rules and their data, then the
 evaluation, as one request makes it. The sets are copies of one rule with a sub-rule (a gate and a limit), every copy
 run in full. The test cases are the engine's own 979 regression cases, from one operator to sets of dozens of rules.
 
@@ -61,7 +61,7 @@ request that carries it: about 3 µs a rule.
 
 ## Reading the rules
 
-A rule set read as an evaluation reads it, from the stores the package ships starter code for.
+A tap's rules read as an evaluation reads them, from the stores the package ships starter code for.
 
 | Read | Median | p95 |
 |---|--:|--:|
@@ -97,8 +97,8 @@ Two ways, both in the package:
 
 | | What it measures | When |
 |---|---|---|
-| **The benchmark** | `vendor/bin/switchcraft-benchmark`, with PHP alone: deciding on your own rules and your own scenarios' data, and the file store, in the same kind of report as this page, your machine and method first ([*Measuring What It Costs*](../docs/guides/measuring-cost.md)) | Before you adopt, and whenever you want a number on demand |
-| **Rule hits** | Every evaluation your system makes, in either engine, recorded with its time and each rule's: what SwitchCraft costs on your traffic, and, beside it, what your own implementation costs around it (the PHP engine's run time counts your data sources). The same records say which rules are never met, met hardest, blocking most, and slowest ([*Rule Hits*](../docs/guides/rule-hits.md)) | All the time, once you switch it on |
+| **The benchmark** | `vendor/bin/logictapcraft-benchmark`, with PHP alone: deciding on your own rules and your own scenarios' data, and the file store, in the same kind of report as this page, your machine and method first ([*Measuring What It Costs*](../docs/guides/measuring-cost.md)) | Before you adopt, and whenever you want a number on demand |
+| **Rule hits** | Every evaluation your system makes, in either engine, recorded with its time and each rule's: what Tapcraft costs on your traffic, and, beside it, what your own implementation costs around it (the PHP engine's run time counts your data sources). The same records say which rules are never met, met hardest, blocking most, and slowest ([*Rule Hits*](../docs/guides/rule-hits.md)) | All the time, once you switch it on |
 
-The first is a benchmark of SwitchCraft. The second is a benchmark of SwitchCraft **in your system**: it keeps
+The first is a benchmark of Tapcraft. The second is a benchmark of Tapcraft **in your system**: it keeps
 measuring after you adopt, on the data your users send, and shows where the time goes, ours or yours.

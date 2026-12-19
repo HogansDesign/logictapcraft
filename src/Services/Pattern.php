@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Services;
+namespace LogicTapcraft\Services;
 
 /**
  * The regex syntax both ports share. A `regex` pattern is matched by PCRE here and by JavaScript's

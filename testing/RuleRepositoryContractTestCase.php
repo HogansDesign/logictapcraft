@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Repositories\RuleRepository;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\RuleRepository;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;

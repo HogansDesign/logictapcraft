@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Demo;
+namespace LogicTapcraft\Testing\Demo;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\Testing\Support\TestHelpers;
+use LogicTapcraft\Testing\Support\TestHelpers;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;

@@ -5,15 +5,15 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Demo;
+namespace LogicTapcraft\Testing\Demo;
 
-use SwitchCraft\Demo\DemoServer;
+use LogicTapcraft\Demo\DemoServer;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * The stand-alone demo's file server: /switchcraft/<path> maps to public/<path>, read-only, and
+ * The stand-alone demo's file server: /logictapcraft/<path> maps to public/<path>, read-only, and
  * nothing outside public/ (or of an unlisted type) is ever served.
  */
 final class DemoServerTest extends DemoTestCase
@@ -29,15 +29,15 @@ final class DemoServerTest extends DemoTestCase
     #[Test]
     public function theSiteRootRedirectsToTheDemo(): void
     {
-        foreach (['/', '/switchcraft', '/switchcraft/', '/?x=1'] as $uri) {
-            self::assertSame(['status' => 302, 'location' => '/switchcraft/demo/'], $this->server->resolve($uri), $uri);
+        foreach (['/', '/logictapcraft', '/logictapcraft/', '/?x=1'] as $uri) {
+            self::assertSame(['status' => 302, 'location' => '/logictapcraft/demo/'], $this->server->resolve($uri), $uri);
         }
     }
 
     #[Test]
     public function aFolderServesItsIndexPage(): void
     {
-        $answer = $this->server->resolve('/switchcraft/demo/');
+        $answer = $this->server->resolve('/logictapcraft/demo/');
 
         self::assertSame(200, $answer['status']);
         self::assertSame(realpath(self::PUBLIC_DIR . '/demo/index.html'), $answer['file']);
@@ -47,24 +47,24 @@ final class DemoServerTest extends DemoTestCase
     #[Test]
     public function aFolderNamedWithoutItsSlashIsSentToItWithOne(): void
     {
-        self::assertSame(['status' => 302, 'location' => '/switchcraft/demo/'], $this->server->resolve('/switchcraft/demo'));
-        self::assertSame(['status' => 302, 'location' => '/switchcraft/demo/?case=2'], $this->server->resolve('/switchcraft/demo?case=2'), 'its query kept');
-        self::assertSame(['status' => 404], $this->server->resolve('/switchcraft/js'), 'a folder without an index is still no page');
-        self::assertSame(['status' => 404], $this->server->resolve('/switchcraft/demo/../../src'), 'nor is a folder outside public/');
+        self::assertSame(['status' => 302, 'location' => '/logictapcraft/demo/'], $this->server->resolve('/logictapcraft/demo'));
+        self::assertSame(['status' => 302, 'location' => '/logictapcraft/demo/?case=2'], $this->server->resolve('/logictapcraft/demo?case=2'), 'its query kept');
+        self::assertSame(['status' => 404], $this->server->resolve('/logictapcraft/js'), 'a folder without an index is still no page');
+        self::assertSame(['status' => 404], $this->server->resolve('/logictapcraft/demo/../../src'), 'nor is a folder outside public/');
     }
 
     /** @return iterable<string, array{string, string, string}> */
     public static function servedFiles(): iterable
     {
-        yield 'the engine' => ['/switchcraft/js/switchcraft.js', '/js/switchcraft.js', 'text/javascript; charset=utf-8'];
-        yield 'an engine module' => ['/switchcraft/js/engine/operators.js', '/js/engine/operators.js', 'text/javascript; charset=utf-8'];
-        yield 'the demo module' => ['/switchcraft/demo/demo.js', '/demo/demo.js', 'text/javascript; charset=utf-8'];
-        yield 'styles' => ['/switchcraft/demo/demo.css', '/demo/demo.css', 'text/css; charset=utf-8'];
-        yield 'the demo rules' => ['/switchcraft/modules/time-off-request/rules.json', '/modules/time-off-request/rules.json', 'application/json; charset=utf-8'];
-        yield 'a page module' => ['/switchcraft/modules/time-off-request/module.js', '/modules/time-off-request/module.js', 'text/javascript; charset=utf-8'];
-        yield "a page module's markup" => ['/switchcraft/modules/time-off-request/page.html', '/modules/time-off-request/page.html', 'text/html; charset=utf-8'];
-        yield 'the list of page modules' => ['/switchcraft/modules/index.json', '/modules/index.json', 'application/json; charset=utf-8'];
-        yield 'a data source' => ['/switchcraft/demo/data/holidays.json?v=2', '/demo/data/holidays.json', 'application/json; charset=utf-8'];
+        yield 'the engine' => ['/logictapcraft/js/logictapcraft.js', '/js/logictapcraft.js', 'text/javascript; charset=utf-8'];
+        yield 'an engine module' => ['/logictapcraft/js/engine/operators.js', '/js/engine/operators.js', 'text/javascript; charset=utf-8'];
+        yield 'the demo module' => ['/logictapcraft/demo/demo.js', '/demo/demo.js', 'text/javascript; charset=utf-8'];
+        yield 'styles' => ['/logictapcraft/demo/demo.css', '/demo/demo.css', 'text/css; charset=utf-8'];
+        yield 'the demo rules' => ['/logictapcraft/modules/time-off-request/rules.json', '/modules/time-off-request/rules.json', 'application/json; charset=utf-8'];
+        yield 'a page module' => ['/logictapcraft/modules/time-off-request/module.js', '/modules/time-off-request/module.js', 'text/javascript; charset=utf-8'];
+        yield "a page module's markup" => ['/logictapcraft/modules/time-off-request/page.html', '/modules/time-off-request/page.html', 'text/html; charset=utf-8'];
+        yield 'the list of page modules' => ['/logictapcraft/modules/index.json', '/modules/index.json', 'application/json; charset=utf-8'];
+        yield 'a data source' => ['/logictapcraft/demo/data/holidays.json?v=2', '/demo/data/holidays.json', 'application/json; charset=utf-8'];
     }
 
     #[Test]
@@ -81,12 +81,12 @@ final class DemoServerTest extends DemoTestCase
     public static function refused(): iterable
     {
         yield 'outside the prefix' => ['/composer.json'];
-        yield 'a missing file' => ['/switchcraft/demo/missing.json'];
-        yield 'climbing out of public/' => ['/switchcraft/../composer.json'];
-        yield 'climbing out, encoded' => ['/switchcraft/%2e%2e/composer.json'];
-        yield 'climbing out, nested' => ['/switchcraft/demo/../../src/Demo/DemoServer.php'];
-        yield 'a null byte' => ['/switchcraft/demo/demo.js%00.html'];
-        yield 'a folder without an index' => ['/switchcraft/js/'];
+        yield 'a missing file' => ['/logictapcraft/demo/missing.json'];
+        yield 'climbing out of public/' => ['/logictapcraft/../composer.json'];
+        yield 'climbing out, encoded' => ['/logictapcraft/%2e%2e/composer.json'];
+        yield 'climbing out, nested' => ['/logictapcraft/demo/../../src/Demo/DemoServer.php'];
+        yield 'a null byte' => ['/logictapcraft/demo/demo.js%00.html'];
+        yield 'a folder without an index' => ['/logictapcraft/js/'];
     }
 
     #[Test]
@@ -103,8 +103,8 @@ final class DemoServerTest extends DemoTestCase
         $this->scratch('notes.json', '{}');
         $server = new DemoServer($this->scratch());
 
-        self::assertSame(['status' => 404], $server->resolve('/switchcraft/page.php'));
-        self::assertSame(200, $server->resolve('/switchcraft/notes.json')['status']);
+        self::assertSame(['status' => 404], $server->resolve('/logictapcraft/page.php'));
+        self::assertSame(200, $server->resolve('/logictapcraft/notes.json')['status']);
     }
 
     #[Test]

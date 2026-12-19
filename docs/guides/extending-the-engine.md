@@ -2,7 +2,7 @@
 <!-- summary: Adding a data source or a derived key, and when not to extend -->
 # Extending the Engine
 
-_Last updated: 2026-12-16 23:49:03 CST_
+_Last updated: 2026-12-18 18:08:22 CST_
 
 The operator catalog and the data-source registry are the engine's contract. This page explains
 **how** to extend them. **Whether** to extend them is decided first, in a separate, vetted change,
@@ -22,8 +22,8 @@ something else.
 - **Growing the surface to satisfy one rule moves complexity out of the rule and into the engine**,
   where nobody reviewing the rule will see it.
 - **The operators are the package's own.** A host lists the catalog and never adds to it: the engine takes no
-  operator from outside the package, and none is promised. If your rules need one, ask for it once SwitchCraft is
-  in beta ([what is promised](https://github.com/HogansDesign/switchcraft/blob/v0.1.0-beta.3/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
+  operator from outside the package, and none is promised. If your rules need one, ask for it once Logic Tapcraft is
+  in beta ([what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
   rules read: a data source, or a derived key.
 
 ## Adding a data source
@@ -33,7 +33,7 @@ something else.
 | 1 | A folder of JSON or CSV files, or one JSON file of records by key: register a `FileDataSource` (no code). A file of records is read on every fetch and decoded again only when its bytes change, so a large set of records reads faster as one file per record, named by the pattern (`employee-{foreign_key}.json`). Anything else: implement `DataSourceInterface` (`getName`; `validate`, where the source establishes trust on every request and may throw `notAuthorized`; `fetch`, `getCacheKey` with every input, `getCacheTTL`). `fetch` converts what its system answers to [JSON](../reference/data-sources.md#a-data-source-is-json) (text in UTF-8, no objects of a class, no `NAN`; `load()` refuses anything else) and throws only `DataSourceException`, from the [factory for its case](../reference/php-engine.md#datasourceinterface) | host |
 | 2 | Register it with the host's `DataSourceService`. The backend's `POST /data-source/{name}` (`DataSourceController`) then answers it for the JS `DataLoader`, and PHP evaluations read it the same way (the JS `DataLoader` is generic: no engine change) | host backend |
 | 3 | Add a row to the host's source list (name, key, loaded by, cached) | [data sources](../reference/data-sources.md) |
-| 4 | Make the call site register the source with `switchCraft.load()`, lazily if it is used rarely. A source that can't be had takes out only the rules that read it | host |
+| 4 | Make the call site register the source with `logicTapcraft.load()`, lazily if it is used rarely. A source that can't be had takes out only the rules that read it | host |
 
 Once a source exists, rule authors can write rules against it with dot paths.
 

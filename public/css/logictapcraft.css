@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * STARTER CODE: how a field locked by a `readonly` reaction looks. The engine marks each one it locks
+ * with the class logictapcraft-readonly (docs: reference/reactions, Read-only). Link this file, or style the
+ * class yourself, in every theme. The colours are variables: set them on :root, or on any element above
+ * the fields, to fit your page.
+ *
+ * Light by default; dark when the browser prefers it, unless the page says light; dark when the page
+ * says so (data-theme="dark", or Bootstrap's data-bs-theme="dark").
+ */
+:root {
+    --logictapcraft-readonly-bg: #e9ecef;
+    --logictapcraft-readonly-text: #495057;
+    --logictapcraft-readonly-border: #ced4da;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]):not([data-bs-theme="light"]) {
+        --logictapcraft-readonly-bg: #2b3035;
+        --logictapcraft-readonly-text: #adb5bd;
+        --logictapcraft-readonly-border: #495057;
+    }
+}
+
+[data-theme="dark"], [data-bs-theme="dark"] {
+    --logictapcraft-readonly-bg: #2b3035;
+    --logictapcraft-readonly-text: #adb5bd;
+    --logictapcraft-readonly-border: #495057;
+}
+
+[data-theme="light"], [data-bs-theme="light"] {
+    --logictapcraft-readonly-bg: #e9ecef;
+    --logictapcraft-readonly-text: #495057;
+    --logictapcraft-readonly-border: #ced4da;
+}
+
+/* Element and class: ahead of a framework's single-class field styles (.form-control, .form-select). */
+input.logictapcraft-readonly,
+select.logictapcraft-readonly,
+textarea.logictapcraft-readonly {
+    background-color: var(--logictapcraft-readonly-bg);
+    color: var(--logictapcraft-readonly-text);
+    border-color: var(--logictapcraft-readonly-border);
+    cursor: not-allowed;
+}
+
+/* A box or a choice is locked by blocking its clicks: it shows it is locked by fading. */
+input[type="checkbox"].logictapcraft-readonly,
+input[type="radio"].logictapcraft-readonly {
+    opacity: .6;
+}

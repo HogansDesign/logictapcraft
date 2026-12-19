@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Access;
+namespace LogicTapcraft\Access;
 
 use Closure;
-use SwitchCraft\Config\SwitchCraftConfig;
+use LogicTapcraft\Config\LogicTapcraftConfig;
 
 /**
  * STARTER CODE: an AccessControlInterface hard-coded from the config's `access` key, only to show how and
@@ -29,18 +29,18 @@ final class ConfiguredAccessControl implements AccessControlInterface
     private readonly array $access;
 
     /**
-     * @param array<mixed> $access the config's access key, checked here as SwitchCraftConfig::accessSettings() checks it
+     * @param array<mixed> $access the config's access key, checked here as LogicTapcraftConfig::accessSettings() checks it
      * @param Closure(): string $who who is acting on this request: the host's signed-in user
      * @throws \InvalidArgumentException naming what is wrong with the settings
      */
     public function __construct(array $access, private readonly Closure $who)
     {
-        $this->access = SwitchCraftConfig::accessSettings($access);
+        $this->access = LogicTapcraftConfig::accessSettings($access);
     }
 
-    public static function fromConfig(SwitchCraftConfig $config, Closure $who): self
+    public static function fromConfig(LogicTapcraftConfig $config, Closure $who): self
     {
-        return new self($config->access ?? throw new \InvalidArgumentException('SwitchCraft config is missing access: the levels, the users and the sections'), $who);
+        return new self($config->access ?? throw new \InvalidArgumentException('LogicTapcraft config is missing access: the levels, the users and the sections'), $who);
     }
 
     public function user(): string

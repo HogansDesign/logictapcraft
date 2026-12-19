@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Demo;
+namespace LogicTapcraft\Testing\Demo;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\Demo\RecurringScheduleSource;
-use SwitchCraft\Exceptions\DataSourceException;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\Demo\RecurringScheduleSource;
+use LogicTapcraft\Exceptions\DataSourceException;
 use PHPUnit\Framework\Attributes\Test;
 
-/** SwitchCraft\Demo\RecurringScheduleSource: recurring days answered as the dates the rules read. */
+/** LogicTapcraft\Demo\RecurringScheduleSource: recurring days answered as the dates the rules read. */
 final class RecurringScheduleSourceTest extends DemoTestCase
 {
     private function source(string $today = '2026-11-15T18:30:00'): RecurringScheduleSource

@@ -2,37 +2,37 @@
 <!-- summary: The adopter kit: your data sources, rule store, wiring, backend and rules held to what the engine reads -->
 # Testing Your Implementation
 
-_Last updated: 2026-12-16 21:57:53 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 The package ships checks you run on your own code, in your own PHPUnit suite: the **adopter kit**, in
-its `testing/` folder (`SwitchCraft\Testing\`), which holds everything test-related and which nothing else
+its `testing/` folder (`LogicTapcraft\Testing\`), which holds everything test-related and which nothing else
 in the package uses. Extend its test cases in your own suite. The kit's worked examples, the package's
 own `FileDataSource`, `JsonFileRuleRepository` and a host wired from its own pieces held to it, run where
 they are installed, with the demo's and the Practice Lane's own tests:
-`vendor/bin/phpunit -c vendor/hogansdesign/switchcraft/testing/phpunit.xml.dist`. Copy them to start. **Every piece a check needs is required, and every check runs: nothing skips.** A capability
+`vendor/bin/phpunit -c vendor/hogansdesign/logictapcraft/testing/phpunit.xml.dist`. Copy them to start. **Every piece a check needs is required, and every check runs: nothing skips.** A capability
 only some sources or stores have (checking the caller, taking the Rule Editor's updates) is a test case
 of its own, which you extend only when yours has it. The shipped run is green only when every test
 passes: `testing/phpunit.xml.dist` fails it on a deprecation, a notice, a warning, a risky, skipped or
 incomplete test, and a test that prints; give your own suite its attributes for the same strictness.
 
-**SwitchCraft needs PHP alone; every tool these checks use is yours to add, or not.**
+**Logic Tapcraft needs PHP alone; every tool these checks use is yours to add, or not.**
 
 | You have | You can run |
 |---|---|
-| PHP | The headless demo, `vendor/bin/switchcraft-demo`: proof the package works where you installed it; and your rules' cases, `vendor/bin/switchcraft-cases rules/` ([cases](testing-rules.md#cases-your-scenarios-run-end-to-end)) |
-| PHP and PHPUnit (`composer require --dev phpunit/phpunit`) | Every check below, in your own suite; and the shipped tests, in place: `testing/phpunit.xml.dist`'s suites `switchcraft` (the kit's worked examples), `demo` and `practice`; run one with `--testsuite` |
-| Node and jsdom (`npm install --save-dev jsdom`) | `checkCases()`, `checkBackend()`, and the demo's and the Practice Lane's own JS tests: `node --test vendor/hogansdesign/switchcraft/testing/js/` |
+| PHP | The headless demo, `vendor/bin/logictapcraft-demo`: proof the package works where you installed it; and your rules' cases, `vendor/bin/logictapcraft-cases rules/` ([cases](testing-rules.md#cases-your-scenarios-run-end-to-end)) |
+| PHP and PHPUnit (`composer require --dev phpunit/phpunit`) | Every check below, in your own suite; and the shipped tests, in place: `testing/phpunit.xml.dist`'s suites `logictapcraft` (the kit's worked examples), `demo` and `practice`; run one with `--testsuite` |
+| Node and jsdom (`npm install --save-dev jsdom`) | `checkCases()`, `checkBackend()`, and the demo's and the Practice Lane's own JS tests: `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
 
 | Check | Holds your… | Extend |
 |---|---|---|
 | [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a source that checks its caller, `CallerTrustContractTestCase` |
-| [Your rule store](#your-rule-store) | rule store to keeping a rule exactly as SwitchCraft reads it | `RuleStoreContractTestCase`; for one the Rule Editor writes to, `RuleRepositoryContractTestCase` |
+| [Your rule store](#your-rule-store) | rule store to keeping a rule exactly as Tapcraft reads it | `RuleStoreContractTestCase`; for one the Rule Editor writes to, `RuleRepositoryContractTestCase` |
 | [Your rule history](#your-rule-history) | rule store that keeps each rule's history to keeping it as the shipped stores do | `RuleHistoryContractTestCase` |
 | [Your rule hits](#your-rule-hits) | recorder of rule hits, and the report it answers, to recording each run and reading it back as the shipped one does | `RuleHitsContractTestCase` |
 | [Your write conflicts](#your-write-conflicts) | rule store that many servers write to, to telling a conflict (safe to try again) from any other failure | `RuleWriteConflictContractTestCase` |
-| [Your backend](#your-backend-javascript) | backend, through your transport, to what the JS engine reads: data sources and rule sets | `checkBackend()` (JavaScript) |
+| [Your backend](#your-backend-javascript) | backend, through your transport, to what the JS engine reads: data sources and Tap Rules | `checkBackend()` (JavaScript) |
 | [Your wiring](#your-wiring) | config, evaluation endpoint and access control, as your host builds them | `WiringContractTestCase` |
-| [Your rules](testing-rules.md#cases-your-scenarios-run-end-to-end) | rule sets to the cases you wrote for them, end to end, against their recorded results | `RuleCasesTestCase`; in JavaScript, `checkCases()` |
+| [Your rules](testing-rules.md#cases-your-scenarios-run-end-to-end) | Tap Rules to the cases you wrote for them, end to end, against their recorded results | `RuleCasesTestCase`; in JavaScript, `checkCases()` |
 
 ## The demo's and the Practice Lane's own tests
 
@@ -42,12 +42,12 @@ whatever today is; the lane's on stores and pages of their own, never yours.
 
 | Tests | Where | Run |
 |---|---|---|
-| The headless demo, its file server, its data source (PHP) | the package's `testing/Demo/` (`SwitchCraft\Testing\Demo\`, over `DemoTestCase`) | `vendor/bin/phpunit --testsuite demo` |
-| The demo and its page module on a page (JavaScript, jsdom) | the package's `testing/js/demo/` (`testing/js/support.js`: a recording logger and `until()`) | `node --test vendor/hogansdesign/switchcraft/testing/js/` |
-| The Practice Lane's controllers, its data source and their stores (PHP) | the package's `testing/Practice/` (`SwitchCraft\Testing\Practice\`, over `PracticeTestCase`: users and access of its own) | `vendor/bin/phpunit --testsuite practice` |
-| The Practice Lane's steps, its blanks, its data source and a run, then the lane mounted (JavaScript, jsdom) | the package's `testing/js/practice/`, on `testing/js/editor-page.js` (the editor's page: jsdom, a stub server) | `node --test vendor/hogansdesign/switchcraft/testing/js/` |
+| The headless demo, its file server, its data source (PHP) | the package's `testing/Demo/` (`LogicTapcraft\Testing\Demo\`, over `DemoTestCase`) | `vendor/bin/phpunit --testsuite demo` |
+| The demo and its page module on a page (JavaScript, jsdom) | the package's `testing/js/demo/` (`testing/js/support.js`: a recording logger and `until()`) | `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
+| The Practice Lane's controllers, its data source and their stores (PHP) | the package's `testing/Practice/` (`LogicTapcraft\Testing\Practice\`, over `PracticeTestCase`: users and access of its own) | `vendor/bin/phpunit --testsuite practice` |
+| The Practice Lane's steps, its blanks, its data source and a run, then the lane mounted (JavaScript, jsdom) | the package's `testing/js/practice/`, on `testing/js/editor-page.js` (the editor's page: jsdom, a stub server) | `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
 
-Both PHP bases share `SwitchCraft\Testing\Support\`: `TestHelpers` (a scratch folder, the refusal a piece of code
+Both PHP bases share `LogicTapcraft\Testing\Support\`: `TestHelpers` (a scratch folder, the refusal a piece of code
 throws, a strict comparison), `RecordingLogger` (a PSR-3 logger that keeps its lines) and
 `InMemoryRuleRepository` (a rule store in memory). Use them in your own tests.
 
@@ -57,8 +57,8 @@ Extend `DataSourceContractTestCase` once per data source, saying how your host b
 requests to ask it, every one:
 
 ```php
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\Testing\DataSourceContractTestCase;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\Testing\DataSourceContractTestCase;
 
 final class PolicySourceTest extends DataSourceContractTestCase
 {
@@ -116,8 +116,8 @@ table, a truncated one, a new file): each check writes its rules in through `sav
 back.
 
 ```php
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Testing\RuleRepositoryContractTestCase;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Testing\RuleRepositoryContractTestCase;
 
 final class RuleStoreTest extends RuleRepositoryContractTestCase
 {
@@ -132,7 +132,7 @@ A store rules are only read from (a `RuleSourceInterface` your own loader fills)
 `RuleStoreContractTestCase`, giving its `store()` and `write()`, writing the rows as your host writes
 rules: every check below but the update, which it has no means to make.
 
-Its rules are the package's `public/testing/rule-store-check.json` (served at `/switchcraft/testing/`): twelve rows in stored form, type
+Its rules are the package's `public/testing/rule-store-check.json` (served at `/logictapcraft/testing/`): twelve rows in stored form, type
 `KIT`, area `STORE`, each the text or shape a store must keep exactly.
 
 | Rule | Holds |
@@ -152,13 +152,13 @@ Its rules are the package's `public/testing/rule-store-check.json` (served at `/
 | Check | It checks |
 |---|---|
 | `everyRuleReadsBackAsWritten` | Every rule reads back once, none lost and none extra, and equals its row as written, field by field and type by type, as `Rule::fromArray()` reads both |
-| `aRuleSetIsItsSwitchedOnRules` | `ruleSet('KIT', 'STORE')` answers the switched-on rules: in sequence order and no other, from a `RuleRepositoryInterface` |
-| `aRuleSetIsMatchedExactly` | (type, area) is matched byte for byte: `kit`, `store`, `KIT `, `STORE `, `KÍT` and `STÖRE` match nothing. A case- or accent-insensitive comparison, a database's default collation among them, fails it |
+| `aTapsRulesAreItsSwitchedOnRules` | `tapRules('KIT', 'STORE')` answers the switched-on rules: in sequence order and no other, from a `RuleRepositoryInterface` |
+| `aTapsRulesAreMatchedExactly` | (type, area) is matched byte for byte: `kit`, `store`, `KIT `, `STORE `, `KÍT` and `STÖRE` match nothing. A case- or accent-insensitive comparison, a database's default collation among them, fails it |
 | `anUpdateChangesTheRuleInPlace` | `RuleRepositoryContractTestCase` only: saving a rule again by its id changes it in place, no second row, its new text exact and every other field as it was |
 | `aDeleteClosesUpItsSetAllAtOnce` | `RuleRepositoryContractTestCase` only: `delete()` removes the rule and numbers its set 1 … n again, every rule after it one place down in its order, its sub-rules renamed with it (7.1 under rule 7 is 6.1); it answers each rule moved, and `null` for a rule that is not there |
 | `aDeleteAsksItsCheckOfTheRuleAsStoredAndARefusalWritesNothing` | `RuleRepositoryContractTestCase` only: `delete($id, $updatedBy, $refuse)` asks `$refuse` once, with the rule as your store holds it; what it throws, `delete()` throws as it came (never wrapped), writing nothing; when it returns, the delete goes on; for a rule that is not there it is not asked. Ask it inside the unit that deletes, once nothing else can change the rule (in a database: after the row is read `FOR UPDATE`): the Rule Editor's checks (switched off, not in a reserved set) are made there |
 | `aSaveThatWouldLeaveAGapIsRefusedWritingNothing` | `RuleRepositoryContractTestCase` only: `save()` refuses a new rule past the end of its set, a rule it would move (moving is `place()`'s), and sub-rules 1.1, 1.3; each refusal, an `InvalidArgumentException` in your store's words, writes nothing |
-| `aFullSetRefusesAnotherRuleWritingNothing` | `RuleRepositoryContractTestCase` only: a set takes 999 rules through `save()`, and `save()` refuses a 1000th, writing nothing: a rule set holds at most 999 (`Rule::MOST_RULES`) |
+| `aFullSetRefusesAnotherRuleWritingNothing` | `RuleRepositoryContractTestCase` only: a set takes 999 rules through `save()`, and `save()` refuses a 1000th, writing nothing: a tap has at most 999 (`Rule::MOST_RULES`) |
 | `aRuleIsFoundByItsId` | `RuleRepositoryContractTestCase` only: `find()` answers each rule `all()` lists, that very rule, and `null` for an id no rule has |
 | `theStoreCountsItsRulesAndKnowsEachSetsEnd` | `RuleRepositoryContractTestCase` only: `counts()` is `['rules' => 0, 'active' => 0]` for the empty store and `['rules' => 12, 'active' => 11]` once the kit's rules are written (whole numbers, in that order); `highestSequence('KIT', 'STORE')` is `0`, then `12`, the switched-off last rule counted, and another area's is its own (`0`) |
 | `aTakenPlaceIsKnown` | `RuleRepositoryContractTestCase` only: `sequenceTaken()` says a used place is taken, the place after the last is free, a rule's own place is free to it, and another area's places are its own |
@@ -177,9 +177,9 @@ A store that keeps each rule's history (`RuleHistoryInterface`: the shipped `Rul
 `JsonFileRuleRepository` both do) extends `RuleHistoryContractTestCase` too, giving the store **empty**:
 
 ```php
-use SwitchCraft\Repositories\RuleHistoryInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Testing\RuleHistoryContractTestCase;
+use LogicTapcraft\Repositories\RuleHistoryInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Testing\RuleHistoryContractTestCase;
 
 final class RuleHistoryTest extends RuleHistoryContractTestCase
 {
@@ -204,7 +204,7 @@ Each check writes rules of one set, `HISTORY_CHECK · ONE_SET`, each with a sub-
 
 The worked example, `JsonFileRuleHistoryContractTest`, holds `JsonFileRuleRepository` to it. On MySQL, the
 history is the schema file's triggers' (your rule store's database needs the schema file as this version ships
-it, [the history table](../reference/rule-schema.md#history-switchcraft_rule_history)).
+it, [the history table](../reference/rule-schema.md#history-logictapcraft_rule_history)).
 
 ## Your rule hits
 
@@ -213,10 +213,10 @@ A recorder of your own ([rule hits](rule-hits.md): `RuleHitsInterface`, with the
 it holding **no run** and keeping **90 days**, and a way to make the runs older:
 
 ```php
-use SwitchCraft\Hits\RuleHitsInterface;
-use SwitchCraft\Hits\RuleHitsReportInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Testing\RuleHitsContractTestCase;
+use LogicTapcraft\Hits\RuleHitsInterface;
+use LogicTapcraft\Hits\RuleHitsReportInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Testing\RuleHitsContractTestCase;
 
 final class RuleHitsTest extends RuleHitsContractTestCase
 {
@@ -259,8 +259,8 @@ ways to make it fail as your database reports it, through your own test seam (a 
 connection):
 
 ```php
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Testing\RuleWriteConflictContractTestCase;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Testing\RuleWriteConflictContractTestCase;
 
 final class RuleWriteConflictTest extends RuleWriteConflictContractTestCase
 {
@@ -299,11 +299,11 @@ Extend `WiringContractTestCase` once, giving every piece as your host builds it:
 one user and section it allows and one it refuses.
 
 ```php
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Controllers\EvaluationController;
-use SwitchCraft\Testing\WiringContractTestCase;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Controllers\EvaluationController;
+use LogicTapcraft\Testing\WiringContractTestCase;
 
-final class SwitchCraftWiringTest extends WiringContractTestCase
+final class LogicTapcraftWiringTest extends WiringContractTestCase
 {
     protected function evaluation(): EvaluationController
     {
@@ -318,7 +318,7 @@ final class SwitchCraftWiringTest extends WiringContractTestCase
 
     protected function config(): mixed
     {
-        return require __DIR__ . '/../../switchcraft.config.php';
+        return require __DIR__ . '/../../logictapcraft.config.php';
     }
 
     protected function access(string $user): AccessControlInterface
@@ -341,7 +341,7 @@ final class SwitchCraftWiringTest extends WiringContractTestCase
 | You give | | It checks |
 |---|---|---|
 | `evaluation()`, `request()` | required | `handle()` answers the request `200` with the envelope `{success, data, error, error_code}`, its data the result (`success`, `conclusion_by`, `conclusion_notice`, `evaluations`, `warnings`, `failed_without_blocking`, `reactions`); every rule of the set is evaluated and none drops out (no `engine_error`), so the rule store, the data sources and the request are wired together; a body that is not a request (`[1]`, no area) is refused `422 VALIDATION_ERROR` |
-| `config()` | required | `SwitchCraftConfig::fromArray()` accepts it |
+| `config()` | required | `LogicTapcraftConfig::fromArray()` accepts it |
 | `access()` and `allowed()`, at least one pair | required | For each `[user, section]`: `user()` names the user acting, `allows()` lets them in and the section's gate does; a section it does not know is refused |
 | `access()` and `refused()`, at least one pair | required | For each `[user, section]`: `allows()` refuses and the section's gate answers `NOT_ALLOWED` |
 | `access()` | required | With no one signed in (`access('')`), `user()` is `''` and every shipped section (`demo`, `practice`, `rules`) refuses `403 NO_USER` |
@@ -353,17 +353,17 @@ a `FileDataSource`, and the shipped `ConfiguredAccessControl`, its users read fr
 ## Your backend (JavaScript)
 
 The JS engine reaches your backend through your transport. `checkBackend()`, in the package's
-`public/testing/backendContract.js` (served at `/switchcraft/testing/`), holds what your backend answers
+`public/testing/backendContract.js` (served at `/logictapcraft/testing/`), holds what your backend answers
 there to what the engine reads. It is a plain module: run it in the browser's console, on a page that
 reaches your backend, or from any test runner. Nothing else is needed.
 
 ```js
-import { checkBackend, formatReport } from '/switchcraft/testing/backendContract.js';
+import { checkBackend, formatReport } from '/logictapcraft/testing/backendContract.js';
 
 const report = await checkBackend({
-    transport,                                                    // yours, as you pass it to createSwitchCraft()
+    transport,                                                    // yours, as you pass it to createLogicTapcraft()
     source: { name: 'policy', answered: 'harbor', other: 'lakeside', noRecord: 'nowhere', refused: '../harbor' },
-    ruleStore: true,                                              // the kit's rules are in your store; false: it serves no rule sets
+    ruleStore: true,                                              // the kit's rules are in your store; false: it serves no Tap Rules
 });
 console.log(formatReport(report));                                // ends BACKEND CONTRACT OK, or names what failed
 ```
@@ -376,8 +376,8 @@ console.log(formatReport(report));                                // ends BACKEN
 | `source.noRecord`: a well-formed key with no record | required | Refused `{success: false}` with `error_code` `no_record` (or none), and the `DataLoader` resolves `null` |
 | `source.refused`: a key your backend refuses (malformed, or not this caller's) | required | Refused with an `error_code` in `SOURCE_REASONS` and its `error`, a plain sentence; the `DataLoader` reads that reason |
 | `source.params` | optional | Extra request fields, sent with every source request |
-| `ruleStore: true`, once [the kit's rules](#your-rule-store) are in your store | required: `true` or `false` | `get_rule_set` for `KIT` · `STORE` answers `{success: true, data}`, each row reading through `Rule.js` exactly as written (the switched-off rule may be left out), none extra; each probe (`kit`, `KIT `, `KÍT`, …) answers an empty set |
-| `ruleStore: false`, for a backend that serves no rule sets | | `get_rule_set` for `KIT` · `STORE` is refused (a `{success: false}` answer or an HTTP error), never answered |
+| `ruleStore: true`, once [the kit's rules](#your-rule-store) are in your store | required: `true` or `false` | `get_tap_rules` for `KIT` · `STORE` answers `{success: true, data}`, each row reading through `Rule.js` exactly as written (the switched-off rule may be left out), none extra; each probe (`kit`, `KIT `, `KÍT`, …) answers an empty set |
+| `ruleStore: false`, for a backend that serves no Tap Rules | | `get_tap_rules` for `KIT` · `STORE` is refused (a `{success: false}` answer or an HTTP error), never answered |
 | `read` | optional in a browser, required under Node | `() => the kit's rules file, parsed`: how the rule store checks get `rule-store-check.json`. Left out, the check fetches it from beside `backendContract.js`, which a browser can and Node cannot (Node's `fetch` refuses a `file:` address) |
 | `timeout` | optional | Milliseconds to wait for each answer (10000) |
 
@@ -387,7 +387,7 @@ console.log(formatReport(report));                                // ends BACKEN
 import { readFile } from 'node:fs/promises';
 
 const read = async () => JSON.parse(await readFile(
-    'vendor/hogansdesign/switchcraft/public/testing/rule-store-check.json', 'utf8'));
+    'vendor/hogansdesign/logictapcraft/public/testing/rule-store-check.json', 'utf8'));
 const report = await checkBackend({ transport, source, ruleStore: true, read });
 ```
 
@@ -395,6 +395,6 @@ An option not given, or a source key left out, is refused at once, naming it; no
 report is `ok` only when every check that ran passed. A refusal may come in a `200`'s body or in an
 HTTP error's (`responseJSON`), as the `DataLoader` reads either. The package's own
 `Controllers\DataSourceController`, reached through the shipped `httpTransport`, passes the source
-checks, and its `Controllers\RuleSetController`, reached through `httpTransport` at `endpoints.ruleSet`, the
-rule store checks (`ruleStore: true`); through an `httpTransport` whose config names no `endpoints.ruleSet`,
+checks, and its `Controllers\TapRulesController`, reached through `httpTransport` at `endpoints.tapRules`, the
+rule store checks (`ruleStore: true`); through an `httpTransport` whose config names no `endpoints.tapRules`,
 give `ruleStore: false`.

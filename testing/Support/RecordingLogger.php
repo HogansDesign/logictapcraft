@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Support;
+namespace LogicTapcraft\Testing\Support;
 
 use Psr\Log\AbstractLogger;
 use Stringable;

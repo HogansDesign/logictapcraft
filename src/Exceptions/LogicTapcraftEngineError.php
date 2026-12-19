@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use RuntimeException;
 
@@ -14,7 +14,7 @@ use RuntimeException;
  * that isn't a list. Distinct from a rule that evaluated and failed. The rule (or sub-rule) drops out
  * of the set and the reason is reported in engine_error; the rest of the set still applies.
  */
-final class SwitchCraftEngineError extends RuntimeException implements SwitchCraftException
+final class LogicTapcraftEngineError extends RuntimeException implements LogicTapcraftException
 {
     /**
      * @param string $reason the code engine_error's entry carries (unsupported_operator,

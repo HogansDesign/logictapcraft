@@ -6,12 +6,12 @@
 declare(strict_types=1);
 
 /*
- * The SwitchCraft demo, served by PHP's built-in web server. From a project that installed the package:
+ * The LogicTapcraft demo, served by PHP's built-in web server. From a project that installed the package:
  *
- *   php -S 127.0.0.1:8787 vendor/hogansdesign/switchcraft/bin/demo-router.php
+ *   php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php
  *
- * then open http://127.0.0.1:8787/switchcraft/demo/. Bind to 127.0.0.1 only. Every request goes through
- * SwitchCraft\Demo\DemoServer, which serves the package's public/ files read-only; the demo saves
+ * then open http://127.0.0.1:8787/logictapcraft/demo/. Bind to 127.0.0.1 only. Every request goes through
+ * LogicTapcraft\Demo\DemoServer, which serves the package's public/ files read-only; the demo saves
  * nothing.
  *
  * The only file loaded is Composer's autoloader: the project's (package installed) or the package's own
@@ -26,4 +26,4 @@ if (is_file(__DIR__ . '/../../../autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
 }
 
-(new SwitchCraft\Demo\DemoServer(__DIR__ . '/../public'))->respond($_SERVER['REQUEST_URI'] ?? '/');
+(new LogicTapcraft\Demo\DemoServer(__DIR__ . '/../public'))->respond($_SERVER['REQUEST_URI'] ?? '/');

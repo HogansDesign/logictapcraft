@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Repositories;
+namespace LogicTapcraft\Repositories;
 
 use InvalidArgumentException;
 use JsonException;
@@ -14,9 +14,9 @@ use RuntimeException;
 use stdClass;
 
 /**
- * The Practice Lane's data source over PDO (MySQL 8.4): the switchcraft_practice_data table the schema
- * file builds, in the practice store's database, beside its switchcraft_rule table. A rule it owns points at
- * it (switchcraft_rule.practice_data_id, ON DELETE CASCADE): MySQL deletes the rules with it. Each row is one
+ * The Practice Lane's data source over PDO (MySQL 8.4): the logictapcraft_practice_data table the schema
+ * file builds, in the practice store's database, beside its logictapcraft_rule table. A rule it owns points at
+ * it (logictapcraft_rule.practice_data_id, ON DELETE CASCADE): MySQL deletes the rules with it. Each row is one
  * student's (student_email, unique): a student finds, saves and owns through their own row alone.
  *
  * Every row is read by fromRow(), a pure function, unit-tested with no database. A row that isn't what
@@ -26,8 +26,8 @@ final class PracticeDataRepository implements PracticeDataRepositoryInterface
 {
     public function __construct(
         private readonly PDO $pdo,
-        private readonly string $dataTable = 'switchcraft_practice_data',
-        private readonly string $ruleTable = 'switchcraft_rule',
+        private readonly string $dataTable = 'logictapcraft_practice_data',
+        private readonly string $ruleTable = 'logictapcraft_rule',
     ) {
         foreach ([$dataTable, $ruleTable] as $name) {
             if (!preg_match('/^[A-Za-z0-9_]+$/D', $name)) {

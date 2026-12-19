@@ -7,10 +7,10 @@
 declare(strict_types=1);
 
 /*
- * The SwitchCraft demo with no browser. From a project that installed the package:
+ * The LogicTapcraft demo with no browser. From a project that installed the package:
  *
- *   vendor/bin/switchcraft-demo           the demo's requests and what SwitchCraft says about each
- *   vendor/bin/switchcraft-demo --json    the same, as the engine's full result for each request
+ *   vendor/bin/logictapcraft-demo           the demo's requests and what Tapcraft says about each
+ *   vendor/bin/logictapcraft-demo --json    the same, as the engine's full result for each request
  *
  * The Time Off Request rules and data (public/demo/), evaluated by the PHP engine. Exits 1 if any
  * request could not be checked. The only file loaded is Composer's autoloader.
@@ -24,7 +24,7 @@ if (is_file(__DIR__ . '/../../../autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
 }
 
-$demo = new SwitchCraft\Demo\HeadlessDemo(__DIR__ . '/../public/demo', new Psr\Log\NullLogger());
+$demo = new LogicTapcraft\Demo\HeadlessDemo(__DIR__ . '/../public/demo', new Psr\Log\NullLogger());
 $runs = $demo->runAll();
 
 echo in_array('--json', $argv, true)

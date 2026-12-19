@@ -2,9 +2,9 @@
 <!-- summary: How both engines reach the same verdict, the semantics they share, where they differ, why a bad rule is refused -->
 # Two Engines, One Verdict
 
-_Last updated: 2026-12-16 23:30:00 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
-SwitchCraft has two engines, JavaScript in the browser and PHP on the server. On the same rule and the
+Logic Tapcraft has two engines, JavaScript in the browser and PHP on the server. On the same rule and the
 same data they reach the same verdict, and on a rule that is wrong they refuse it in the same words. This
 page states what they share, how that is held, where the languages make them differ, and why a malformed
 rule is refused rather than repaired.
@@ -19,7 +19,7 @@ against its implementations. As generated on 2026-11-30, its reference JavaScrip
 operators older ports never claimed. The rest is values the format never pinned down: what nothing is,
 what counts as true, when text becomes a number.
 
-SwitchCraft pins those down, once, for both engines. Parity is the goal wherever the languages allow it:
+Tapcraft pins those down, once, for both engines. Parity is the goal wherever the languages allow it:
 both engines meet at the lowest point they have in common, and a rule that needs more than that drops
 out, named in `engine_error`, rather than decide differently in each. Where a language makes one engine
 do what the other can't, it is [stated below](#where-the-engines-differ).
@@ -38,7 +38,7 @@ do what the other can't, it is [stated below](#where-the-engines-differ).
 
 ## How it is held
 
-- **One shared set of cases.** Both engines run the same cases, each holding a rule set, its data and
+- **One shared set of cases.** Both engines run the same cases, each holding a tap's rules, their data and
   the whole result it must reach, compared to the byte. Each operator is checked against every shape of
   value it can meet. A release is built only when every case passes in both
   (`coverage/TEST-SUMMARY.md` in the package says what this copy passed).
@@ -89,7 +89,7 @@ outage came from rule-like content files a validator let through
 Cloudflare's of November 2025 came from a generated feature file larger than a hard limit, after which it
 chose to treat its own files "in the same way we would for user-generated input"
 ([Cloudflare](https://blog.cloudflare.com/18-november-2025-outage/)). Neither was a rules engine; both are
-the failure SwitchCraft's refusal is for, and its [fail open](../reference/results-and-failure-semantics.md#fail-open)
+the failure Tapcraft's refusal is for, and its [fail open](../reference/results-and-failure-semantics.md#fail-open)
 principle keeps one bad rule from stopping work.
 
 **No rule is run as code**, with one exception by design: a `script` reaction is code, and IT decides who

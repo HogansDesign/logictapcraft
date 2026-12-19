@@ -4,10 +4,10 @@
 /**
  * The rule cases check: holds your rules to the cases you wrote for them, end to end, through the JS
  * engine: the same rules folder, cases and recorded results the PHP kit's RuleCasesTestCase checks
- * (SwitchCraft\Cases\RuleCases says what the folder holds). Run it in the browser's console or from any
+ * (LogicTapcraft\Cases\RuleCases says what the folder holds). Run it in the browser's console or from any
  * test runner; hand it the folder's files, parsed (a browser cannot list a folder):
  *
- *     import { checkCases, formatReport } from '/switchcraft/testing/ruleCases.js';
+ *     import { checkCases, formatReport } from '/logictapcraft/testing/ruleCases.js';
  *     const report = await checkCases({
  *         folders: { 'APPROVED-01-max-days': ruleDefinition, … },           // each rule folder's rule_definition.json
  *         cases:   { 'STATUS/APPROVED': casesFile, … },                      // cases/<TYPE>/<AREA>.json
@@ -15,7 +15,7 @@
  *     });
  *     console.log(formatReport(report));
  *
- * What it checks, as the PHP kit does, in the same words: the folder holds its rule sets and a cases file
+ * What it checks, as the PHP kit does, in the same words: the folder holds its Tap Rules and a cases file
  * for each, and nothing else; every case reaches its expect on its whole set (each rule switched on, in
  * sequence order); every case's whole result is the one recorded, to the byte. A call's receipts are the
  * PHP port's alone (the browser hands a call to no handler), so they are not compared here. With
@@ -24,8 +24,8 @@
  * check runs: nothing skips. Nothing here needs Node or a test runner.
  */
 
-import { evaluateRuleSet } from '../js/engine/evaluate.js';
-import { SwitchCraftError } from '../js/engine/errors.js';
+import { evaluateTapRules } from '../js/engine/evaluate.js';
+import { LogicTapcraftError } from '../js/engine/errors.js';
 
 /** The keys a case may hold, in order; name, data_sources and expect are required. RuleCases::CASE_KEYS. */
 export const CASE_KEYS = Object.freeze(['name', 'rule', 'scenario', 'today', 'data_sources', 'unavailable', 'expect', 'page']);
@@ -146,14 +146,14 @@ const copy = (v) => JSON.parse(JSON.stringify(v));
 
 /**
  * One case's result: its whole set through the engine at its today, each source the case names
- * unavailable with its reason alone, as the PHP kit hands it to SwitchCraftService.
+ * unavailable with its reason alone, as the PHP kit hands it to LogicTapcraftService.
  */
 async function resultOf(theSet, c) {
     const today = c.today ?? theSet.today;
     const fixed = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(today) ? `${today}T12:00:00Z` : today);
     const unavailable = Object.fromEntries(Object.entries(c.unavailable ?? {}).map(([name, reason]) => [name, { reason, detail: null, criteria: null }]));
     const data = copy(c.data_sources);
-    return evaluateRuleSet(copy(theSet.rules), { type: theSet.type, area: theSet.area, sources: () => data, now: () => new Date(fixed), log: QUIET, unavailable });
+    return evaluateTapRules(copy(theSet.rules), { type: theSet.type, area: theSet.area, sources: () => data, now: () => new Date(fixed), log: QUIET, unavailable });
 }
 
 /** A results file as record mode writes it: two spaces a level, as the PHP kit writes it. */
@@ -176,7 +176,7 @@ const withoutReceipts = ({ handled, ...rest }) => rest;
 export async function checkCases({ folders, cases, results, record = false } = {}) {
     for (const [name, value, what] of [['folders', folders, "each rule folder's name => its rule_definition.json"],
         ['cases', cases, "'TYPE/AREA' => cases/<TYPE>/<AREA>.json"], ['results', results, "'TYPE/AREA' => results/<TYPE>/<AREA>.json, as recorded"]]) {
-        if (!isObject(value)) throw new SwitchCraftError(`checkCases: give ${name}, ${what}, parsed.`);
+        if (!isObject(value)) throw new LogicTapcraftError(`checkCases: give ${name}, ${what}, parsed.`);
     }
     const { sets, problems } = readFolder(folders, cases);
     const checks = [];
@@ -218,7 +218,7 @@ export async function checkCases({ folders, cases, results, record = false } = {
             }
             const file = results[key];
             if (file === undefined) {
-                changed.push(`${set}: nothing recorded at ${where}: run once with SWITCHCRAFT_CASES_RECORD=1 (or record: true) and review what it writes`);
+                changed.push(`${set}: nothing recorded at ${where}: run once with LOGICTAPCRAFT_CASES_RECORD=1 (or record: true) and review what it writes`);
                 continue;
             }
             const recorded = new Map((isObject(file) && Array.isArray(file.cases) ? file.cases : []).map(e => [e?.name, e]));
@@ -240,7 +240,7 @@ export async function checkCases({ folders, cases, results, record = false } = {
     checks.push(problems.length > 0 ? { check: 'everyCaseReachesItsRecordedResult', status: 'fail', message: broken }
         : changed.length === 0 ? { check: 'everyCaseReachesItsRecordedResult', status: 'pass', message: '' }
             : { check: 'everyCaseReachesItsRecordedResult', status: 'fail',
-                message: `Results that are not the ones recorded (a change on purpose: record again with SWITCHCRAFT_CASES_RECORD=1 and review the diff):\n${changed.join('\n')}` });
+                message: `Results that are not the ones recorded (a change on purpose: record again with LOGICTAPCRAFT_CASES_RECORD=1 and review the diff):\n${changed.join('\n')}` });
 
     const report = { ok: checks.every(c => c.status === 'pass'), checks };
     return record ? { ...report, records } : report;

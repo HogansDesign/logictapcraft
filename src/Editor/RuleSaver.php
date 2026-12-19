@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Editor;
+namespace LogicTapcraft\Editor;
 
 use Closure;
 use Exception;
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Models\Rule;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
-use SwitchCraft\Repositories\WriteConflictException;
-use SwitchCraft\Services\Values;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\WriteConflictException;
+use LogicTapcraft\Services\Values;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use stdClass;
@@ -54,7 +54,7 @@ final class RuleSaver
      *        called after a save or delete with the rule and its state before the change (null for a new rule)
      * @param string $section the section the caller acts for: rules (the reserved sets closed unless opened), or
      *        practice (the Practice Lane's store, its own)
-     * @param ReservedSets|null $reserved the reserved sets (Services::reserved()); null is the shipped prefix, SC_, closed
+     * @param ReservedSets|null $reserved the reserved sets (Services::reserved()); null is the shipped prefix, LTC_, closed
      */
     public function __construct(
         private readonly RuleRepositoryInterface $repository,
@@ -132,7 +132,7 @@ final class RuleSaver
             // Another save reached the set at the same moment, and nothing of this one was stored: placed once
             // more, among the rules as they now are. Any other failure is answered as one, never retried: it may
             // have stored the rule (a commit whose answer was lost), and a second place would add it twice.
-            $this->logger->warning('SwitchCraft editor save failed; it is tried once more.', ['section' => $this->section, 'type' => $toStore['type'] ?? null, 'area' => $toStore['area'] ?? null, 'sequence' => $toStore['sequence'] ?? null, 'user' => $user, 'exception' => $e]);
+            $this->logger->warning('LogicTapcraft editor save failed; it is tried once more.', ['section' => $this->section, 'type' => $toStore['type'] ?? null, 'area' => $toStore['area'] ?? null, 'sequence' => $toStore['sequence'] ?? null, 'user' => $user, 'exception' => $e]);
             $placed = $this->place($toStore, $user, $makeRoom);
         }
         $saved = $placed['rule'];
@@ -149,7 +149,7 @@ final class RuleSaver
                 ...self::underSavedParent($renumbered, (int) $saved['sequence'])];
         }
 
-        $this->logger->info('SwitchCraft rule saved.', ['section' => $this->section, 'id' => $saved['id'], 'type' => $saved['type'], 'area' => $saved['area'], 'sequence' => $saved['sequence'], 'user' => $user]);
+        $this->logger->info('LogicTapcraft rule saved.', ['section' => $this->section, 'id' => $saved['id'], 'type' => $saved['type'], 'area' => $saved['area'], 'sequence' => $saved['sequence'], 'user' => $user]);
         return ['rule' => $saved, 'renumbered' => $renumbered, 'shifted' => $placed['shifted']] + $this->notifyChange('save', $saved, $previous);
     }
 
@@ -210,7 +210,7 @@ final class RuleSaver
             // Another author deleted it after it was read here: nothing was deleted, so nothing is answered as one.
             throw new RuleRefused(404, "Rule $id does not exist.");
         }
-        $this->logger->info('SwitchCraft rule deleted.', ['section' => $this->section, 'id' => $id, 'type' => $rule['type'], 'area' => $rule['area'], 'sequence' => $rule['sequence'], 'user' => $user]);
+        $this->logger->info('LogicTapcraft rule deleted.', ['section' => $this->section, 'id' => $id, 'type' => $rule['type'], 'area' => $rule['area'], 'sequence' => $rule['sequence'], 'user' => $user]);
 
         return ['deleted' => $id, 'shifted' => $shifted] + $this->notifyChange('delete', $rule, $rule);
     }
@@ -338,10 +338,10 @@ final class RuleSaver
         }
         $errors = [];
         if ($this->reserved->starts($rule['type'] ?? null)) {
-            $errors['type'] = "A type that starts $prefix is reserved for SwitchCraft's own rule sets: choose another.";
+            $errors['type'] = "A type that starts $prefix is reserved for Tapcraft's own Tap Rules: choose another.";
         }
         if ($this->reserved->starts($rule['area'] ?? null)) {
-            $errors['area'] = "An area that starts $prefix is reserved for SwitchCraft's own rule sets: choose another.";
+            $errors['area'] = "An area that starts $prefix is reserved for Tapcraft's own Tap Rules: choose another.";
         }
         return $errors;
     }
@@ -363,7 +363,7 @@ final class RuleSaver
             ($this->onChange)($event, $rule, $previous);
             return [];
         } catch (Throwable $e) {
-            $this->logger->warning('SwitchCraft editor change hook failed', ['section' => $this->section, 'event' => $event, 'id' => $rule['id'] ?? null, 'exception' => $e]);
+            $this->logger->warning('LogicTapcraft editor change hook failed', ['section' => $this->section, 'event' => $event, 'id' => $rule['id'] ?? null, 'exception' => $e]);
             return ['warning' => 'Saved, but the host could not finish its follow-up (for example clearing its cache).'];
         }
     }

@@ -2,7 +2,7 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-16 21:47:09 CST_
+_Last updated: 2026-12-18 19:09:01 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
@@ -13,11 +13,11 @@ A page of its own, beside Rule Manager, where a rule author tries a rule before 
    your own.
 3. **Work on it:** the rule in the Rule Editor below, its values in the Practice Lane DataSource, each with
    its own Save, kept for the next visit.
-4. **Run it** runs the rule set you pick on your data in both engines, JavaScript in the browser and PHP on
+4. **Run it** runs the Tap Rules you pick on your data in both engines, JavaScript in the browser and PHP on
    the server, and shows whether they agree and what the browser engine logged.
 5. Happy with it? **Export** it from the lane's editor and **Import** it in Rule Manager, where it comes in
    switched off and unsaved, still named `_COPY`: give it the type and area your app asks for, then save. A
-   copy of the demo's rules starts `SC_`, a reserved name there, so it needs a name of your own first.
+   copy of the demo's rules starts `LTC_`, a reserved name there, so it needs a name of your own first.
 
 Each round trip puts the rule record in your hands, field by field: that is what builds confidence in it.
 
@@ -30,8 +30,8 @@ Each round trip puts the rule record in your hands, field by field: that is what
 │ Try a rule before it is real. …                                              │
 │ [Import a rule] [Import the demo rules]                                      │
 │ ┌ ▾ Run it ────────────────────────────────────────────────────────────────┐ │
-│ │ A rule set is every rule of …  Rule sets   A data source is … Data sources │ │
-│ │ Rule set                                                                 │ │
+│ │ A tap's rules are every …  Tap Rules   A data source is … Data sources   │ │
+│ │ Tap Rules                                                                │ │
 │ │ [STATUS_COPY · APPROVED_COPY ▾]     [DataSource Editor] [Run it]         │ │
 │ │ LOG LEVELS ☑ ERROR ☑ WARN ☑ INFO ☐ DEBUG                                 │ │
 │ │ Both engines agree.                                                      │ │
@@ -48,15 +48,15 @@ Each round trip puts the rule record in your hands, field by field: that is what
 |---|---|
 | Header | **The Practice Lane**, one line on what it is for, a link to this page, and the two imports: **Import a rule** and **Import the demo rules** ([importing](#importing)) |
 | A note | While the practice store holds no rule: how to start (import one, start from the demo's rules, or add a new rule below) |
-| Run it | Shown once the practice store holds a rule: above **Rule set**, what a rule set is, and above **DataSource Editor**, what a data source is, each a sentence with its docs link; the rule set picked, run on the saved data source in both engines, side by side ([Run it](#run-it)), with the **DataSource Editor** button beside it ([the Practice Lane DataSource](#the-practice-lane-datasource)), and each engine's log at the bottom of its card ([the logs](#the-logs)). A card that folds: open on a first visit, then as it was left. What an import did is said here too |
+| Run it | Shown once the practice store holds a rule: above **Tap Rules**, what a tap's rules are, and above **DataSource Editor**, what a data source is, each a sentence with its docs link; the Tap Rules picked, run on the saved data source in both engines, side by side ([Run it](#run-it)), with the **DataSource Editor** button beside it ([the Practice Lane DataSource](#the-practice-lane-datasource)), and each engine's log at the bottom of its card ([the logs](#the-logs)). A card that folds: open on a first visit, then as it was left. What an import did is said here too |
 | Screen readers | As in Rule Manager ([the editor as shipped](rule-manager.md#the-editor-as-shipped)); and here, whether the engines agree is said when a run ends (a disagreement at once), and not again when a log level is switched; each engine's card and its result are named and reached by **Tab**; in the DataSource Editor each value is named by its place (**Value 2: key**, **Value 2: type**, **Remove value 2**) and reads its own error, and after a type is changed or a value removed the focus stays in its row, or moves to the row now in its place ([accessibility](accessibility.md)) |
-| Your practice rules | The Rule Editor as it ships (`SwitchCraftEditor`), every part of it, as in Rule Manager: search, filters, tags, **+ New rule**, **Save**, **Delete**, **History**, **Export** and **Import**, over the practice store. Open when the page loads; as in Rule Manager, no rule is listed until a search, a type, an area or a tag narrows the list |
+| Your practice rules | The Rule Editor as it ships (`LogicTapcraftEditor`), every part of it, as in Rule Manager: search, filters, tags, **+ New rule**, **Save**, **Delete**, **History**, **Export** and **Import**, over the practice store. Open when the page loads; as in Rule Manager, no rule is listed until a search, a type, an area or a tag narrows the list |
 
 ## Importing
 
 **Import a rule** opens the Import dialog, the same one Rule Manager's **Import** opens: one rule as JSON, as
 Export writes it, pasted or from a file. Text that is not one rule is refused in the dialog, by name.
-**Import the demo rules** reads the demo's rule set (the Time Off Request form's, seven rules) and imports
+**Import the demo rules** reads the demo's Tap Rules (the Time Off Request form's, seven rules) and imports
 them all, in their order. Either way, one request, `POST {practice}/import {rules, data}`, all or nothing:
 
 ```
@@ -128,7 +128,7 @@ waits until none is.
 
 ## Run it
 
-**Run it**, shown once the practice store holds a rule, runs the rule set picked under it on the saved data
+**Run it**, shown once the practice store holds a rule, runs the Tap Rules picked under it on the saved data
 source, in both engines at once, and shows the two results side by side. One run at a time: while a run is in flight the button is disabled, so a double click runs
 once. What a pass can still hide, and what to write instead, is in [rule authoring ›
 silent mistakes](rule-authoring.md#silent-mistakes).
@@ -136,7 +136,7 @@ silent mistakes](rule-authoring.md#silent-mistakes).
 ```
 Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run it is clicked
         ├─ GET  {practice}/rules ─► the saved set, as the store serves it
-        ├─ JavaScript: createSwitchCraft({ rules: the set, document: null, logger: the Log, config: { debug } }).evaluate(type, area, data)
+        ├─ JavaScript: createLogicTapcraft({ rules: the set, document: null, logger: the Log, config: { debug } }).evaluate(type, area, data)
         └─ PHP: POST {practice}/evaluate { type, area, data_sources: data, log_levels } ─► EvaluationController
                                                     over the practice store ─► the result, its log, and the server's debug
         both results compared ─► "Both engines agree." ("…: nothing ran." when no rule was evaluated) or each place they differ
@@ -144,7 +144,7 @@ Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run
 
 | | |
 |---|---|
-| What runs | The rules **saved** in the set picked: **Rule set** lists every set the practice store holds, by type and then area, and an import picks the set it went into. A rule not yet saved isn't in the store. **Only rules switched on run**, as in every evaluation: the line above the results counts the set's rules and how many are on, and with none on says to switch one on in the editor |
+| What runs | The rules **saved** in the set picked: **Tap Rules** lists every set the practice store holds, by type and then area, and an import picks the set it went into. A rule not yet saved isn't in the store. **Only rules switched on run**, as in every evaluation: the line above the results counts the set's rules and how many are on, and with none on says to switch one on in the editor |
 | On what | The saved data source, read from the store at each click, exactly as the **Practice Data Source** showed it when saved. Before one is saved it says so and sends nothing; a store that can't be read is said so, and nothing runs |
 | Each card | Top to bottom: the verdict, then **the result** itself, the whole of it, in a card coloured by its tone (green: passed; amber: passed with a warning, a failure that blocked nothing, or a rule that dropped out; red: stopped, or not run; plain: nothing ran), then the detail, then that engine's log, last |
 | The verdict | **Passed**, **Passed, but not every rule was checked** when a rule dropped out, under the caution lamp, since a rule that can't run blocks nothing, **Stopped by rule 1.1**, not evaluated, or **Nothing ran** when no rule was evaluated: none switched on, or every one switched on dropped out; the engines answer such a run as a pass, since an empty set fails open, so the card never calls it one |
@@ -158,20 +158,20 @@ Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run
 ### The logs
 
 What each engine logged on the run, one line each: its level (led by its road sign, the DevLogger's, from the
-theme's `--sc-sign-*`), its message, and its objects as JSON in a read-only text box under it, a few lines tall,
+theme's `--ltc-sign-*`), its message, and its objects as JSON in a read-only text box under it, a few lines tall,
 to drag taller. **Copy** copies the lines a log shows as text, a line each, its objects as JSON after it. Neither prints to the
 browser's console.
 
 | | Log (the JavaScript card) | Server log (the PHP card) |
 |---|---|---|
 | What it is | What the browser engine logged ([DevLogger](dev-logger.md)); in your own app the same lines go to the browser's developer tools, at the levels your configuration's `logLevels` switches on ([DevLogger › levels](dev-logger.md#levels)) | What the PHP engine logged, exactly as your server's logger (PSR-3) got it: `{practice}/evaluate` answers it with the result |
-| Its debug | The SwitchCraft configuration's `debug` (the lane's `config`) | The PHP configuration's `debug` ([PHP configuration › debug](../reference/php-config.md#debug)) |
+| Its debug | The Logic Tapcraft configuration's `debug` (the lane's `config`) | The PHP configuration's `debug` ([PHP configuration › debug](../reference/php-config.md#debug)) |
 | Debug off | No DEBUG line, and an error is its kind alone | No DEBUG line, and an error is its class alone |
 | Debug on | Every line whole: what each rule read and decided | The same |
 
 Debug is off unless you turn it on, because a line's detail can hold a host, a table or a secret: each card
 says which it is, and how to turn it on. Each run records every level both engines log; **Log levels**, under
-the rule set, shows or hides a level's lines in **both** logs at once, as you tick it, with no run again: ERROR,
+the Tap Rules, shows or hides a level's lines in **both** logs at once, as you tick it, with no run again: ERROR,
 WARN and INFO at first, DEBUG too when the configuration's debug is on. A log's heading counts what it shows
 (`Server log (1 of 2 lines)`). Neither engine logs at CRITICAL, so it has no box, and a CRITICAL line (one your
 own code logged) always shows. The DevLogger's FOCUS level is not offered here: see
@@ -186,7 +186,7 @@ JavaScript card's Log.
 ## Kept between visits
 
 The Practice Lane keeps, in this browser (the `storage` option, `localStorage` by default, under
-`switchcraft.practice-lane`), whether the Run it card is folded and the rule set it was left on: the next
+`logictapcraft.practice-lane`), whether the Run it card is folded and the tap it was left on: the next
 visit opens on it while the store still holds it, else on the first set. What is read back is held to its
 form; a store that can't be read or written keeps nothing, and the page works on. The rules and the data
 source are the practice store's, never the browser's.
@@ -196,8 +196,8 @@ source are the practice store's, never the browser's.
 
 | | |
 |---|---|
-| Store | The PHP config's `practice` key, shaped as `rules` ([PHP configuration](../reference/php-config.md#the-keys)): its own file or database, never the rules'. It holds any rule sets its authors import (copies, named `_COPY`) or make, and starts empty: nothing is seeded into it. It names no reserved sets: a copy of the demo's rules is the author's to change ([reserved sets](../reference/php-config.md#reserved-sets)). The sets are shared: every user sees and changes the same rules |
-| Data source | **One per user**, the acting user's own (`student_email`, the user the access control answers; at most one each), beside it: in MySQL the `switchcraft_practice_data` table of the practice store's database ([rule schema](../reference/rule-schema.md#practice-data-source-switchcraft_practice_data)); in files, `<rule file>.data.json` beside its rule file (`switchcraft-practice.json` → `switchcraft-practice.data.json`). It owns the rules imported into it: in MySQL, deleting it deletes them (`ON DELETE CASCADE`), and deleting a rule keeps it. `created_at` is kept for clearing old ones out |
+| Store | The PHP config's `practice` key, shaped as `rules` ([PHP configuration](../reference/php-config.md#the-keys)): its own file or database, never the rules'. It holds any Tap Rules its authors import (copies, named `_COPY`) or make, and starts empty: nothing is seeded into it. It names no reserved sets: a copy of the demo's rules is the author's to change ([reserved sets](../reference/php-config.md#reserved-sets)). The sets are shared: every user sees and changes the same rules |
+| Data source | **One per user**, the acting user's own (`student_email`, the user the access control answers; at most one each), beside it: in MySQL the `logictapcraft_practice_data` table of the practice store's database ([rule schema](../reference/rule-schema.md#practice-data-source-logictapcraft_practice_data)); in files, `<rule file>.data.json` beside its rule file (`logictapcraft-practice.json` → `logictapcraft-practice.data.json`). It owns the rules imported into it: in MySQL, deleting it deletes them (`ON DELETE CASCADE`), and deleting a rule keeps it. `created_at` is kept for clearing old ones out |
 | Routes | At the JS config's `endpoints.practice`, every one the package's `Controllers/PracticeController`, over the practice store and its data source ([integrating a host](integrating-a-host.md#7-mount-the-rule-editor)): `{practice}/rules`, `/save`, `/history`, `/delete`, the editor's own (`EditorController`); `GET` and `POST {practice}/data` and `POST {practice}/import` ([importing](#importing)), `PracticeDataController`, which answers `403` with its reason, before anything is read or written, to a user no store can keep as a data source's student (not UTF-8 text; one of more than 255 characters is refused first, `403 USER_TOO_LONG`, as every section refuses it); and `POST {practice}/evaluate`, `EvaluationController` over the practice store with a `DataSourceService` that registers no source ([HTTP API › POST /evaluate](../reference/http-api.md#post-evaluate)), for Run it: asked any way but `POST` it is `405`, not labelled JSON `415` |
 
 <!-- /audience -->
@@ -210,22 +210,22 @@ your access control for the `practice` section first (`AccessControlInterface`, 
 user it answers is who each save records.
 
 ```html
-<link rel="stylesheet" href="/switchcraft/editor/editor.css">
+<link rel="stylesheet" href="/logictapcraft/editor/editor.css">
 <div id="practice-lane"></div>
 <script type="module">
-  import config from '/assets/switchcraft.config.js';   // endpoints.practice: this environment's
-  import { PracticeLane } from '/switchcraft/editor/practice-lane.js';
+  import config from '/assets/logictapcraft.config.js';   // endpoints.practice: this environment's
+  import { PracticeLane } from '/logictapcraft/editor/practice-lane.js';
   new PracticeLane(document.getElementById('practice-lane'), { config }).mount();
 </script>
 ```
 
 | Option | |
 |---|---|
-| `config` | the SwitchCraft configuration; its `endpoints.practice` is where the routes are |
+| `config` | the Tapcraft configuration; its `endpoints.practice` is where the routes are |
 | `heading` | the lane's title's level, `1` to `3` (default `2`); its Rule Editor's title is one below it. Give `1` where the lane is the page's main heading |
 | `endpoint` | an address given in code, used in place of the config's |
 | `fetchOptions` | added to every request, as the editor's are |
-| `docs` | where the docs links go (each opens in a new tab, and says so: a ↗, and "opens in a new tab" for a screen reader): an address with a `{page}` slot, filled with the page's path (`guides/practice-lane`), its `#part` after the whole address. `'/docs/{page}'` for docs the host serves; by default the product repository's docs, as released (`https://github.com/HogansDesign/switchcraft/blob/main/docs/{page}.md`); `false` for no links. Any other value is refused, naming it |
+| `docs` | where the docs links go (each opens in a new tab, and says so: a ↗, and "opens in a new tab" for a screen reader): an address with a `{page}` slot, filled with the page's path (`guides/practice-lane`), its `#part` after the whole address. `'/docs/{page}'` for docs the host serves; by default the product repository's docs, as released (`https://github.com/HogansDesign/logictapcraft/blob/main/docs/{page}.md`); `false` for no links. Any other value is refused, naming it |
 | `storage` | where [what is kept between visits](#kept-between-visits) is kept: `getItem` and `setItem`, as `localStorage` has them; `null` keeps nothing |
 | `now` | a function answering the moment "today" is read from: an import's dates, and what Run it evaluates on; the browser's clock by default |
 | `demo` | where **Import the demo rules** reads the demo's rules: by default the package's own, `public/modules/time-off-request/rules.json` beside the lane (`DEMO_RULES`); `false` for no such button. Any other value is refused, naming it |

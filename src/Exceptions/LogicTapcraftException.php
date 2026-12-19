@@ -5,16 +5,16 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Exceptions;
+namespace LogicTapcraft\Exceptions;
 
 use Throwable;
 
 /**
- * An exception SwitchCraft throws, whose message SwitchCraft wrote: a rule refused, a field missing, a
+ * An exception LogicTapcraft throws, whose message LogicTapcraft wrote: a rule refused, a field missing, a
  * source that can't be had. Its text is shown (in engine_error, to a caller) whatever the config's debug.
  * Any other Throwable is foreign (a database's, a cache's, a host's, PHP's own): its text is detail,
- * shown only with debug on (Logging\DebugGate, SwitchCraftService::failureDetail()).
+ * shown only with debug on (Logging\DebugGate, LogicTapcraftService::failureDetail()).
  */
-interface SwitchCraftException extends Throwable
+interface LogicTapcraftException extends Throwable
 {
 }

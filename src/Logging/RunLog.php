@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Logging;
+namespace LogicTapcraft\Logging;
 
 use Psr\Log\LogLevel;
 use Stringable;

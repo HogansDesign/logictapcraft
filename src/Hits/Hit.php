@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 /**
- * One parent rule in one run, as Run::hits() computes it from the run's result: the switchcraft_rule_hits row.
+ * One parent rule in one run, as Run::hits() computes it from the run's result: the logictapcraft_rule_hits row.
  */
 final readonly class Hit
 {

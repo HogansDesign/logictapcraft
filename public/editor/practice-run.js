@@ -4,8 +4,8 @@
 /**
  * STARTER CODE, with the Practice Lane: Run it.
  *
- * Runs one of the practice store's rule sets, picked from those it holds, as saved, on the user's saved data source (the
- * Practice Lane DataSource), in both engines at once: in the browser, the JavaScript engine (createSwitchCraft, over the rules as the store
+ * Runs one tap's rules from the practice store, picked from those it holds, as saved, on the user's saved data source (the
+ * Practice Lane DataSource), in both engines at once: in the browser, the JavaScript engine (createLogicTapcraft, over the rules as the store
  * serves them, with no page for reactions to act on), and on the server, the PHP engine (the host's
  * {practice}/evaluate route: EvaluationController over the practice store). It shows each result side by
  * side and says whether they agree, naming every difference. Only rules switched on run, as in every
@@ -23,7 +23,7 @@
  */
 import { DOCS, docsLink, el, titled, uid } from './dom.js';
 import { createDevLogger, LEVELS, serializeArg } from '../js/DevLogger.js';
-import { createSwitchCraft } from '../js/switchcraft.js';
+import { createLogicTapcraft } from '../js/logictapcraft.js';
 import { httpTransport } from '../transport/httpTransport.js';
 
 /**
@@ -155,10 +155,10 @@ export class PracticeRun {
      * @param {{endpoint: string, fetchOptions?: RequestInit, data: function(): Promise<{data: object, errors: Array}|null>, set?: {type: string, area: string}|null, onSet?: function({type: string, area: string}): void, now?: function(): Date, debug?: boolean, hits?: boolean, actions?: Array<Node>, docs?: string|false, open?: boolean, onFold?: function(boolean): void}} options
      *        endpoint: the practice store's routes ({endpoint}/rules, {endpoint}/evaluate); data: reads the
      *        saved data source as Run it is clicked, or null before one is saved (a store that can't be
-     *        read is thrown); set: the rule set it runs first, picked from those offer() gives it; onSet:
-     *        told each time another set is picked; debug: the browser engine's debug, as the SwitchCraft
+     *        read is thrown); set: the Tap Rules it runs first, picked from those offer() gives it; onSet:
+     *        told each time another set is picked; debug: the browser engine's debug, as the LogicTapcraft
      *        configuration's (off by default: no DEBUG line, an error its kind alone); hits: the browser engine's
-     *        hits, as the SwitchCraft configuration's (off by default): on, each run is sent to {endpoint}/record_hits
+     *        hits, as the LogicTapcraft configuration's (off by default): on, each run is sent to {endpoint}/record_hits
      *        through the shipped httpTransport, recorded beside the PHP engine's; now: the moment
      *        "today" is read from in the browser; actions: more buttons beside Run it (the Practice
      *        Lane's DataSource button); docs: the docs' address, with a {page} slot (false: no links);
@@ -189,32 +189,32 @@ export class PracticeRun {
     }
 
     render() {
-        this.status = el('p', { class: 'sc-help-text sc-run-status', role: 'status' });
-        this.results = el('div', { class: 'sc-run-results' });
-        this.picker = el('select', { class: 'sc-input sc-run-set', 'aria-label': 'The rule set to run', onchange: (e) => this.choose((this.sets.length ? this.sets : [this.set])[Number(e.target.value)]) });
-        this.fold = el('details', { class: 'sc-run-fold', open: this.open },
-            el('summary', { class: 'sc-run-title' }, 'Run it'),
-            el('div', { class: 'sc-run-body' },
-                el('div', { class: 'sc-run-controls' },
-                    el('div', { class: 'sc-run-pick' },
-                        el('p', { class: 'sc-help-text sc-run-help' }, 'A rule set is every rule of one type and area, run top to bottom in sequence order: your app asks for one by its type and area. ',
-                            docsLink(this.docs, 'concepts/evaluation-model#rule-sets', 'Rule sets')),
-                        el('label', { class: 'sc-field' }, el('span', { class: 'sc-label' }, 'Rule set'), this.picker),
+        this.status = el('p', { class: 'ltc-help-text ltc-run-status', role: 'status' });
+        this.results = el('div', { class: 'ltc-run-results' });
+        this.picker = el('select', { class: 'ltc-input ltc-run-set', 'aria-label': 'The Tap Rules to run', onchange: (e) => this.choose((this.sets.length ? this.sets : [this.set])[Number(e.target.value)]) });
+        this.fold = el('details', { class: 'ltc-run-fold', open: this.open },
+            el('summary', { class: 'ltc-run-title' }, 'Run it'),
+            el('div', { class: 'ltc-run-body' },
+                el('div', { class: 'ltc-run-controls' },
+                    el('div', { class: 'ltc-run-pick' },
+                        el('p', { class: 'ltc-help-text ltc-run-help' }, 'A tap\'s rules are every rule of one type and area, run top to bottom in sequence order: your app asks for one by its type and area. ',
+                            docsLink(this.docs, 'concepts/evaluation-model#tap-rules', 'Tap Rules')),
+                        el('label', { class: 'ltc-field' }, el('span', { class: 'ltc-label' }, 'Tap Rules'), this.picker),
                         // Shown only when narrow (editor.css), where the closed picker cuts the name off; the picker
                         // itself already says it to a screen reader, so this copy is hidden from one.
-                        this.picked = el('p', { class: 'sc-help-text sc-mono sc-run-picked', 'aria-hidden': 'true' })),
-                    el('div', { class: 'sc-actions' }, this.actions,
-                        this.button = el('button', { class: 'sc-btn sc-btn-primary', type: 'button', onclick: () => this.run() }, 'Run it'))),
+                        this.picked = el('p', { class: 'ltc-help-text ltc-mono ltc-run-picked', 'aria-hidden': 'true' })),
+                    el('div', { class: 'ltc-actions' }, this.actions,
+                        this.button = el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: () => this.run() }, 'Run it'))),
                 this.renderLevels(),
                 this.status, this.results));
         this.fillPicker();
         this.fold.addEventListener('toggle', () => { this.open = this.fold.open; this.onFold(this.open); });
-        this.root.classList.add('sc-run');
+        this.root.classList.add('ltc-run');
         this.root.replaceChildren(this.fold);
     }
 
     /**
-     * The rule sets there are to run, each {type, area}, in the order given: the picker lists them. The set
+     * The Tap Rules there are to run, each {type, area}, in the order given: the picker lists them. The set
      * picked stays picked while it is there; else the first is picked (onSet told), or none when there are none.
      */
     offer(sets) {
@@ -285,7 +285,7 @@ export class PracticeRun {
 
     async runOnce() {
         if (!this.set) {
-            this.status.textContent = 'No rule set to run yet: import a rule, or add one in the editor below.';
+            this.status.textContent = 'No Tap Rules to run yet: import a rule, or add one in the editor below.';
             this.results.replaceChildren();
             this.last = null;
             return;
@@ -327,9 +327,9 @@ export class PracticeRun {
         const recording = this.hits
             ? { config: { debug: this.debug, hits: true }, transport: httpTransport({ endpoints: { hits: `${this.endpoint}/record_hits` } }, { init: this.fetchOptions }) }
             : { config: { debug: this.debug } };
-        const switchCraft = createSwitchCraft({ rules: async () => set, document: null, logger, ...recording, ...(this.now ? { now: this.now } : {}) });
+        const logicTapcraft = createLogicTapcraft({ rules: async () => set, document: null, logger, ...recording, ...(this.now ? { now: this.now } : {}) });
         const [js, php] = await Promise.all([
-            switchCraft.evaluate(type, area, given.data),
+            logicTapcraft.evaluate(type, area, given.data),
             this.request('evaluate', { method: 'POST', body: JSON.stringify({ type, area, data_sources: given.data, log_levels: RECORDED.map(n => LEVELS[n]) }) })
                 .then(({ status, body }) => (status === 200 && body?.success
                     ? { result: body.data, log: Array.isArray(body.log) ? body.log.map(serverLine) : [], debug: body.debug === true }
@@ -362,20 +362,20 @@ export class PracticeRun {
         const diffs = php.result ? differences(comparable(js), comparable(php.result)) : null;
         const said = (role) => (fresh ? role : null);
         const agree = diffs === null
-            ? el('div', { class: 'sc-alert sc-alert-danger sc-run-agree', role: said('alert') }, `The server could not be asked: ${php.failed}`)
+            ? el('div', { class: 'ltc-alert ltc-alert-danger ltc-run-agree', role: said('alert') }, `The server could not be asked: ${php.failed}`)
             : diffs.length === 0
-                ? el('div', { class: 'sc-alert sc-alert-info sc-run-agree', role: said('status') }, summary(js).outcome === 'none' ? 'Both engines agree: nothing ran.' : 'Both engines agree.')
-                : el('div', { class: 'sc-alert sc-alert-danger sc-run-agree', role: said('alert') },
+                ? el('div', { class: 'ltc-alert ltc-alert-info ltc-run-agree', role: said('status') }, summary(js).outcome === 'none' ? 'Both engines agree: nothing ran.' : 'Both engines agree.')
+                : el('div', { class: 'ltc-alert ltc-alert-danger ltc-run-agree', role: said('alert') },
                     el('strong', {}, `The engines disagree in ${diffs.length} place${diffs.length === 1 ? '' : 's'}:`),
                     el('ul', {}, diffs.map(d => el('li', {}, el('code', {}, d.path), `: JavaScript ${JSON.stringify(d.js)}, PHP ${JSON.stringify(d.php)}`))));
         this.results.replaceChildren(agree,
-            el('div', { class: 'sc-run-sides' },
+            el('div', { class: 'ltc-run-sides' },
                 this.card('JavaScript (this browser)', js, this.renderLog('Log', this.lines, [
-                    'What the JavaScript engine logged on this run. In your own app the same lines go to the browser\'s developer tools (the Console), at the levels your SwitchCraft configuration switches on (',
+                    'What the JavaScript engine logged on this run. In your own app the same lines go to the browser\'s developer tools (the Console), at the levels your Tapcraft configuration switches on (',
                     docsLink(this.docs, 'guides/dev-logger#levels', 'logLevels') ?? 'logLevels', '). ',
                     this.debug
                         ? 'Its debug is on: every line, DEBUG too, whole.'
-                        : 'Its debug is off, so it logs no DEBUG line and an error is its kind alone: a line\'s detail can hold what your page should not show. Turn debug on in your SwitchCraft configuration to see the whole of it here.'])),
+                        : 'Its debug is off, so it logs no DEBUG line and an error is its kind alone: a line\'s detail can hold what your page should not show. Turn debug on in your Tapcraft configuration to see the whole of it here.'])),
                 php.result ? this.card('PHP (the server)', php.result, this.renderLog('Server log', this.serverLines, [
                     'What the PHP engine logged on this run, as your server\'s logger (PSR-3) got it. ',
                     this.serverDebug
@@ -394,18 +394,18 @@ export class PracticeRun {
         const s = summary(result);
         const list = (heading, items, page) => (items.length ? [titled('h5', heading, docsLink(this.docs, page)), el('ul', {}, items.map(item => el('li', {}, item)))] : []);
         const heading = uid();
-        return el('section', { class: 'sc-run-card', 'aria-labelledby': heading },
+        return el('section', { class: 'ltc-run-card', 'aria-labelledby': heading },
             el('h4', { id: heading }, title),
-            el('div', { class: 'sc-titled' },
-                el('p', { class: `sc-run-verdict sc-run-${s.outcome}` }, s.verdict),
+            el('div', { class: 'ltc-titled' },
+                el('p', { class: `ltc-run-verdict ltc-run-${s.outcome}` }, s.verdict),
                 docsLink(this.docs, 'reference/results-and-failure-semantics#outcomes', 'What the verdict means')),
-            el('section', { class: `sc-run-result sc-run-tone-${tone(result)}` },
+            el('section', { class: `ltc-run-result ltc-run-tone-${tone(result)}` },
                 titled('h5', 'The result', docsLink(this.docs, 'reference/results-and-failure-semantics#result-shape', 'The result shape')),
-                el('pre', { class: 'sc-data-json', tabindex: 0, role: 'region', 'aria-label': `${title}: the result, as JSON` }, JSON.stringify(result, null, 2))),
-            el('div', { class: 'sc-run-detail' },
+                el('pre', { class: 'ltc-data-json', tabindex: 0, role: 'region', 'aria-label': `${title}: the result, as JSON` }, JSON.stringify(result, null, 2))),
+            el('div', { class: 'ltc-run-detail' },
                 el('p', {}, s.notice),
-                s.unblocked ? el('p', { class: 'sc-run-unblocked' }, s.unblocked) : null,
-                s.error ? el('p', { class: 'sc-error' }, s.error) : null,
+                s.unblocked ? el('p', { class: 'ltc-run-unblocked' }, s.unblocked) : null,
+                s.error ? el('p', { class: 'ltc-error' }, s.error) : null,
                 list('Dropped out', s.dropped, 'reference/results-and-failure-semantics#engine_error'),
                 list('Ran', s.ran, 'concepts/evaluation-model#conclusion'),
                 list('Warnings', s.warnings, 'reference/results-and-failure-semantics#outcomes'),
@@ -415,7 +415,7 @@ export class PracticeRun {
 
     /** The levels both logs show, by the DevLogger's names: ERROR, WARN and INFO at first (DEBUG too with debug on), each box live. */
     renderLevels() {
-        const levels = LOG_LEVELS.map(n => el('label', { class: 'sc-log-level' },
+        const levels = LOG_LEVELS.map(n => el('label', { class: 'ltc-log-level' },
             el('input', { type: 'checkbox', value: n, checked: this.levels.includes(n),
                 onchange: (e) => {
                     const level = Number(e.target.value);
@@ -424,7 +424,7 @@ export class PracticeRun {
                     if (this.last) this.show(this.last.js, this.last.php, false);
                 } }),
             ` ${LEVELS[n]}`));
-        return el('fieldset', { class: 'sc-log-levels', title: 'Shows or hides each level\'s lines in both logs. DEBUG lines exist only where that engine\'s debug is on.' }, el('legend', {}, 'Log levels'), levels);
+        return el('fieldset', { class: 'ltc-log-levels', title: 'Shows or hides each level\'s lines in both logs. DEBUG lines exist only where that engine\'s debug is on.' }, el('legend', {}, 'Log levels'), levels);
     }
 
     /**
@@ -435,12 +435,12 @@ export class PracticeRun {
         // What the boxes show: their levels, and CRITICAL always (no box hides it).
         const lines = all.filter(l => l.level === 'CRITICAL' || this.levels.some(n => LEVELS[n] === l.level));
         const count = lines.length === all.length ? `${all.length} line${all.length === 1 ? '' : 's'}` : `${lines.length} of ${all.length} lines`;
-        const copied = el('span', { class: 'sc-help-text', role: 'status' });
-        return el('section', { class: 'sc-log' },
-            el('div', { class: 'sc-row-between' },
+        const copied = el('span', { class: 'ltc-help-text', role: 'status' });
+        return el('section', { class: 'ltc-log' },
+            el('div', { class: 'ltc-row-between' },
                 titled('h5', `${title} (${count})`, docsLink(this.docs, 'guides/dev-logger')),
-                el('div', { class: 'sc-actions' }, copied,
-                    el('button', { class: 'sc-btn sc-btn-sm', type: 'button', disabled: lines.length === 0, onclick: async () => {
+                el('div', { class: 'ltc-actions' }, copied,
+                    el('button', { class: 'ltc-btn ltc-btn-sm', type: 'button', disabled: lines.length === 0, onclick: async () => {
                         try {
                             await globalThis.navigator.clipboard.writeText(logText(lines));
                             copied.textContent = 'Copied.';
@@ -448,18 +448,18 @@ export class PracticeRun {
                             copied.textContent = 'This browser would not copy it.';
                         }
                     } }, 'Copy'))),
-            el('p', { class: 'sc-help-text sc-log-note' }, ...note),
+            el('p', { class: 'ltc-help-text ltc-log-note' }, ...note),
             lines.length === 0
-                ? el('p', { class: 'sc-help-text sc-log-empty' }, 'Nothing logged at these levels.')
-                : el('ol', { class: 'sc-log-lines', 'aria-label': title }, lines.map(line => el('li', {},
-                    el('span', { class: `sc-log-tag sc-log-${line.level.toLowerCase()}` }, line.level), ' ', line.text,
+                ? el('p', { class: 'ltc-help-text ltc-log-empty' }, 'Nothing logged at these levels.')
+                : el('ol', { class: 'ltc-log-lines', 'aria-label': title }, lines.map(line => el('li', {},
+                    el('span', { class: `ltc-log-tag ltc-log-${line.level.toLowerCase()}` }, line.level), ' ', line.text,
                     line.objects.length ? this.objects(line.objects) : null))));
     }
 
     /** A line's objects as JSON, in a read-only text box a few lines tall: drag its corner to see more. */
     objects(list) {
         const text = list.map(o => JSON.stringify(o, null, 2)).join('\n');
-        return el('textarea', { class: 'sc-input sc-mono sc-log-objects', readonly: true, rows: Math.min(4, text.split('\n').length),
+        return el('textarea', { class: 'ltc-input ltc-mono ltc-log-objects', readonly: true, rows: Math.min(4, text.split('\n').length),
             'aria-label': 'What this line logged, as JSON', spellcheck: 'false' }, text);
     }
 }

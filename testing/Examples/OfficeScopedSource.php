@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing\Examples;
+namespace LogicTapcraft\Testing\Examples;
 
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\Exceptions\DataSourceException;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\Exceptions\DataSourceException;
 
 /**
  * A source that trusts its caller with some offices only, over another source that answers for them all:

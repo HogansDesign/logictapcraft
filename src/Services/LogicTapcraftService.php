@@ -5,22 +5,22 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Services;
+namespace LogicTapcraft\Services;
 
-use SwitchCraft\Exceptions\SwitchCraftEngineError;
-use SwitchCraft\Exceptions\BlankFieldException;
-use SwitchCraft\Exceptions\MissingFieldException;
-use SwitchCraft\Exceptions\SwitchCraftException;
-use SwitchCraft\Exceptions\UnreadableBoundException;
-use SwitchCraft\Hits\Run;
-use SwitchCraft\Logging\DebugGate;
-use SwitchCraft\Models\Rule;
+use LogicTapcraft\Exceptions\LogicTapcraftEngineError;
+use LogicTapcraft\Exceptions\BlankFieldException;
+use LogicTapcraft\Exceptions\MissingFieldException;
+use LogicTapcraft\Exceptions\LogicTapcraftException;
+use LogicTapcraft\Exceptions\UnreadableBoundException;
+use LogicTapcraft\Hits\Run;
+use LogicTapcraft\Logging\DebugGate;
+use LogicTapcraft\Models\Rule;
 use Psr\Log\LoggerInterface;
 use stdClass;
 use Throwable;
 
 /**
- * Evaluates one rule set and returns the result. Mirrors the JS engine's engine/evaluate.js and
+ * Evaluates one tap's rules and returns the result. Mirrors the JS engine's engine/evaluate.js and
  * engine/conclusion.js (the reference): the same flow, the same conclusion, the same result shape
  * (see docs/reference/results-and-failure-semantics.md).
  *
@@ -55,7 +55,7 @@ use Throwable;
  * for a Hits\Run): the engine records nothing itself, and the times are never part of the result. Untimed, the
  * default, no clock is read.
  */
-final class SwitchCraftService
+final class LogicTapcraftService
 {
     /**
      * The operator for which a field that is not in the data, or holds nothing, is an answer: exists
@@ -102,7 +102,7 @@ final class SwitchCraftService
     private array $ruleElapsedUs = [];
 
     /**
-     * @param list<Rule|array<string, mixed>> $ruleSet the rules for one (type, area), as Rule objects or
+     * @param list<Rule|array<string, mixed>> $tapRules the rules for one (type, area), as Rule objects or
      *        stored rows, in the order to evaluate them. An inactive one is skipped, never evaluated
      *        (inactive()); each other row is read through Rule::fromArray() as it is reached, and a row
      *        it refuses drops out of the set alone, named in engine_error
@@ -123,7 +123,7 @@ final class SwitchCraftService
     public function __construct(
         private EvaluationMethod $evalMethods,
         LoggerInterface $logger,
-        private array $ruleSet,
+        private array $tapRules,
         array $dataSources,
         private array $reactionHandlers = [],
         private array $unavailable = [],
@@ -168,10 +168,10 @@ final class SwitchCraftService
         $this->ruleElapsedUs = [];
         try {
             $this->useData();
-            $result = $this->evaluateRuleSet();
+            $result = $this->evaluateTapRules();
         } catch (Throwable $e) {
-            $message = self::failureDetail($e, 'the rule set could not be evaluated', $this->debug);
-            $this->logger->error('SwitchCraft could not evaluate: proceeding UNCHECKED.', $this->where + ['message' => $message, 'exception' => $e]);
+            $message = self::failureDetail($e, 'the Tap Rules could not be evaluated', $this->debug);
+            $this->logger->error('LogicTapcraft could not evaluate: proceeding UNCHECKED.', $this->where + ['message' => $message, 'exception' => $e]);
             $result = self::engineUnevaluated($message);
         }
         return $result;
@@ -219,7 +219,7 @@ final class SwitchCraftService
      * out of the set naming the source, why, the criteria it was loaded with and the paths it reads.
      *
      * @param list<mixed> $fields the target or depends
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseUnavailable(array $fields, mixed $criteria): void
     {
@@ -241,7 +241,7 @@ final class SwitchCraftService
         foreach ($bySource as $source => $read) {
             $why = $this->unavailable[$source] ?? null;
             if ($why !== null) {
-                throw new SwitchCraftEngineError(self::unavailableMessage((string) $source, $why, $read), 'source_unavailable', [
+                throw new LogicTapcraftEngineError(self::unavailableMessage((string) $source, $why, $read), 'source_unavailable', [
                     'source' => (string) $source, 'source_reason' => $why['reason'], 'detail' => $why['detail'] ?? null,
                     'criteria' => Rule::jsOrdered($why['criteria'] ?? null), 'reads' => $read,
                 ]);
@@ -276,7 +276,7 @@ final class SwitchCraftService
     }
 
     /** @return array<string, mixed> */
-    private function evaluateRuleSet(): array
+    private function evaluateTapRules(): array
     {
         $results = [];
         $engineErrors = [];
@@ -291,9 +291,9 @@ final class SwitchCraftService
         // order too. A row whose sequence can't be read goes last. The store keeps a sequence unique in
         // its (type, area); rows that share one keep the order given: each row's sequence is read once, then
         // sorted by asort, which is stable and keeps each row's key.
-        $sequences = array_map(static fn(mixed $row): int => self::rowRef($row)['sequence'] ?? Rule::MOST_RULES + 1, $this->ruleSet);
+        $sequences = array_map(static fn(mixed $row): int => self::rowRef($row)['sequence'] ?? Rule::MOST_RULES + 1, $this->tapRules);
         asort($sequences);
-        $ordered = array_map(fn(int|string $i): mixed => $this->ruleSet[$i], array_keys($sequences));
+        $ordered = array_map(fn(int|string $i): mixed => $this->tapRules[$i], array_keys($sequences));
 
         foreach ($ordered as $row) {
             if (self::inactive($row)) {
@@ -344,8 +344,8 @@ final class SwitchCraftService
             $this->timed($timed, $ruleStarted);
         }
         $this->evalMethods->scope(null);
-        if ($skipped === count($this->ruleSet)) {
-            $this->logger->error('SwitchCraft rule set is EMPTY: nothing was enforced. The area has no rules, or all are inactive.', $this->where);
+        if ($skipped === count($this->tapRules)) {
+            $this->logger->error('LogicTapcraft Tap Rules are EMPTY: nothing was enforced. The area has no rules, or all are inactive.', $this->where);
         }
 
         $summary = $this->finalEvaluationSummary($results, $engineErrors);
@@ -439,7 +439,7 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseObject(array $fields, array $values): void
     {
@@ -452,7 +452,7 @@ final class SwitchCraftService
             return false;
         }, ARRAY_FILTER_USE_BOTH));
         if ($objects !== []) {
-            throw SwitchCraftEngineError::notAValue($objects);
+            throw LogicTapcraftEngineError::notAValue($objects);
         }
     }
 
@@ -463,14 +463,14 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseSeveral(array $fields, array $values): void
     {
         $several = array_values(array_filter($fields,
             static fn(mixed $f, int|string $i): bool => Values::severalValues($values[$i][0] ?? null), ARRAY_FILTER_USE_BOTH));
         if ($several !== []) {
-            throw SwitchCraftEngineError::severalValues($several);
+            throw LogicTapcraftEngineError::severalValues($several);
         }
     }
 
@@ -480,7 +480,7 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseNotABoolean(string $operator, array $fields, array $values): void
     {
@@ -490,7 +490,7 @@ final class SwitchCraftService
         $notBooleans = array_values(array_filter($fields,
             static fn(mixed $f, int|string $i): bool => !Values::isBooleanValue(Values::oneValue($values[$i][0] ?? null)), ARRAY_FILTER_USE_BOTH));
         if ($notBooleans !== []) {
-            throw SwitchCraftEngineError::notABoolean($notBooleans);
+            throw LogicTapcraftEngineError::notABoolean($notBooleans);
         }
     }
 
@@ -501,7 +501,7 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseNotANumber(string $operator, array $fields, array $values): void
     {
@@ -511,7 +511,7 @@ final class SwitchCraftService
         $notNumbers = array_values(array_filter($fields,
             static fn(mixed $f, int|string $i): bool => is_nan(Values::number($values[$i][0] ?? null)), ARRAY_FILTER_USE_BOTH));
         if ($notNumbers !== []) {
-            throw SwitchCraftEngineError::notANumber($notNumbers);
+            throw LogicTapcraftEngineError::notANumber($notNumbers);
         }
     }
 
@@ -522,7 +522,7 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseNumberOutOfTextRange(string $operator, array $fields, array $values): void
     {
@@ -532,7 +532,7 @@ final class SwitchCraftService
         $outside = array_values(array_filter($fields,
             static fn(mixed $f, int|string $i): bool => Values::holdsNumberOutOfTextRange($values[$i]), ARRAY_FILTER_USE_BOTH));
         if ($outside !== []) {
-            throw SwitchCraftEngineError::numberOutOfRange($outside);
+            throw LogicTapcraftEngineError::numberOutOfRange($outside);
         }
     }
 
@@ -542,7 +542,7 @@ final class SwitchCraftService
      *
      * @param list<string> $fields
      * @param array<int|string, list<mixed>> $values each field's value, read once by refuseNothingToJudge()
-     * @throws SwitchCraftEngineError
+     * @throws LogicTapcraftEngineError
      */
     private function refuseNotADate(string $operator, array $fields, array $values): void
     {
@@ -558,7 +558,7 @@ final class SwitchCraftService
             return false;
         }, ARRAY_FILTER_USE_BOTH));
         if ($notDates !== []) {
-            throw SwitchCraftEngineError::notADate($notDates);
+            throw LogicTapcraftEngineError::notADate($notDates);
         }
     }
 
@@ -575,7 +575,7 @@ final class SwitchCraftService
             $targetValue = $targetValue[0];
         }
         if (!$this->evalMethods->supports($rule->operatorName)) {
-            throw new SwitchCraftEngineError("Unsupported operator: {$rule->operatorName}", 'unsupported_operator', ['operator' => $rule->operatorName]);
+            throw new LogicTapcraftEngineError("Unsupported operator: {$rule->operatorName}", 'unsupported_operator', ['operator' => $rule->operatorName]);
         }
         $this->refuseUnavailable($rule->target, $rule->criteria);
 
@@ -633,7 +633,7 @@ final class SwitchCraftService
 
         $operator = (string) ($sub->operator_name ?? '');
         if (!$this->evalMethods->supports($operator)) {
-            throw new SwitchCraftEngineError("Unsupported sub_rule operator: $operator", 'unsupported_operator', ['operator' => $operator]);
+            throw new LogicTapcraftEngineError("Unsupported sub_rule operator: $operator", 'unsupported_operator', ['operator' => $operator]);
         }
         $this->refuseUnavailable(is_array($sub->depends ?? null) ? $sub->depends : [], $sub->criteria ?? null);
 
@@ -778,7 +778,7 @@ final class SwitchCraftService
         $summary = [
             'success' => true,
             'conclusion_by' => null,
-            'conclusion_notice' => $evaluations !== [] ? 'This rule set Passed.' : null,
+            'conclusion_notice' => $evaluations !== [] ? 'These Tap Rules Passed.' : null,
             'evaluations' => $evaluations,
             'warnings' => $warnings,
             'failed_without_blocking' => self::failedWithoutBlocking($evaluations),
@@ -838,7 +838,7 @@ final class SwitchCraftService
     /**
      * A rule as given, or a stored row read through Rule::fromArray().
      *
-     * @throws SwitchCraftEngineError when the row is not an object of columns
+     * @throws LogicTapcraftEngineError when the row is not an object of columns
      */
     private static function read(mixed $row): Rule
     {
@@ -846,7 +846,7 @@ final class SwitchCraftService
             return $row;
         }
         if (!is_array($row)) {
-            throw new SwitchCraftEngineError('the row is not an object of columns');
+            throw new LogicTapcraftEngineError('the row is not an object of columns');
         }
         return Rule::fromArray($row);
     }
@@ -907,7 +907,7 @@ final class SwitchCraftService
     private static function classify(Throwable $e): array
     {
         return match (true) {
-            $e instanceof SwitchCraftEngineError => [$e->reason, $e->context],
+            $e instanceof LogicTapcraftEngineError => [$e->reason, $e->context],
             $e instanceof UnreadableBoundException => ['blank_reference', ['path' => $e->path]],
             $e instanceof MissingFieldException => ['field_missing', ['fields' => $e->paths]],
             $e instanceof BlankFieldException => ['field_blank', ['fields' => $e->paths]],
@@ -960,14 +960,14 @@ final class SwitchCraftService
     }
 
     /**
-     * What engine_error says went wrong: the message of an exception SwitchCraft threw
-     * (SwitchCraftException: a rule refused, a field missing, a pattern that could not be matched); a
+     * What engine_error says went wrong: the message of an exception LogicTapcraft threw
+     * (LogicTapcraftException: a rule refused, a field missing, a pattern that could not be matched); a
      * foreign one's (a database's, a host's, PHP's own) only with the config's debug on, else the fixed
      * $fallback. Never blank. errors.js failureDetail() in the JS port.
      */
     public static function failureDetail(Throwable $e, string $fallback, bool $debug): string
     {
         $message = trim($e->getMessage());
-        return $message !== '' && ($e instanceof SwitchCraftException || $debug) ? $message : $fallback;
+        return $message !== '' && ($e instanceof LogicTapcraftException || $debug) ? $message : $fallback;
     }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "hogansdesign/switchcraft",
+  "name": "hogansdesign/logictapcraft",
   "description": "Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. A rules engine for PHP and JavaScript.",
   "type": "library",
   "license": "Apache-2.0",
@@ -15,9 +15,9 @@
   "homepage": "https://hogansdesign.net",
   "support": {
     "email": "support@hogansdesign.net",
-    "issues": "https://github.com/HogansDesign/switchcraft/issues",
-    "source": "https://github.com/HogansDesign/switchcraft",
-    "security": "https://github.com/HogansDesign/switchcraft/blob/main/SECURITY.md"
+    "issues": "https://github.com/HogansDesign/logictapcraft/issues",
+    "source": "https://github.com/HogansDesign/logictapcraft",
+    "security": "https://github.com/HogansDesign/logictapcraft/blob/main/SECURITY.md"
   },
   "require": {
     "php": "^8.4",
@@ -29,14 +29,14 @@
     "phpunit/phpunit": "To run the adopter kit and the demo's own tests (testing/, testing/phpunit.xml.dist) and to hold your own code to the kit"
   },
   "bin": [
-    "bin/switchcraft-demo",
-    "bin/switchcraft-cases",
-    "bin/switchcraft-benchmark"
+    "bin/logictapcraft-demo",
+    "bin/logictapcraft-cases",
+    "bin/logictapcraft-benchmark"
   ],
   "autoload": {
     "psr-4": {
-      "SwitchCraft\\": "src/",
-      "SwitchCraft\\Testing\\": "testing/"
+      "LogicTapcraft\\": "src/",
+      "LogicTapcraft\\Testing\\": "testing/"
     }
   },
   "archive": {

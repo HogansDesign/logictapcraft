@@ -5,21 +5,21 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Access\AccessControlInterface;
-use SwitchCraft\Access\Gate;
-use SwitchCraft\Config\SwitchCraftConfig;
-use SwitchCraft\Controllers\EvaluationController;
+use LogicTapcraft\Access\AccessControlInterface;
+use LogicTapcraft\Access\Gate;
+use LogicTapcraft\Config\LogicTapcraftConfig;
+use LogicTapcraft\Controllers\EvaluationController;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
 
 /**
- * The wiring check: holds your host's wiring of SwitchCraft to what the package reads it by. Extend it
+ * The wiring check: holds your host's wiring of LogicTapcraft to what the package reads it by. Extend it
  * once, in your own PHPUnit suite, and give the pieces as your host builds them:
  *
- *     final class SwitchCraftWiringTest extends WiringContractTestCase
+ *     final class LogicTapcraftWiringTest extends WiringContractTestCase
  *     {
  *         protected function evaluation(): EvaluationController
  *         {
@@ -33,7 +33,7 @@ use Throwable;
  *
  *         protected function config(): mixed
  *         {
- *             return require __DIR__ . '/../switchcraft.config.php';
+ *             return require __DIR__ . '/../logictapcraft.config.php';
  *         }
  *
  *         protected function access(string $user): AccessControlInterface
@@ -52,7 +52,7 @@ use Throwable;
  *         }
  *     }
  *
- * What it checks: your config is one SwitchCraftConfig accepts; your EvaluationController answers a
+ * What it checks: your config is one LogicTapcraftConfig accepts; your EvaluationController answers a
  * request your rules answer with the result in its envelope, every rule of the set evaluated (none
  * dropped for want of data: the rule store, the data sources and the request wired together), and
  * refuses a request that is not one; your access control allows each user what you list, refuses what
@@ -65,7 +65,7 @@ abstract class WiringContractTestCase extends TestCase
     public const array SECTIONS = [AccessControlInterface::DEMO, AccessControlInterface::PRACTICE, AccessControlInterface::RULES];
 
     /** A section no host has: asking for it must be refused. */
-    public const string UNKNOWN_SECTION = 'switchcraft-kit-unknown-section';
+    public const string UNKNOWN_SECTION = 'logictapcraft-kit-unknown-section';
 
     /** The keys of an evaluation's result, in order; engine_error only when something dropped out. */
     public const array RESULT = ['success', 'conclusion_by', 'conclusion_notice', 'evaluations', 'warnings', 'failed_without_blocking', 'reactions'];
@@ -81,7 +81,7 @@ abstract class WiringContractTestCase extends TestCase
      */
     abstract protected function request(): array;
 
-    /** Your SwitchCraft configuration, as your host reads it (the array its config file returns). */
+    /** Your LogicTapcraft configuration, as your host reads it (the array its config file returns). */
     abstract protected function config(): mixed;
 
     /** Your access control as it is for $user acting ('' for no user), as your host builds it. */
@@ -102,13 +102,13 @@ abstract class WiringContractTestCase extends TestCase
     abstract protected function refused(): array;
 
     #[Test]
-    final public function theConfigIsOneSwitchCraftAccepts(): void
+    final public function theConfigIsOneLogicTapcraftAccepts(): void
     {
         $config = $this->config();
 
-        $refused = self::thrownBy(static fn() => SwitchCraftConfig::fromArray($config));
+        $refused = self::thrownBy(static fn() => LogicTapcraftConfig::fromArray($config));
 
-        self::assertNull($refused, 'SwitchCraftConfig::fromArray() refuses your config: ' . $refused?->getMessage());
+        self::assertNull($refused, 'LogicTapcraftConfig::fromArray() refuses your config: ' . $refused?->getMessage());
     }
 
     #[Test]

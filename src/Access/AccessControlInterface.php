@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Access;
+namespace LogicTapcraft\Access;
 
 /**
- * STARTER CODE: who is acting, and which of the shipped sections they may use. SwitchCraft has no login,
+ * STARTER CODE: who is acting, and which of the shipped sections they may use. LogicTapcraft has no login,
  * password or session and never decides who someone is: this is the seam where a host plugs in the
  * access control it already runs. Wire user() to the host's signed-in user and allows() to its own ACL
  * source (its roles table, its directory, its framework's gates); tune both to that source.

@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Testing;
+namespace LogicTapcraft\Testing;
 
-use SwitchCraft\Repositories\RuleHistoryInterface;
-use SwitchCraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\RuleHistoryInterface;
+use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -38,7 +38,7 @@ abstract class RuleHistoryContractTestCase extends TestCase
     /** Who the rules are written as (updated_by): any text your store takes. */
     protected function author(): string
     {
-        return 'switchcraft-kit';
+        return 'logictapcraft-kit';
     }
 
     #[Test]

@@ -5,10 +5,10 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Hits;
+namespace LogicTapcraft\Hits;
 
 /**
- * Where a rule set's evaluations are recorded: one run per evaluation, one hit per parent rule, each with the time
+ * Where a tap's evaluations are recorded: one run per evaluation, one hit per parent rule, each with the time
  * it took (Run: the result itself is never kept). A recorder keeps its runs for the days its owner sets (KEEP_DAYS
  * unless told otherwise) and clears the older ones itself, never on every record: RuleHitRepository purges on every
  * PURGE_EVERY-th run and before each report, at most PURGE_BATCH runs at a time, their hits going with them.
@@ -17,7 +17,7 @@ namespace SwitchCraft\Hits;
  * keeps the evaluation's result and logs the failure as a WARNING, "Rule hits could not be recorded; the verdict
  * stands." (EvaluationController does, as the JS engine does in the browser).
  *
- * Shipped: RuleHitRepository (MySQL: the schema file's switchcraft_rule_runs and switchcraft_rule_hits) and
+ * Shipped: RuleHitRepository (MySQL: the schema file's logictapcraft_rule_runs and logictapcraft_rule_hits) and
  * NoRuleHits (records nothing). A recorder of your own may implement it.
  */
 interface RuleHitsInterface

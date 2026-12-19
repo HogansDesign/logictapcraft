@@ -5,11 +5,11 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\DataSources;
+namespace LogicTapcraft\DataSources;
 
 use DateInterval;
 use DateTimeImmutable;
-use SwitchCraft\Exceptions\CacheKeyException;
+use LogicTapcraft\Exceptions\CacheKeyException;
 use Psr\SimpleCache\CacheInterface;
 
 /**

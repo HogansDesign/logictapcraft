@@ -18,8 +18,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: SwitchCraft's version
-      description: "`composer show hogansdesign/switchcraft` says it."
+      label: LogicTapcraft's version
+      description: "`composer show hogansdesign/logictapcraft` says it."
   - type: dropdown
     id: engine
     attributes:

@@ -5,32 +5,32 @@
 
 declare(strict_types=1);
 
-namespace SwitchCraft\Demo;
+namespace LogicTapcraft\Demo;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use SwitchCraft\DataSources\DataSourceInterface;
-use SwitchCraft\DataSources\FileDataSource;
-use SwitchCraft\Exceptions\DataSourceException;
-use SwitchCraft\Repositories\FileRuleSource;
-use SwitchCraft\Services\DataSourceService;
-use SwitchCraft\Services\EvaluationMethod;
-use SwitchCraft\Services\SwitchCraftService;
+use LogicTapcraft\DataSources\DataSourceInterface;
+use LogicTapcraft\DataSources\FileDataSource;
+use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Repositories\FileRuleSource;
+use LogicTapcraft\Services\DataSourceService;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\LogicTapcraftService;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 
 /**
  * The demo with no browser: the same Time Off Request rules and data as the page, run by the PHP
- * engine, one request per case in cases.json (bin/switchcraft-demo prints them).
+ * engine, one request per case in cases.json (bin/logictapcraft-demo prints them).
  *
  * It follows the server-side flow a host would: load the data first, through DataSourceService
  * (the signed-in employee's record from page.user, then that office's policy and holidays), then evaluate
- * the rule set and act on the answer. Reactions are the page's; the PHP port has none.
+ * the Tap Rules and act on the answer. Reactions are the page's; the PHP port has none.
  */
 final class HeadlessDemo
 {
-    /** @var array<string, mixed> the page module's module.json: its form, sources and rule set */
+    /** @var array<string, mixed> the page module's module.json: its form, sources and Tap Rules */
     private readonly array $config;
 
     /** @var list<array<string, mixed>> the demo rules: the form's active rules, in definition form */
@@ -52,12 +52,12 @@ final class HeadlessDemo
         ?DateTimeImmutable $now = null,
     ) {
         $config = self::module($demo);
-        $type = $config['ruleset']['type'] ?? null;
-        $area = $config['ruleset']['area'] ?? null;
+        $type = $config['tap']['type'] ?? null;
+        $area = $config['tap']['area'] ?? null;
         $this->config = $config;
-        // The demo runs on files alone: its rule set read through the package's file store, as a host
+        // The demo runs on files alone: its Tap Rules read through the package's file store, as a host
         // with no database reads its own (the engine skips a switched-off rule).
-        $this->rules = (new FileRuleSource(self::rulesFile($demo)))->ruleSet((string) $type, (string) $area);
+        $this->rules = (new FileRuleSource(self::rulesFile($demo)))->tapRules((string) $type, (string) $area);
         $this->cases = self::json("$demo/cases.json")['cases'] ?? [];
 
         $now ??= new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -94,8 +94,8 @@ final class HeadlessDemo
     public function about(): array
     {
         return [
-            'type' => (string) $this->config['ruleset']['type'],
-            'area' => (string) $this->config['ruleset']['area'],
+            'type' => (string) $this->config['tap']['type'],
+            'area' => (string) $this->config['tap']['area'],
             'rules' => count($this->rules),
             'cases' => count($this->cases),
             'today' => $this->today->format('Y-m-d'),
@@ -114,7 +114,7 @@ final class HeadlessDemo
 
     /**
      * One request: the form's defaults, overridden by the case, from the signed-in user (page.user, the
-     * module's default when none is given); the data loaded; the rule set evaluated. A field whose default
+     * module's default when none is given); the data loaded; the Tap Rules evaluated. A field whose default
      * names what it avoids (module.json's defaultAvoids, such as holidays.dates) moves past those dates
      * once the data is loaded, as the page module's does, when it holds its default or a +N: a date the
      * case writes out is kept, and next-holiday is a holiday on purpose.
@@ -166,8 +166,8 @@ final class HeadlessDemo
             $data['request'] = $request;
         }
 
-        $result = (new SwitchCraftService(new EvaluationMethod($this->logger, $this->today), $this->logger, $this->rules, $data, unavailable: $unavailable,
-            where: ['type' => (string) $this->config['ruleset']['type'], 'area' => (string) $this->config['ruleset']['area']], loaded: $loaded))->runEvaluation();
+        $result = (new LogicTapcraftService(new EvaluationMethod($this->logger, $this->today), $this->logger, $this->rules, $data, unavailable: $unavailable,
+            where: ['type' => (string) $this->config['tap']['type'], 'area' => (string) $this->config['tap']['area']], loaded: $loaded))->runEvaluation();
 
         return ['label' => $label, 'request' => $request, 'result' => $result];
     }
@@ -180,7 +180,7 @@ final class HeadlessDemo
     public function render(array $runs): string
     {
         $about = $this->about();
-        $out = ["SwitchCraft demo: the {$about['type']} · {$about['area']} rule set ({$about['rules']} rules), today {$about['today']} (UTC)", ''];
+        $out = ["Logic Tapcraft demo: the {$about['type']} · {$about['area']} Tap Rules ({$about['rules']} rules), today {$about['today']} (UTC)", ''];
         foreach ($runs as $i => $run) {
             $r = $run['request'];
             $out[] = sprintf('%d. %s', $i + 1, $run['label']);
@@ -247,7 +247,7 @@ final class HeadlessDemo
 
     /**
      * The page module the demo hosts: the module.json of the folder demo.json names, beside the demo
-     * under public/modules/. Its ruleset is the set the demo rules (rulesFile()) belong to.
+     * under public/modules/. Its tap is the set the demo rules (rulesFile()) belong to.
      *
      * @param string $demo the package's public/demo/ folder
      * @return array<string, mixed>
@@ -256,9 +256,9 @@ final class HeadlessDemo
     {
         $name = basename(self::moduleDir($demo));
         $module = self::json(self::moduleDir($demo) . '/module.json');
-        $set = $module['ruleset'] ?? null;
+        $set = $module['tap'] ?? null;
         if (!is_array($set) || !is_string($set['type'] ?? null) || !is_string($set['area'] ?? null)) {
-            throw new InvalidArgumentException("modules/$name/module.json: ruleset must hold a type and an area");
+            throw new InvalidArgumentException("modules/$name/module.json: tap must hold a type and an area");
         }
         return $module;
     }
