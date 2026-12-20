@@ -2,7 +2,7 @@
 <!-- summary: The adopter kit: your data sources, rule store, wiring, backend and rules held to what the engine reads -->
 # Testing Your Implementation
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-19 15:15:17 CST_
 
 The package ships checks you run on your own code, in your own PHPUnit suite: the **adopter kit**, in
 its `testing/` folder (`LogicTapcraft\Testing\`), which holds everything test-related and which nothing else
@@ -25,7 +25,7 @@ incomplete test, and a test that prints; give your own suite its attributes for 
 
 | Check | Holds your… | Extend |
 |---|---|---|
-| [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a source that checks its caller, `CallerTrustContractTestCase` |
+| [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a source that checks its caller, `CallerTrustContractTestCase`; for one that answers from the Shelf, `ShelvedSourceContractTestCase` |
 | [Your rule store](#your-rule-store) | rule store to keeping a rule exactly as Tapcraft reads it | `RuleStoreContractTestCase`; for one the Rule Editor writes to, `RuleRepositoryContractTestCase` |
 | [Your rule history](#your-rule-history) | rule store that keeps each rule's history to keeping it as the shipped stores do | `RuleHistoryContractTestCase` |
 | [Your rule hits](#your-rule-hits) | recorder of rule hits, and the report it answers, to recording each run and reading it back as the shipped one does | `RuleHitsContractTestCase` |
@@ -104,7 +104,17 @@ trust. `validate()` must throw `DataSourceException` with the reason `not_author
 so that is where a source establishes trust. A source that trusts every caller (a `FileDataSource`)
 extends `DataSourceContractTestCase` alone.
 
-The worked examples: `FileDataSourceContractTest`, the package's own `FileDataSource`; and
+**A source that answers from the Shelf** ([a source on someone else's
+service](../reference/data-sources.md#a-source-on-someone-elses-service)) extends `ShelvedSourceContractTestCase`
+instead. It gives the same four requests, and in place of `source()` the two pieces, which the kit refreshes first:
+
+| You give | | It checks |
+|---|---|---|
+| `shelvedSource($shelf)` | required | `keys()` is a list of texts, at least one, each once. With nothing on the Shelf, `fetch()` is `fetch_failed`, never `no_record`. `getCacheTTL()` is `0` |
+| `feed()`: its feed, over an answer you recorded, so no test calls the provider | required | It answers JSON for every key |
+
+The worked examples: `FileDataSourceContractTest`, the package's own `FileDataSource`;
+`OfficeClosureSourceContractTest`, `Examples\OfficeClosureSource`, which answers from the Shelf; and
 `OfficeScopedSourceContractTest`, `Examples\OfficeScopedSource` over it, a source built for each request
 with the offices its caller may see, refusing any other as `not_authorized`.
 

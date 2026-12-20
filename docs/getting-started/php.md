@@ -2,7 +2,7 @@
 <!-- summary: Install, both demos, a first rule on the server, wiring it in, what's ready-made and what's starter code -->
 # Getting Started: PHP
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:30:01 CST_
 
 Logic Tapcraft installs with Composer. The one package carries both engines (PHP and JavaScript), the
 demo, ready-made rule stores and controllers, and starter code you take and alter. It needs PHP 8.4 or later and
@@ -114,7 +114,7 @@ your own against the same interface:
 | `src/Controllers/PracticeController.php` | Every route of [the Practice Lane](../guides/practice-lane.md#the-practice-store), over the practice store and its data source |
 
 **Starter code** ships as working examples to copy into your own app and change as you wish; it isn't
-the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/maintenance.md)):
+the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/maintenance.md)):
 
 | Starter | What it is |
 |---|---|
@@ -132,5 +132,6 @@ from the config's hard-coded `access` and `$services->access(…)` ([access](../
 
 ## Next
 
+- [Be careful: this is real power](../concepts/real-power.md): read it before your first rule goes live
 - [Getting Started: JavaScript](js.md): the same rules in the browser, with reactions
 - [Rule authoring](../guides/rule-authoring.md) and the [operators](../reference/operators.md)

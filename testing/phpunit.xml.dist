@@ -8,7 +8,7 @@
     vendor/bin/phpunit -c vendor/hogansdesign/logictapcraft/testing/phpunit.xml.dist
 
   The "logictapcraft" suite runs the adopter kit's worked examples: the package's own FileDataSource,
-  OfficeScopedSource, JsonFileRuleRepository and a host wired from its pieces, each held to its kit test
+  OfficeScopedSource, OfficeClosureSource, JsonFileRuleRepository and a host wired from its pieces, each held to its kit test
   case, and the worked rules held to RuleCasesTestCase. The "demo" suite runs the demo's own tests, and
   "practice" the Practice Lane's. Run one alone with PHPUnit's testsuite option. Your own tests, that
   extend the kit's test cases, run in your own suite: give it these attributes for the same strictness.

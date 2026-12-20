@@ -22,8 +22,8 @@ JavaScript.
 Each evaluation of a tap is one synchronous pass over one snapshot of data, with no chaining inside it and a fixed set
 of verdicts; how far it reaches is your data sources' and handlers'. It is not a workflow engine, feature
 flags, access control or a no-code platform: see [*When not to use Logic Tapcraft*](docs/concepts/when-not-to-use.md),
-and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/neighbours.md)
-for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/cost.md).
+and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/neighbours.md)
+for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/cost.md).
 
 ## Try it
 
@@ -55,7 +55,7 @@ In the Tapcraft documentation, which ships in the package's [`docs/`](docs/) (st
 | [`docs/`](docs/) | The documentation: for IT and developers (install, wire, configure, run) and for rule authors |
 | [`CHANGELOG.md`](CHANGELOG.md) | Every change you would notice, newest first, by version |
 | `coverage/TEST-SUMMARY.md` | Which of the package's own tests this copy passed before it was built: a release names its version and commit. The suites and any coverage report stay in the source repository; to test your installation, run the adopter kit |
-| [`testing/`](testing/) | The adopter kit (`LogicTapcraft\Testing\`): checks you run on your own code in your own PHPUnit suite. `DataSourceContractTestCase` holds a data source of yours to the contract (`CallerTrustContractTestCase`, one that checks its caller), `RuleStoreContractTestCase` a rule store of yours to keeping a rule exactly (`RuleRepositoryContractTestCase`, one the Rule Editor writes to), `WiringContractTestCase` your config, evaluation endpoint and access control, `RuleCasesTestCase` your rules to the cases you wrote for them, on their whole sets; their worked examples hold the package's own pieces and worked rules to them. [`public/testing/`](public/testing/) holds the JavaScript side: `checkBackend()` holds your backend, through your transport, to what the JS engine reads, and `checkCases()` runs your rules' cases through the JS engine, in the browser's console or any test runner. Everything test-related, and optional: nothing else in the package uses it; [its `README.md`](testing/README.md) says what each part needs and how to run it, and [`testing/phpunit.xml.dist`](testing/phpunit.xml.dist) runs the shipped tests in place |
+| [`testing/`](testing/) | The adopter kit (`LogicTapcraft\Testing\`): checks you run on your own code in your own PHPUnit suite. `DataSourceContractTestCase` holds a data source of yours to the contract (`CallerTrustContractTestCase`, one that checks its caller; `ShelvedSourceContractTestCase`, one that answers from a copy a timer keeps fresh), `RuleStoreContractTestCase` a rule store of yours to keeping a rule exactly (`RuleRepositoryContractTestCase`, one the Rule Editor writes to), `WiringContractTestCase` your config, evaluation endpoint and access control, `RuleCasesTestCase` your rules to the cases you wrote for them, on their whole sets; their worked examples hold the package's own pieces and worked rules to them. [`public/testing/`](public/testing/) holds the JavaScript side: `checkBackend()` holds your backend, through your transport, to what the JS engine reads, and `checkCases()` runs your rules' cases through the JS engine, in the browser's console or any test runner. Everything test-related, and optional: nothing else in the package uses it; [its `README.md`](testing/README.md) says what each part needs and how to run it, and [`testing/phpunit.xml.dist`](testing/phpunit.xml.dist) runs the shipped tests in place |
 | [`templates/`](templates/), [`examples/`](examples/) | A blank rule definition and its description (`rule_definition.json`, `rule_description.md`), the JS engine's configuration sample (`logictapcraft.config.js.dist`: log levels and the backend's `endpoints`, one copy per environment), the PHP one (`logictapcraft.config.php.dist`: the rule store and the data-source folder), the HTTP API as an OpenAPI 3.1 spec (`openapi.json`) and worked rules |
 
 ## Maintenance
@@ -64,7 +64,7 @@ A small core, maintained as PHP and JavaScript move on, and starter code given f
 but the languages; a security issue reported privately, through the repository's **Security** tab or to
 security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, to support@hogansdesign.net; a contribution, as
 `CONTRIBUTING.md` in the Tapcraft repository on GitHub says. See
-[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/maintenance.md), and which parts are
+[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/maintenance.md), and which parts are
 starter code, yours once copied, in [*Maintenance*](docs/concepts/maintenance.md).
 
 ## License

@@ -2,7 +2,7 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-19 15:15:17 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
@@ -254,6 +254,9 @@ rule (or sub-rule) out, naming it. A long identifier, such as an account number,
 | `engine_error.dropped` entry | Message |
 |---|---|
 | `reason: "field_number_out_of_range"`, `context: { fields: ["d.account"] }` | *This check cannot run because "d.account" is a number too large or too small to compare as text. Send it as text.* |
+
+Send any code that can start with a zero as text too, such as a zip code: cast to a number, `02134` is `2134` and
+matches nothing, with no error to say so.
 
 A number outside the range in a set's criteria is refused when the rule is read: *a number in a set is
 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text,

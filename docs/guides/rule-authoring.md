@@ -2,7 +2,7 @@
 <!-- summary: Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run -->
 # Rule Authoring
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:30:01 CST_
 
 This guide covers how to decide whether something belongs in a rule, how to state it as a
 rule in the rule's own syntax, and how to run it against data. Delivering the rule is covered in [delivering rules](delivering-rules.md). The engine's
@@ -180,7 +180,7 @@ so a check you need must be one that can run.
 | A mistyped or new type or area (`STATUS · APROVED`) | The rule saves and is listed | Your app asks for `STATUS · APPROVED`, so this rule never runs, and nothing logs it | The exact type and area your app asks for. The editor cautions when no other rule shares them |
 | A rule left switched off | The rule is listed | It never runs, nor do its sub-rules | Switch it on once its cases pass |
 | Every rule of an area switched off | Every request goes through | Nothing was checked; the engine logs one ERROR line per evaluation ([an empty area](../reference/results-and-failure-semantics.md#an-empty-area-is-policy-not-oversight)) | Leave one rule on, or find such areas with [diagnostics](diagnostics.md#an-area-whose-last-active-rule-was-switched-off) |
-| A `RESTRICT` that reads data that can be missing or blank | The set passes | The rule dropped out, named in `engine_error`; a `RESTRICT` that dropped out blocks nothing | Where missing data must stop the work, add an `exists` `RESTRICT` on that field, earlier in the sequence |
+| A `RESTRICT` that reads data that can be missing or blank | The set passes | The rule dropped out, named in `engine_error`; a `RESTRICT` that dropped out blocks nothing | Where missing data must stop the work, add an `exists` `RESTRICT` on that field, earlier in the sequence. When the whole source is down that rule drops out too: only your app, reading `engine_error`, can stop the work then |
 | `LOG` on a check that must stop the work | `These Tap Rules Passed.` | The rule failed and only recorded it, as `LOG` means; `failed_without_blocking` counts it | `RESTRICT` |
 | `["policy.allowed_types"]` on `in_set` or `str_=` | The rule runs | It compared the letters `policy.allowed_types`, never the data. (On a number operator the same entry is refused, above) | `["{{ policy.allowed_types }}"]`. The editor cautions as you type |
 

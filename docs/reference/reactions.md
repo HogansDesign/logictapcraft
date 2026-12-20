@@ -2,7 +2,7 @@
 <!-- summary: `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits -->
 # Reactions
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-20 10:30:01 CST_
 
 A reaction is what a rule's outcome does beyond the verdict: attached to a parent rule or a sub-rule,
 triggered when the outcome its `on_condition` names happens. **A reaction never decides a verdict; it
@@ -25,7 +25,7 @@ passed (sub-rules run only then). Page code never calls a reaction handler.
 works the screen, on the server on what is submitted. Each port runs its own side at its own moment.
 **The browser's check is an early warning; the server's is the final word.** The user may change a
 value between the two: an amount of 5,000 passes as typed, then 50,000 fails on submit. A `call`
-handler acts on the server's own verdict and the data it was sent, never on what the page showed.
+handler acts on its rule's outcome on the server and the data it was sent, never on what the page showed.
 
 **A row never says which port it is for.** The adopter decides that by grouping: its own type and area
 for a set that runs in only one port, a separate table with its own editor, or no database at all.
@@ -139,6 +139,11 @@ nothing a handler goes on to do, and nothing a handler does changes the verdict,
 `engine_error`. What the result does say is whether each hand-off happened: the `call` carries one
 receipt per name in `handled`.
 
+**A `call` follows its own rule's outcome, not the verdict.** A rule's `on_pass` call fires even when another rule
+restricts, and fires again each time the tap is evaluated. The handler is given the reaction and the data, never the
+verdict. What must happen only when the work may go on belongs in your own code, after the result comes back; what a
+handler does must be safe to do twice ([be careful](../concepts/real-power.md)).
+
 **The data is shared, read it only.** Every handler of a run is handed the same data sources, the ones
 the rules were judged on. An array is a copy, but an object in it (a JSON object read as `stdClass`) is
 the same object for every handler: one that changes it changes what the handlers after it read. Read
@@ -172,7 +177,7 @@ list, never read as a path, and what a handler does (include a file it chose, qu
 variable) is the host's code.
 
 **Page reactions are one-way.** `hide` never un-hides and `readonly` never unlocks. A screen that is
-re-evaluated as the user types (the `/demo` form) is restored by the host first, then the rules decide
+re-evaluated as the user types (the demo's form) is restored by the host first, then the rules decide
 again. A rule that should *show* something is written as a `hide` on the opposite condition.
 
 **Locked fields must look locked**, in every theme the host has. The package ships starter styles
