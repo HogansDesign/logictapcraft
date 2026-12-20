@@ -2,7 +2,7 @@
 <!-- summary: The narrow job Tapcraft does, when logic belongs in code instead, and the tools it is not -->
 # When Not to Use Logic Tapcraft
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-20 10:47:51 CST_
 
 Logic Tapcraft does one narrow job. Most logic belongs in code, reviewed and released with the code around
 it. This page states the job, the test for whether a check is a rule, and the tools Tapcraft is not.
@@ -42,12 +42,12 @@ which conditions a rule can express is in [the evaluation model](evaluation-mode
 |---|---|---|
 | Steps, waits, retries, long-running state | A workflow or orchestration engine | Tapcraft judges one moment and moves nothing: the host owns the workflow and asks at its checkpoints |
 | Gradual rollout, percentages, kill switches for code | A feature-flag service | Flags release code; rules state a business requirement at a checkpoint |
-| Who may do what | Your access control, or a policy engine | Tapcraft decides no one's identity or permission ([who does what](overview.md#who-does-what)). A reaction that locks a field in the browser is interface, not a security boundary |
+| Who may do what | Your access control, or a policy engine | Tapcraft decides no one's identity or permission ([who does what](overview.md#who-does-what)). It [fails open](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why): a check that can't run lets the work go on. A reaction that locks a field in the browser is interface, not a security boundary |
 | Predictions, scores, learned behaviour | A model | Rules are written and fixed. A [data source](../reference/data-sources.md) may hand a model's answer to a rule to check |
 | Pricing, tax tables, calculations | Code, or a lookup table | No rule computes a value |
 | Business users building applications | A no-code platform | Authors change bounded rules at areas IT has wired; IT writes the data sources and the handlers |
 
-The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/neighbours.md).
+The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/neighbours.md).
 
 ## Without a deploy, not without review
 

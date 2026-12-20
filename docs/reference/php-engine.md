@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-19 18:57:42 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -31,9 +31,10 @@ The package's `src/` (namespace `LogicTapcraft\`, PSR-4), with the JS semantics.
 | `Repositories/TapRulesCache` | [The rule cache](#the-rule-cache): a `RuleSourceInterface` in front of your store on your PSR-16 cache, built by `$services->ruleCache(…)` when the config's [`ruleCache`](php-config.md#the-rule-cache) is on |
 | `Services/DataSourceService` | The registry of data sources: validated, cached by every input, JSON out (cached or fresh) |
 | `Services/JsonData` | What a data source must be: `problem($value, $path)` names the first value JSON cannot carry, or answers `null` ([a data source is JSON](data-sources.md#a-data-source-is-json)) |
-| `Exceptions/LogicTapcraftException`, `Exceptions/InvalidRule`, `Exceptions/CacheKeyException` | The interface every exception Tapcraft throws implements: its message is Tapcraft's own, shown in an answer whatever `debug` says (the log gives its class alone with debug off); any other `Throwable` is foreign, its text shown only with debug on ([debug](php-config.md#debug)). A row that is not a valid rule, refused by `Models/Rule` with the message both ports share. A cache key `MemoryCache` does not accept (PSR-16's invalid-argument exception) |
+| `Exceptions/LogicTapcraftException`, `Exceptions/InvalidRule`, `Exceptions/CacheKeyException` | The interface every exception Tapcraft throws implements: its message is Tapcraft's own, shown in an answer whatever `debug` says (the log gives its class alone with debug off); any other `Throwable` is foreign, its text shown only with debug on ([debug](php-config.md#debug)). A row that is not a valid rule, refused by `Models/Rule` with the message both ports share. A cache key `MemoryCache` and `FileCache` do not accept (PSR-16's invalid-argument exception) |
 | `Exceptions/LogicTapcraftEngineError`, `Exceptions/UnreadableBoundException`, `Exceptions/MissingFieldException`, `Exceptions/BlankFieldException`, `Exceptions/DataSourceException` | A rule the engine can't evaluate (it drops out, an entry of `engine_error.dropped` with the exception's `reason` and `context`); a criteria reference that resolves to nothing (the rule drops out, `blank_reference`, its `path`); a field the rule reads that is not in the data (`field_missing`) or holds nothing (`field_blank`); a data source that can't answer |
-| `DataSources/DataSourceInterface`, `MemoryCache`, `FileDataSource` | The data-source contract, a one-request PSR-16 cache, and a ready-made file-backed source |
+| `DataSources/DataSourceInterface`, `MemoryCache`, `FileCache`, `FileDataSource` | The data-source contract, a one-request PSR-16 cache, one [kept as files](php-config.md#a-cache-kept-as-files) in a folder you name, and a ready-made file-backed source |
+| `DataSources/Common/` | For a source on a service outside your organization: `ShelvedSource` and `Feed`, the two interfaces you implement, and `Refresher`, `Shelf`, `Breaker` and `Tuning`, which keep its copies in your cache ([data sources](data-sources.md#a-source-on-someone-elses-service)). It makes no outside call: your feed does |
 | `Access/AccessControlInterface`, `Access/ConfiguredAccessControl`, `Access/Gate` | Starter code: who is acting and which shipped section they may use (`demo`, `practice`, `rules`), the seam for a host's own ACL; the config-driven one that shows how; the `403` each section answers (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`) ([PHP configuration › access](php-config.md#access)) |
 | `Logging/DebugGate` | The config's [debug](php-config.md#debug) in front of your logger, built by `Services::logger($yours)`: with it off, no DEBUG line and no foreign exception's text reaches your logger. `gate($logger)` is how every class that logs takes its logger |
 | `Logging/LogSigns` | The road sign each log level leads with, the DevLogger's and the theme's: `tag($level)` and `sign($level)`, for a host's log formatter |
@@ -85,7 +86,8 @@ src/
 │                               RuleValidator (the save-time checks), ReservedSets (the LTC_ sets closed to authors)
 ├── Logging/DebugGate           the config's debug in front of the host's logger (Services::logger())
 ├── Logging/LogSigns            each log level's road sign (the theme's, the DevLogger's)
-├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache
+├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache, FileCache
+│   └── Common/                 ShelvedSource, Feed (you implement); Refresher, Shelf, Breaker, Tuning
 ├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/logictapcraft-demo; sources()) and
 │                               RecurringScheduleSource (see guides/demo.md)
 └── Exceptions/                 LogicTapcraftException (the interface), InvalidRule, LogicTapcraftEngineError,
@@ -207,7 +209,7 @@ store, so the `ttl` is the longest a saved rule waits when no one deploys it.
 
 ```php
 $services = new Services(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'), pdo: $connect);
-$cache = $yourPsr16Cache;                          // shared by every server that evaluates: Redis, Memcached
+$cache = $yourPsr16Cache;                          // shared by every server that evaluates: Redis, Memcached; on one machine, a FileCache
 $sets = $services->tapRules($cache, $logger);      // the rule cache when the config switches it on, else the store
 
 $evaluation = new EvaluationController($sets, $dataSources, $services->logger($logger));
@@ -279,10 +281,11 @@ data is consumed:
 | `has($name)`, `names()` | What's registered |
 
 The cache is any **PSR-16** cache (`Psr\SimpleCache\CacheInterface`), so a host passes the one it
-already runs. **`DataSources/MemoryCache`** is the built-in one, for one request; a key it does not
+already runs. Two are built in: **`DataSources/FileCache`** keeps its entries as files in a folder you name
+([a cache kept as files](php-config.md#a-cache-kept-as-files)), and **`DataSources/MemoryCache`** lasts one request. A key either does not
 accept (PSR-16's 1 to 64 of `A-Z a-z 0-9 _ .`; among `getMultiple()`'s or `deleteMultiple()`'s keys,
 anything that is not text too) is refused with `Exceptions/CacheKeyException` (`CacheKeyException::legal()`
-is that check, for a cache of your own). It keeps each value as a copy (serialized), as a cache outside
+is that check, for a cache of your own). `MemoryCache` keeps each value as a copy (serialized), as a cache outside
 the request would: an object changed after `set()` or `get()` leaves what is kept as it was, and a value
 that can't be serialized is not kept (`set()` answers `false`, and so does `setMultiple()` when any of its
 values is not). `setMultiple()` and `deleteMultiple()` check every key before writing or deleting anything:
@@ -319,7 +322,9 @@ line ends at `\n`, `\r\n` or `\r`, and one that is empty or only spaces is skipp
 names a column twice or leaves one unnamed (each column is a field a rule reads by its name, and one
 would be lost), a row whose cell count is not the header's, or a quote that never closes, is
 `invalid_data_format`, naming the column or the row (counted by record); every cell is text, kept as written. A host's own sources (an HR system's
-endpoint, a payroll database) implement the interface.
+endpoint, a payroll database) implement the interface; one on a service outside your organization implements
+`DataSources/Common/ShelvedSource`, so a tap reads a copy and never waits
+([data sources](data-sources.md#a-source-on-someone-elses-service)).
 
 ### Exceptions
 

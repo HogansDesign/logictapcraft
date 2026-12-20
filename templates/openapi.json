@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Logic Tapcraft HTTP API",
-    "version": "0.1.0-beta.4",
+    "version": "0.1.0-beta.5",
     "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
     "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {

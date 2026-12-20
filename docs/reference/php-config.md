@@ -2,7 +2,7 @@
 <!-- summary: The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache -->
 # PHP Configuration
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-19 18:57:42 CST_
 The PHP side's settings for one environment: where the rules are kept and where the data-source files
 are. What caches the data sources' answers is your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
 cache, handed to `dataSources()`. It is the counterpart of the JS engine's
@@ -113,11 +113,13 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | ERROR | `A data source could not be read; it is answered fetch_failed.` | `source`, `exception` | `POST /data-source/{name}`: the source failed |
 | ERROR | `A data source request failed outside its source; it is answered fetch_failed.` | `source`, `exception` | `POST /data-source/{name}`: anything else failed |
 | ERROR | `Data source broke its contract: validate() threw something other than a DataSourceException.` (or `getCacheTTL()`, `getCacheKey()`, `fetch()`) | `source`, `exception` | Your source threw a foreign exception; answered `fetch_failed` |
+| ERROR | `A data source could not be refreshed; its last copy stands.` | `source`, `key`, `exception` or `reason` | The `Refresher`: your feed threw, answered what is not JSON, or the cache kept nothing |
 | ERROR | `A call reaction handler failed; the verdict stands.` | `type`, `area`, `handler`, `sequence`, `exception` | Your handler threw |
 | ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
 | WARNING | `No handler is registered for a triggered call reaction; it did nothing.` | `type`, `area`, `handler`, `sequence` | A call names a handler you did not register |
 | WARNING | `Data source cache could not be read; the source is asked instead.` | `source`, `exception`, `debug` (`key`) | Your PSR-16 cache failed on read: one line, though its write may fail too |
 | WARNING | `Data source cache could not keep the answer; the next request asks the source again.` | `source`, `exception` or `reason`, `debug` (`key`) | Your cache refused a write |
+| WARNING | `A failed refresh could not be counted: the cache is down.` | `source`, `key`, `exception` | The `Refresher`, beside its ERROR line: the Breaker could not count the failure |
 | WARNING | `LogicTapcraft editor save failed; it is tried once more.` | `section`, `type`, `area`, `sequence`, `user`, `exception` | Another save reached the set at the same moment and nothing was stored (the store threw `WriteConflictException`); placed once more. Any other failure is never retried |
 | ERROR | `A tap's rules could not be read for the browser.` | `type`, `area`, `exception` | `POST /tap-rules`: the store failed; answered `503 RULES_UNAVAILABLE` |
 | ERROR | `The rule cache could not forget what was deployed.` | `section`, `type`, `area`, `user`, `exception` | A Deploy or Re-Deploy the cache could not make; answered `503 RULE_CACHE_FAILED` |
@@ -306,7 +308,7 @@ set's `ttl` runs out, whichever comes first.
 Hand `$services->tapRules($cache, $logger)` to `EvaluationController` and `TapRulesController`, and
 `$services->ruleCache($cache, $logger)` to `EditorController` ([PHP engine › the rule
 cache](php-engine.md#the-rule-cache)). The cache must outlive a request and be shared by every server that
-evaluates (Redis, Memcached); a `MemoryCache` is refused. Tap Rules are kept under `ltc_rules_`, a
+evaluates (Redis, Memcached, or on one machine a [`FileCache`](#a-cache-kept-as-files)); a `MemoryCache` is refused. Tap Rules are kept under `ltc_rules_`, a
 generation, the set's token and a hash of the type and area; Re-Deploy writes a new generation
 (`ltc_rules_generation`), and Deploy writes the set a new token (`ltc_rules_set_` and the hash), so nothing else you
 keep in the same cache is touched. Each is a few bytes, kept with no `ttl`.
@@ -360,10 +362,34 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 ## The data sources' cache
 
 `DataSourceService` takes any PSR-16 cache (`Psr\SimpleCache\CacheInterface`): the one your app
-already runs (Redis, APCu, files), or the package's `MemoryCache`, which lasts for one request. Each
+already runs (Redis, APCu), or one of the package's: [`FileCache`](#a-cache-kept-as-files), kept in a folder you name, or
+`MemoryCache`, which lasts for one request. Each
 answer is kept for its source's `getCacheTTL()` in seconds, under `logictapcraft_source_` and 40 hex
 digits (a hash of the source's name and its `getCacheKey()`), a key every PSR-16 cache must accept.
 What a cache hands back is checked as JSON, as a fresh answer is
 ([data sources](data-sources.md#a-data-source-is-json)). A cache that fails is never an error: a `get()` that
 throws (the server is down, a PSR-16 `CacheException`, a corrupt entry) is a miss and the source is asked; a
 `set()` that throws or answers `false` keeps nothing and the answer is returned. Each is a `warning` in the log.
+
+A [shelved source](data-sources.md#a-source-on-someone-elses-service) keeps its own copies in the cache you give its
+`Shelf`, under `logictapcraft_shelf_`, and its `Breaker`'s counts under `logictapcraft_breaker_`, each with 40 hex digits.
+That cache is not optional: with it down, the source is `fetch_failed`.
+
+### A cache kept as files
+
+`DataSources\FileCache` is a PSR-16 cache that needs no server and no PHP extension: each entry is a file in a folder you
+name. Hand it wherever Tapcraft takes a cache: the data sources', a `Shelf`, the rule cache.
+
+```php
+$cache = new LogicTapcraft\DataSources\FileCache('/var/lib/your-app/cache');
+```
+
+| | |
+|---|---|
+| The folder | Anywhere you like. You make it; one that doesn't exist is refused. Keep it out of what your web server serves, and let only your app and its timer write there: **whoever can write there can change what your rules read** |
+| Who shares it | Every process on the machine that names the folder. Several servers need a disk they share, or another cache |
+| Who writes | If your timer runs as another user than your app, both must be able to write to the folder, and read and write each other's files |
+| How long | Each entry's own TTL, in seconds; with none, until it is deleted. One that ran out is a miss, and its file is removed |
+| What it keeps | `null`, text, numbers, `true` and `false`, arrays and `stdClass`, nested up to 200 levels. Anything else is not kept: `set()` answers `false`, as it does when the disk refuses |
+| While it is written | A reader finds the old entry or the new one, never half of one. A damaged file is a miss |
+| `clear()` | Deletes every entry, whoever wrote it, and no other file in the folder |

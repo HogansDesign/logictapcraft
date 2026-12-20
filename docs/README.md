@@ -2,7 +2,7 @@
 <!-- summary: The index: where to start, the guides and the reference, and the docs by task -->
 # Logic Tapcraft Documentation
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:30:01 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The
 rules are Logic Tapcraft's spells: written as configuration, cast at the point the host tapped, and answered with the
@@ -20,6 +20,7 @@ engine that share one rule contract, in one Composer package. Start with the
 | Page | What it holds | For |
 |---|---|---|
 | [Logic Tapcraft — Overview](concepts/overview.md) | What Tapcraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports | adopter, author |
+| [Be Careful: This Is Real Power](concepts/real-power.md) | How far a mistaken rule reaches, how a stopping rule lets work through, and the habits that prevent both | adopter, author |
 | [Getting Started: PHP](getting-started/php.md) | Install, both demos, a first rule on the server, wiring it in, what's ready-made and what's starter code | adopter |
 | [Getting Started: JavaScript](getting-started/js.md) | Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor | adopter |
 | [Integrating a Host](guides/integrating-a-host.md) | Wired areas, building the context, calling the engine, acting on and reporting the result | adopter |
@@ -58,7 +59,7 @@ engine that share one rule contract, in one Composer package. Start with the
 | [PHP Configuration](reference/php-config.md) | The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache | adopter |
 | [PHP Engine](reference/php-engine.md) | Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation | adopter |
 | [Reactions](reference/reactions.md) | `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits | adopter, author |
-| [Results and Failure Semantics](reference/results-and-failure-semantics.md) | The result shape, `engine_error`, outcomes, and what a caller must do | adopter, author |
+| [Results and Failure Semantics](reference/results-and-failure-semantics.md) | The result shape, `engine_error`, what fails open or closed and why, and what a caller must do | adopter, author |
 | [Rule Schema](reference/rule-schema.md) | The stored row, the operator catalog, the triggers, the rule hits tables, the schema file, `rule_definition.json` | adopter, author |
 
 <!-- /index -->
@@ -67,8 +68,8 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | I want to… | Read |
 |---|---|
-| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/maintenance.md) |
-| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.4/about/neighbours.md) |
+| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/maintenance.md) |
+| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/neighbours.md) |
 | Run the same rules in the browser and on the server | [Two engines, one verdict](concepts/two-engines.md) → [Getting Started: JavaScript](getting-started/js.md) |
 | Install it and try it | [Getting Started: PHP](getting-started/php.md) · [JavaScript](getting-started/js.md) |
 | Say where the rules and the data files are | [PHP configuration](reference/php-config.md) · [JS configuration](reference/js-engine.md#tapcraft-configuration) |
@@ -77,6 +78,7 @@ engine that share one rule contract, in one Composer package. Start with the
 | Give the rules data | [Data sources](reference/data-sources.md) |
 | Run it on the server, or over HTTP | [PHP engine](reference/php-engine.md) · [HTTP API](reference/http-api.md) |
 | Test my rules, or my rule store | [Testing rules](guides/testing-rules.md) |
+| Know what can go wrong before a rule goes live | [Be careful: this is real power](concepts/real-power.md) |
 | Write a rule | [Rule authoring](guides/rule-authoring.md) → [templates](../templates/) → [examples](../examples/README.md) |
 | Ship a rule | [Delivering rules](guides/delivering-rules.md) → [Rule Manager](guides/rule-manager.md) |
 | Try a rule before it is real | [The Practice Lane](guides/practice-lane.md): import a copy of a rule, change it, and run it in both engines on your own data |

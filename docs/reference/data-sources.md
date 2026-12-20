@@ -2,7 +2,7 @@
 <!-- summary: A data source is JSON: a source that can't be had, paths, kinds of source, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-19 18:57:42 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -116,6 +116,7 @@ logicTapcraft.setDataSources({
 | **Base** | The host, on every evaluation | — | `request`: the serialized form |
 | **Loader** | `logicTapcraft.load(name, key, {params})`, or `logicTapcraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `office_policy` (office + region → merged policy); `user_authorization` (current user → roles/groups/titles matrix) |
 | **Lazy** | The call site, only while an active rule in that area reads it | Usually not (`{cache: false}`) | `employee_documents` (a doctor's note on file); `payroll_entries` (`leave_paid`) |
+| **Shelved** | A timer, through a feed, into your own cache; the tap reads that copy | By its own tuning | `closure`: the days each office is closed, as the city publishes them ([below](#a-source-on-someone-elses-service)) |
 | **Alias** | The same loader registered under a second key | As the loader | `host_office_policy`: `office_policy` for the office the employee visits |
 | **Composite** | Built at the call site | — | `status_change = { from, to, scope }`, with `scope = "SICK:APPROVED"` |
 | **Derived keys** | Computed onto a base source, never saved | — | `employee.service_months`, `request.balance_after` |
@@ -146,6 +147,74 @@ sub-rule: `depends ["user_authorization.current_user_email"]`, `in_set`,
 `criteria ["{{ user_authorization.roles.manager }}"]`. The criteria entry reads the member list
 from the data.
 
+<!-- audience: adopter -->
+## A source on someone else's service
+
+A rule can read what another organization publishes (a city's office closures, a weather service, a
+regulator's list) as it reads your own data. A tap should never wait on that service, nor fail because it is
+down, so the work is split: **a timer downloads, a tap only reads.**
+
+```text
+[ timer ]  Refresher ─ Breaker ─ your Feed ─→ the provider
+               │  the answer, checked as JSON
+               ▼
+            Shelf  (a cache: files in a folder of yours, or your own)
+               ▲
+[ tap ]     your source ─→ the rules
+```
+
+**The source is a known structure, decided beforehand.** The feed turns the provider's answer into it, so a rule
+names the same paths whatever the provider's form is, and on a quiet day too: an empty list, never a missing one.
+
+```text
+closure   { updated_at: "2026-11-15 12:00:00", is_stale: false, dates: ["2026-11-26", "2026-12-25"] }
+
+target  request.start      not_in_set  ["{{ closure.dates }}"]   RESTRICT
+target  closure.is_stale   is_false                              WARN
+```
+
+The pieces are in `LogicTapcraft\DataSources\Common`, and `FileCache` beside it in `LogicTapcraft\DataSources`. You write two small classes, and the rest is ready-made:
+
+| Piece | | Its job |
+|---|---|---|
+| `ShelvedSource` | you write it | A `DataSourceInterface` that answers from the Shelf, names its `keys()` (what to download) and its `tuning()` |
+| `Feed` | you write it | `download($key, $timeout)`: calls the provider with your own HTTP client, and answers the source's structure, or throws a `RuntimeException`. Never part of an answer in place of the whole |
+| `Refresher` | ready-made | Downloads each key, checks the answer is [JSON](#a-data-source-is-json), and only then replaces the copy. A failure is logged and leaves the last good copy |
+| `FileCache` | ready-made | The cache, kept as files in a folder you name: no server to run. Any PSR-16 cache of yours (Redis, say) takes its place |
+| `Shelf` | ready-made | The dated copies in that cache, each read as fresh, stale or gone. `forget($source, $key)` deletes one; the next refresh puts it back |
+| `Breaker` | ready-made | After so many failures in a row, leaves the provider alone for a while |
+| `Tuning` | ready-made | `freshFor`, `keepFor`, `timeout`, `breakFor` in seconds, and `breakAfter`, a count |
+
+```php
+$cache = new FileCache('/var/lib/your-app/cache');              // a folder your app and the timer both write to
+$shelf = new Shelf($cache);
+$source = new OfficeClosureSource($shelf, ['harbor', 'lakeside']);
+
+// in your timer's script
+(new Refresher($shelf, new Breaker($cache), $logger))->refresh($source, new CityClosures($http));
+// ['harbor' => 'refreshed', 'lakeside' => 'failed']; 'resting' while the Breaker is open
+
+// in your app
+$dataSources->register($source);
+```
+
+| The copy is | The source answers |
+|---|---|
+| Younger than `freshFor` | It, `is_stale: false` |
+| Older, and younger than `keepFor` | It, `is_stale: true`: add a rule that reads `is_stale` when that matters |
+| Older still, or never downloaded | `fetch_failed`: the rules that read it drop out, and a `RESTRICT` so dropped blocks nothing ([above](#a-source-that-cant-be-had)) |
+
+- **The cache must outlive a request and be shared** by the app and the timer. `FileCache` is, on one machine; with several
+  servers, give them one disk or a cache they share (Redis, Memcached). `MemoryCache` is neither.
+- **The folder is yours to choose and make.** Keep it where your web server never serves it, and let only your app and its
+  timer write there: whoever can write there can change what your rules read ([more](php-config.md#a-cache-kept-as-files)).
+- **Run the timer on one machine,** more often than `freshFor`. Two at once only download twice.
+- **The provider's terms are yours to read,** and so is what its data is fit for.
+
+The whole source is the package's `testing/Examples/OfficeClosureSource.php`: copy it to start, and hold yours to the
+[adopter kit](../guides/testing-your-implementation.md#your-data-sources).
+
+<!-- /audience -->
 <!-- audience: adopter -->
 ## Backend contract for loaders
 

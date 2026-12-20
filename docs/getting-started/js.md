@@ -2,7 +2,7 @@
 <!-- summary: Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor -->
 # Getting Started: JavaScript
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:30:01 CST_
 
 The JavaScript engine runs rules in the browser, with no round trip, and fires the rules'
 **reactions** on the page (hide, remove, make read-only, run a script). It ships inside the Composer
@@ -105,5 +105,6 @@ and the keyboard ([accessibility](../guides/accessibility.md)).
 
 ## Next
 
+- [Be careful: this is real power](../concepts/real-power.md): read it before your first rule goes live
 - [Rule authoring](../guides/rule-authoring.md) and the [operators](../reference/operators.md)
 - [Getting Started: PHP](php.md): the same rules on the server
