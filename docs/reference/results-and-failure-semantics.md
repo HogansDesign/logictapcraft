@@ -1,8 +1,8 @@
 <!-- audience: adopter, author · depth: reference -->
-<!-- summary: The result shape, `engine_error`, outcomes, and what a caller must do -->
+<!-- summary: The result shape, `engine_error`, what fails open or closed and why, and what a caller must do -->
 # Results and Failure Semantics
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:47:51 CST_
 
 ---
 
@@ -148,6 +148,42 @@ log.`, where it logs the error whole, which the browser never does.
 - **`evaluate()` (JS) never rejects and never resolves `null`; `runEvaluation()` (PHP) never throws.**
   Every path that cannot answer returns the `engine_error` shape: a set that fails to load (the whole
   set), or a rule or sub-rule that drops out, for one of the reasons in [the table above](#engine_error).
+
+### What fails open, what fails closed, and why
+
+**The engine fails open. Who may change the rules fails closed.** An evaluation stands in the way of people's work, so a
+broken check must not stop them all. A save, or a way into the editor, stands in the way of nothing that can't wait, so
+in doubt the answer is no.
+
+| When | It | Why |
+|---|---|---|
+| A rule can't be judged: its field is missing or blank, its source is down, its row is refused | **Fails open:** it drops out, named in `engine_error`, and blocks nothing | One broken rule, or a third party that is down, must not stop everyone |
+| The Tap Rules can't be loaded | **Fails open:** `success: true`, `engine_error` set | The same: the work goes on, and the result says it was not checked |
+| No rule is switched on | **Passes,** with no `engine_error` and an empty `evaluations` | Nothing was asked, so nothing failed ([an empty area](#an-empty-area-is-policy-not-oversight)) |
+| A rule that dropped out has reactions | **Fails closed:** none fires | No `script` or `call` runs on an outcome nobody reached |
+| An `exists` rule reads a field that isn't there or is blank | **Blocks,** when it is a `RESTRICT` | Whether it is there is its question, so it has its answer. When the whole source is down it has none, and drops out |
+| A malformed rule is saved | **Fails closed:** refused, with the reason | Better no rule than one that can't run |
+| Your access control says no, names no one or throws | **Fails closed:** the section is refused | Who may write rules is never guessed |
+
+**To make a tap fail closed, close it in your own code.** No rule can: a rule that can't run can't stop anything. Where
+unchecked must mean no (a payment, a permission), go on only when all three hold:
+
+```php
+$mayGoOn = $result['success']                   // no rule stopped it
+    && !isset($result['engine_error'])          // every rule could be checked
+    && $result['evaluations'] !== [];           // and there was at least one
+```
+
+```javascript
+const mayGoOn = result.success && !result.engine_error && result.evaluations.length > 0;
+```
+
+Do it on the server: a browser's answer is the user's to change. And say *not checked*, never *refused*, when it was the
+second or the third that failed: there is nothing for the person to fix. The price is yours to weigh: a tap closed this
+way stops everyone while a source it reads is down.
+
+It closes on what could not be checked, never on a mistake in a rule: a rule written `LOG`, one left switched off beside others,
+or a reference without its braces still goes through ([silent mistakes](../guides/rule-authoring.md#silent-mistakes)).
 
 ## Outcomes
 

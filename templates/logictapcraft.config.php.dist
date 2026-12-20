@@ -120,10 +120,10 @@ return [
      * every set) or its ttl runs out, whichever comes first. A rule file delivered by a release lands in the store
      * the same way: Re-Deploy, or the ttl, brings it in.
      *
-     * Needs a cache that outlives a request and that every server that evaluates shares (Redis, Memcached): pass
-     * it to $services->ruleCache($cache, $logger) for the editor, and $services->tapRules($cache, $logger) where
-     * the evaluations read Tap Rules. Off (or left out), there is no Deploy: a saved rule is read by the next
-     * evaluation.
+     * Needs a cache that outlives a request and that every server that evaluates shares (Redis, Memcached, or on one
+     * machine the package's DataSources\FileCache): pass it to $services->ruleCache($cache, $logger) for the
+     * editor, and $services->tapRules($cache, $logger) where the evaluations read Tap Rules. Off (or left out), there
+     * is no Deploy: a saved rule is read by the next evaluation.
      *
      * enabled: true or false. ttl: whole seconds, 1 or more, that a set is kept before it is read from the store
      *          again: the longest a saved rule waits for an evaluation when no one deploys it. 86400 is a day.

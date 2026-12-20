@@ -7,6 +7,33 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.1.0-beta.5] - 2026-12-20
+
+### Added
+
+- **A rule can read a service outside your organization without waiting on it.** `LogicTapcraft\DataSources\Common` holds the
+  pieces: a timer downloads through your `Feed`, the `Refresher` checks the answer and keeps it in your own cache, and your
+  `ShelvedSource` answers the tap from that copy, saying when it is stale. A provider that keeps failing is left alone for a
+  while, and its last good copy stands until it is too old. You write two small classes; the package makes no outside call
+  of its own. *Data Sources*, under *A source on someone else's service*, shows how.
+- **A cache that needs no server:** `LogicTapcraft\DataSources\FileCache` is a PSR-16 cache kept as files in a folder you
+  name, so a source on someone else's service, or the rule cache, works without Redis. It is for one machine, or servers
+  that share a disk. Keep the folder where your web server never serves it. *PHP Configuration*, under *A cache kept as
+  files*, has the rest.
+- **The adopter kit checks a source on someone else's service:** extend `ShelvedSourceContractTestCase`. Its worked example,
+  `testing/Examples/OfficeClosureSource.php`, is one to copy.
+- **A page of cautions, *Be Careful: This Is Real Power*:** how far a mistaken rule reaches, how a stopping rule can let
+  work through without a word, and what to check before you switch one on. It says two things the docs did not: a `call`
+  fires on its own rule's outcome even when another rule restricts, and an `exists` rule drops out with the rest when its
+  source is down.
+- **What fails open, what fails closed, and why,** in *Results and Failure Semantics*, with the three tests that make a tap of
+  yours fail closed: no rule stopped it, every rule could be checked, and there was at least one.
+
+### Changed
+
+- **The operators page says to send a zip code as text,** as any code that can start with a zero: cast to a number, `02134`
+  is `2134` and matches nothing.
+
 ## [0.1.0-beta.4] - 2026-12-18
 
 ### Changed
@@ -79,7 +106,8 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.1.0-beta.4...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.1.0-beta.5...HEAD
+[0.1.0-beta.5]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.2

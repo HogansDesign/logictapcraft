@@ -2,7 +2,7 @@
 <!-- summary: What Tapcraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports -->
 # Logic Tapcraft — Overview
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 10:47:51 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The host asks once, at a point in its execution it chooses (`evaluate(type, area)`, with its
 data): may this go on, may this be sent, is this record complete? The Tap Rules for that point answer.
@@ -46,8 +46,8 @@ job: [when not to use Logic Tapcraft](when-not-to-use.md).
 ### Reaching other systems
 
 The engine reaches no other system itself. A data source brings in what another system says (a row, a
-permission, a model's answer); a rule checks it; once the verdict is settled, a `call` reaction hands the
-result and the data to a handler the host registered by name, and the handler acts.
+permission, a model's answer); a rule checks it; once the verdict is settled, a `call` reaction hands
+itself and the data to a handler the host registered by name, and the handler acts.
 
 ```text
  a data source              the Tap Rules                      the host's handler
@@ -137,7 +137,7 @@ approves a change is the adopter's to decide.
 
 | Principle | Meaning |
 |---|---|
-| **Fail open** | When the engine cannot evaluate, the user proceeds and the failure is reported. A broken checker never stops work by itself. See [results and failure semantics](../reference/results-and-failure-semantics.md) |
+| **Fail open** | When the engine cannot evaluate, the user proceeds and the failure is reported. A broken checker never stops work by itself. Where unchecked must mean no, the host closes the gate: [what fails open, what fails closed, and why](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why) |
 | **Silence is the defect** | An unchecked transition must never look the same as a checked one |
 | **One bad rule disarms only itself** | A rule that can't be evaluated drops out of the set. The rest of the set still enforces |
 | **Rules are configuration, switched on or off** | Software stands on code, configuration and data; a rule is configuration, stored in a database or in files, beside the host's code and reading the host's data. It is written through the Rule Editor's checks, never in SQL, and has no draft or approval state: switched off until it is ready, and off again if it misbehaves. With the rule cache on, a switch, like any save, reaches production when the author deploys the rule's set. See [delivering rules](../guides/delivering-rules.md) |
@@ -164,6 +164,7 @@ in them runs or is served unless the host mounts it.
 
 ## Next
 
+- [Be careful: this is real power](real-power.md): read it before your first rule goes live
 - [Evaluation model](evaluation-model.md): how a tap's rules reach a verdict
 - [When not to use Tapcraft](when-not-to-use.md): the narrow job, and when logic belongs in code
 - [Glossary](glossary.md)

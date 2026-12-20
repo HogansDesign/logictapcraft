@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace LogicTapcraft\Testing\Practice;
 
+use DateTimeImmutable;
 use LogicTapcraft\Access\AccessControlInterface;
 use LogicTapcraft\Controllers\PracticeDataController;
 use LogicTapcraft\Logging\DebugGate;
@@ -44,7 +45,11 @@ final class PracticeDataControllerTest extends PracticeTestCase
     {
         parent::setUp();
         $this->rules = new JsonFileRuleRepository($this->scratch() . '/practice.json');
-        $this->data = new JsonFilePracticeDataRepository($this->scratch() . '/practice.data.json', $this->rules);
+        // A clock that moves one second at each save, so no test passes only because two saves fell in the same second.
+        $seconds = 0;
+        $this->data = new JsonFilePracticeDataRepository($this->scratch() . '/practice.data.json', $this->rules, static function () use (&$seconds): DateTimeImmutable {
+            return new DateTimeImmutable('2026-11-25 20:00:00 UTC')->modify('+' . $seconds++ . ' seconds');
+        });
         $this->quiet = new RecordingLogger();
     }
 
@@ -274,7 +279,10 @@ final class PracticeDataControllerTest extends PracticeTestCase
 
         self::assertSame(500, $status);
         self::assertIdentical($rulesBefore, $this->rules->all(), 'every earlier rule kept, the new ones taken back out');
-        self::assertIdentical($dataBefore, $this->data->find(self::user()), 'the data source as it was');
+        // Put back by saving it again, so updated_at is the time of that save; everything else is as it was.
+        $dataAfter = $this->data->find(self::user());
+        unset($dataBefore['updated_at'], $dataAfter['updated_at']);
+        self::assertIdentical($dataBefore, $dataAfter, 'the data source as it was');
         self::assertSame(['LogicTapcraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
     }
 
