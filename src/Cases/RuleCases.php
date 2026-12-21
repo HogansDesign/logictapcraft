@@ -92,6 +92,12 @@ final class RuleCases
         return array_keys($this->sets);
     }
 
+    /** @return list<array<string, mixed>> the set's rules in sequence order, each switched on (none when there is no such set) */
+    public function rules(string $set): array
+    {
+        return $this->sets[$set]['rules'] ?? [];
+    }
+
     /** @return list<array<string, mixed>> the set's cases, as its cases file holds them (none when it has none) */
     public function cases(string $set): array
     {

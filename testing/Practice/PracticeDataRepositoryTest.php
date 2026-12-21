@@ -117,7 +117,8 @@ final class PracticeDataRepositoryTest extends PracticeTestCase
         $written = [];
         (new PracticeDataRepository($this->pdo([['id' => 7] + self::row()], [['id' => 3]], $written)))->attachRule(self::user(), 3);
         self::assertSame(['SELECT id FROM `logictapcraft_rule` WHERE id = :rule', ['rule' => 3]], $written[1], 'the rule asked for first');
-        self::assertSame(['UPDATE `logictapcraft_rule` SET practice_data_id = :data WHERE id = :rule', ['data' => 7, 'rule' => 3]], $written[2]);
+        self::assertSame(['UPDATE `logictapcraft_rule` SET practice_data_id = :data WHERE id = :rule', ['data' => 7, 'rule' => 3]], $written[2],
+            'one column: a rule another student\'s data source owned is theirs no longer');
 
         $written = [];
         self::assertSame('Rule 4 is not in the practice store: only a rule the store holds is attached to a data source.',

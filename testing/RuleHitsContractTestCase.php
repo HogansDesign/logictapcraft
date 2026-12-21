@@ -23,7 +23,8 @@ use LogicTapcraft\Services\LogicTapcraftService;
  * (RuleHitsReportInterface), over the rules of your store: real evaluations of a small set, recorded as the engine
  * records them, then read back through the report. Each run counts; each parent rule's hit says whether it passed,
  * failed or decided the set, and the sub-rule that missed; an active rule no evaluation reached is never met and an
- * inactive one is not listed; a run naming a rule outside its own set is refused, nothing of it recorded; a run older
+ * inactive one is not listed; a page's run (the browser engine's, port js) of its own set's rules is recorded as the
+ * server's is, and one naming a rule outside its own set is refused, nothing of it recorded; a run older
  * than the days your recorder keeps (90 here) is gone by the next report, a younger one kept; a deleted rule takes its
  * hits. The shipped MySQL RuleHitRepository passes it.
  *
@@ -92,8 +93,11 @@ abstract class RuleHitsContractTestCase extends TestCase
             'pass' => 'There.', 'fail' => 'Missing.', 'warn' => null, 'description' => 'A rule the rule hits check writes.'];
     }
 
-    /** One evaluation of HITS_CHECK · ORDER on $order, timed by the engine and recorded through your recorder, as EvaluationController records it. */
-    private function evaluate(array $order): void
+    /**
+     * One evaluation of HITS_CHECK · ORDER on $order, timed by the engine and recorded through your recorder, as
+     * EvaluationController records it; with $port js, as a page's run comes to HitsController.
+     */
+    private function evaluate(array $order, string $port = 'php'): void
     {
         [$store, $hits] = $this->made;
         $logger = new class ($this->loud) extends AbstractLogger {
@@ -112,7 +116,7 @@ abstract class RuleHitsContractTestCase extends TestCase
         $engine = new LogicTapcraftService(new EvaluationMethod($logger), $logger, $store->tapRules('HITS_CHECK', 'ORDER'), ['order' => $order],
             where: ['type' => 'HITS_CHECK', 'area' => 'ORDER'], timed: true);
         $result = $engine->runEvaluation();
-        $hits->record(new Run('HITS_CHECK', 'ORDER', 'php', $result, 1, $engine->ruleElapsedUs()));
+        $hits->record(new Run('HITS_CHECK', 'ORDER', $port, $result, 1, $engine->ruleElapsedUs()));
         self::assertSame([], $this->loud, 'The run was evaluated: nothing went wrong.');
     }
 
@@ -134,6 +138,9 @@ abstract class RuleHitsContractTestCase extends TestCase
 
         self::assertSame([7, 2, 4], [$report['days'], $report['runs'], $report['hits']], 'Two runs, a hit for each parent rule of each.');
         self::assertIsString($report['recording_since'], 'The oldest run kept, so a reader knows how far back the report sees.');
+        $since = strtotime($report['recording_since']);
+        self::assertTrue($since !== false && abs($since - time()) < 2 * 86400,
+            'recording_since is the time of the oldest run kept, these two just recorded (your server\'s time zone allowed for): ' . $report['recording_since']);
         self::assertSame([[$ids[1], 2, 1, 1, 0], [$ids[2], 2, 0, 2, 0]], self::rows($report['met_hardest'], ['hits', 'passed', 'failed', 'dropped']),
             'Met hardest: each rule\'s hits, passed, failed and dropped, a tie by its place.');
         self::assertSame([[$ids[1], 1, 2]], self::rows($report['blocking_most'], ['blocked', 'hits']), 'Only rule 1 decided its set, once.');
@@ -147,6 +154,36 @@ abstract class RuleHitsContractTestCase extends TestCase
         foreach ($report['slowest'] as $row) {
             self::assertTrue(is_int($row['avg_us']) && is_int($row['max_us']) && $row['avg_us'] >= 0 && $row['max_us'] >= $row['avg_us'], 'A time is whole microseconds, the slowest at least the average.');
         }
+    }
+
+    #[Test]
+    final public function withNoRunNothingIsCountedAndNoRecordingIsSaid(): void
+    {
+        [, $hits] = $this->made();
+
+        $report = $hits->report(7);
+
+        self::assertSame([0, 0, null], [$report['runs'], $report['hits'], $report['recording_since']], 'No run kept: nothing counted, and no time recording began.');
+        self::assertSame(3, $report['never_met']['count'], 'Every active rule is never met.');
+    }
+
+    #[Test]
+    final public function aPagesRunOfItsOwnSetsRulesIsRecorded(): void
+    {
+        [, $hits, $ids] = $this->made();
+        $refused = null;
+        try {
+            $this->evaluate(['total' => 900], 'js');   // the browser engine's run, as the shipped transport sends it
+        } catch (\InvalidArgumentException $e) {
+            $refused = $e->getMessage();
+        }
+        self::assertNull($refused, 'A page\'s run naming only its own set\'s rules is never refused.');
+
+        $report = $hits->report(7);
+
+        self::assertSame([1, 2], [$report['runs'], $report['hits']], 'A page\'s run of its own set is recorded, every hit with it.');
+        self::assertSame([[$ids[1], 1, 1, 0, 0], [$ids[2], 1, 0, 1, 0]], self::rows($report['met_hardest'], ['hits', 'passed', 'failed', 'dropped']),
+            'Each rule\'s hit, as the server\'s run would be.');
     }
 
     #[Test]

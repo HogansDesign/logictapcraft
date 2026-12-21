@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { window, LogicTapcraftEditor, operators, baseRule, resetPage, flush, click, type, search, button } from '../editor-page.js';
 import { until } from '../support.js';
 
-const { PracticeLane, setsOf, DEMO_RULES } = await import(new URL('../../../public/editor/practice-lane.js', import.meta.url));
+const { PracticeLane, setsOf, DEMO_RULES, SANDBOX_KEY, sandboxKey } = await import(new URL('../../../public/editor/practice-lane.js', import.meta.url));
 const { exportRule } = await import(new URL('../../../public/editor/editor.js', import.meta.url));
 
 test('setsOf: each tap\'s rules once, by type and then area', () => {
@@ -73,10 +73,12 @@ function merged(kept, given, count) {
  * The Practice Lane mounted from a config that names both stores, over a practice store that keeps what it
  * is sent: its rules and its one data source (data), import as the server does it (each rule a copy, its type
  * and area ending _COPY, at the end of its set; the data merged, the values held kept), Run it's evaluate, and
- * the demo's rules at the demo option. `refuse` makes import a 422; `state.rulesDown`, set by a test, makes rules
- * a 500. Every request is in urls, every body in sent.
+ * the demo's rules at the demo option, and the Tapcraft Sources the host offers (`sources`; POST source imports
+ * `worked`, the source's answer and a sample beside it, or `state.sourceDown` makes it a 503). `refuse` makes import
+ * a 422; `state.rulesDown`, set by a test, makes rules a 500; `state.hold`, an action's answer held until a promise
+ * settles. Every request is in urls, every body in sent.
  */
-async function openLane({ rules = [practiceRule], data = null, refuse = false, options = {} } = {}) {
+async function openLane({ rules = [practiceRule], data = null, refuse = false, options = {}, sources = [], sandbox = false } = {}) {
     const urls = [];
     const sent = [];
     const state = { rules: structuredClone(rules), data: structuredClone(data), next: 100 };
@@ -87,12 +89,53 @@ async function openLane({ rules = [practiceRule], data = null, refuse = false, o
         urls.push(`${method} ${url}`);
         const body = init.body ? JSON.parse(init.body) : null;
         if (body) sent.push({ url: String(url), body });
+        // The host's refresh: the source's provider asked again, so its copy is there (or, state.refreshDown, it stays down).
+        if (String(url).startsWith('https://api.test/data-source/')) {
+            if (state.refreshDown) return answer({ success: false, error: 'NHTSA could not be reached.' }, 502);
+            state.sourceDown = false;
+            return answer({ success: true, data: { outcomes: { Ford_F_150_2021: 'refreshed' } } });
+        }
         if (String(url) === 'https://host.test/demo/rules.json') return state.demoDown ? answer({}, 404) : answer(structuredClone(DEMO));
         if (!String(url).startsWith('https://api.test/practice/')) return answer({ rules: [structuredClone(baseRule)], operators });
         const action = String(url).slice('https://api.test/practice/'.length);
+        // A test holds one action's answer (state.hold = {action, until}) to make a later request come back first.
+        if (state.hold?.action === action) await state.hold.until;
         if (action === 'rules') return state.rulesDown ? answer({ error: 'The practice store could not be read.' }, 500) : answer({ rules: structuredClone(state.rules), operators });
         if (action === 'data' && method === 'GET') return answer(state.data ? stamped(state.data) : { data: null });
         if (action === 'data') { state.data = body.data; return answer(stamped(body.data)); }
+        if (action === 'sources') return answer({ sources: structuredClone(sources), sandbox });
+        if (action.startsWith('sandbox')) {
+            // The host's fence, as the server keeps it: one sandbox per tab key and choice, never in the practice store.
+            const at = `${body.key}/${body.choice}`;
+            if (action === 'sandbox') {
+                if (state.sourceDown && body.choice !== 'demo') return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA' }, 503);
+                const rules = body.choice === 'demo' ? body.rules : WORKED.map(r => ({ ...structuredClone(r), active: 1 }));
+                const kept = { choice: body.choice, label: body.choice === 'demo' ? body.label : 'NHTSA', rules, data: body.choice === 'demo' ? body.data : { recalls: { is_stale: false }, trip: { car: 'Ford_F_150_2021' } } };
+                state.sandboxes = { ...(state.sandboxes ?? {}), [at]: kept };
+                return answer({ ...structuredClone(kept), sets: [...new Set(rules.map(r => `${r.type} · ${r.area}`))] });
+            }
+            const kept = state.sandboxes?.[at];
+            if (!kept) return answer({ error: 'This sandbox is gone: pick its worked rules again for a fresh one.', reason: 'no_sandbox_open' }, 404);
+            if (action === 'sandbox_data') {
+                if ('data' in body) kept.data = body.data;
+                return answer({ data: structuredClone(kept.data) });
+            }
+            if (action === 'sandbox_evaluate') return answer({ success: true, data: { success: false, conclusion_by: 1, conclusion_notice: 'Pick another car.', evaluations: [] }, log: [] });
+            if (action === 'sandbox_transfer') {
+                const saved = kept.rules.map(r => ({ ...structuredClone(r), id: state.next++, type: `${r.type}_COPY`, area: `${r.area}_COPY` }));
+                const replaced = saved.filter(r => state.rules.some(h => h.type === r.type && h.area === r.area && h.sequence === r.sequence)).length;
+                state.rules = [...state.rules.filter(h => !saved.some(r => r.type === h.type && r.area === h.area && r.sequence === h.sequence)), ...saved];
+                return answer({ rules: saved, replaced, data: kept.data, source: kept.label });
+            }
+        }
+        if (action === 'source') {
+            if (state.sourceDown) return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA' }, 503);
+            const saved = WORKED.map(r => ({ ...structuredClone(r), id: state.next++, type: `${r.type}_COPY`, area: `${r.area}_COPY`, active: 1 }));
+            state.rules.push(...saved);
+            const count = { n: 0 };
+            state.data = merged(state.data ?? {}, { recalls: { is_stale: false }, trip: { car: 'Ford_F_150_2021' } }, count);
+            return answer({ rules: saved, added: count.n, ...stamped(state.data), source: sources.find(x => x.source === body.source) });
+        }
         if (action === 'import') {
             if (refuse) return answer({ error: 'The rule has problems to fix before it can be saved.', errors: { fail: 'Too long.' }, index: 0 }, 422);
             const saved = body.rules.map(r => {
@@ -120,6 +163,18 @@ async function openLane({ rules = [practiceRule], data = null, refuse = false, o
     await lane.mount();
     return { lane, root, urls, sent, state, below: root.querySelector('.ltc-lane-rule'), run: root.querySelector('.ltc-lane-run') };
 }
+
+/** A Tapcraft Source's worked rules, as the host's POST source imports them. */
+const WORKED = [1, 2].map(sequence => ({ type: 'LTC_NHTSA_RECALLS', area: 'CHECK_OUT', sequence, target: ['recall.do_not_drive'], operator_name: 'num_=', criteria: [0],
+    on_fail: 'RESTRICT', on_pass: 'CONTINUE', fail: 'Pick another car.', pass: 'No do-not-drive recall.', warn: '', sub_rule: null, reaction: null, description: '' }));
+const NHTSA = { source: 'recalls', provider: 'NHTSA', sets: ['LTC_NHTSA_RECALLS · CHECK_OUT'] };
+
+/** Picks worked rules ('' the demo's, else a source's name) and clicks Import them. */
+const importWorked = (root, value) => {
+    const pick = root.querySelector('#ltc-lane-worked');
+    pick.value = value;
+    click(button(root.querySelector('.ltc-lane-header'), 'Import them'));
+};
 
 const dialog = () => document.querySelector('.ltc-modal');
 const change = (node, value) => { node.value = value; node.dispatchEvent(new window.Event('change', { bubbles: true })); };
@@ -151,7 +206,7 @@ test('the Rule Editor has no Practice Lane of its own: the lane is a page of its
     globalThis.fetch = async () => ({ status: 200, json: async () => ({ rules: [structuredClone(baseRule)], operators }) });
     await new LogicTapcraftEditor(root, { config: { endpoints: { editor: 'https://api.test/editor', practice: 'https://api.test/practice' } } }).mount();
     assert.equal(button(root, 'Practice Lane'), undefined);
-    assert.equal(button(root, 'Import the demo rules'), undefined);
+    assert.equal(button(root, 'Import them'), undefined);
 });
 
 test('the Practice Lane finds its routes at the config\'s endpoints.practice; an endpoint in code is used in its place', () => {
@@ -168,14 +223,17 @@ test('the Practice Lane finds its routes at the config\'s endpoints.practice; an
 
 test('the lane is its own page: its header and its imports, Run it, then the Rule Editor as it ships over the practice store, open', async () => {
     const { root, below, urls } = await openLane();
-    assert.deepEqual([...root.children].map(n => n.className), ['ltc-header ltc-lane-header', 'ltc-alert ltc-alert-info ltc-lane-empty', 'ltc-lane-run ltc-run', 'ltc-lane-rule']);
+    assert.deepEqual([...root.children].map(n => n.className), ['ltc-header ltc-lane-header', 'ltc-alert ltc-alert-info ltc-lane-empty', 'ltc-alert ltc-alert-info ltc-lane-sandbox', 'ltc-lane-run ltc-run', 'ltc-lane-rule']);
+    assert.equal(root.querySelector('.ltc-lane-sandbox').hidden, true, 'no sandbox: the host keeps none');
     assert.equal(root.querySelector('.ltc-lane-header .ltc-title').textContent, 'The Practice Lane');
-    assert.deepEqual([...root.querySelectorAll('.ltc-lane-imports button')].map(b => b.textContent), ['Import a rule', 'Import the demo rules']);
+    assert.deepEqual([...root.querySelectorAll('.ltc-lane-imports button')].map(b => b.textContent), ['Import them', 'Refresh', 'Import a rule'], 'Rules from at the left, Import a rule at the far right');
+    assert.deepEqual([...root.querySelectorAll('#ltc-lane-worked option')].map(o => [o.value, o.textContent]), [['', 'The demo: Time Off Request']], 'the demo\'s worked rules; the host offers no Tapcraft Source');
+    assert.equal(root.querySelector('label[for="ltc-lane-worked"]').textContent, 'Rules from');
     assert.equal(root.querySelector('.ltc-wizard'), null, 'no wizard');
     assert.equal(root.querySelector('.ltc-lane-empty').hidden, true, 'the store holds a rule');
-    assert.deepEqual(urls, ['GET https://api.test/practice/rules'], 'the practice store\'s rules only: its data source and the demo wait for a click');
+    assert.deepEqual(urls, ['GET https://api.test/practice/rules', 'GET https://api.test/practice/sources'], 'the practice store\'s rules, and which Tapcraft Sources the host offers: its data source and the demo wait for a click');
     assert.equal(below.tagName, 'DETAILS', 'the Rule Editor card');
-    assert.equal(below.open, true, 'open: the rules are the lane\'s work');
+    assert.equal(below.open, true, 'open: the store holds rules, and they are the lane\'s work');
     assert.equal(below.querySelector('summary').textContent, 'Your practice rules (the Rule Editor)');
     assert.equal(below.querySelector('.ltc-editor .ltc-title').textContent, 'Rules', 'the page already says it is the Practice Lane');
     assert.equal(below.querySelector('.ltc-empty').textContent, 'Search, or choose a type or an area, to see its rules.', 'no rule listed until the author narrows the list');
@@ -191,7 +249,8 @@ test('an empty lane says how to start; Run it shows only while the practice stor
     const empty = await openLane({ rules: [] });
     assert.equal(empty.run.hidden, true, 'no practice rules: nothing to run');
     assert.equal(empty.root.querySelector('.ltc-lane-empty').hidden, false);
-    assert.equal(empty.root.querySelector('.ltc-lane-empty').textContent, 'Nothing here yet. Export a rule from Rule Manager and import it here, start from the demo\'s rules, or add a new rule in the editor below.');
+    assert.equal(empty.root.querySelector('.ltc-lane-empty').textContent, 'Nothing here yet. Export a rule from Rule Manager and import it here, start from worked rules, or open the Rule Editor below to add a new rule.');
+    assert.equal(empty.below.open, false, 'no practice rules: the Rule Editor opens folded');
 
     const held = await openLane({ data: { order: { total: 420 } } });
     assert.equal(held.run.hidden, false);
@@ -201,6 +260,7 @@ test('an empty lane says how to start; Run it shows only while the practice stor
     assert.deepEqual(held.state.rules, [], 'deleted in the store');
     assert.equal(held.run.hidden, true, 'the last rule gone: Run it goes too');
     assert.equal(held.root.querySelector('.ltc-lane-empty').hidden, false, 'and the note is back');
+    assert.equal(held.below.open, true, 'folded only as the lane opens: the reader\'s editor never folds under them');
 });
 
 test('Import a rule: an export comes in as a copy at the end of its _COPY set, switched as it was, its values added to the data source, and Run it picks its set', async () => {
@@ -242,9 +302,9 @@ test('Import a rule refused: said in the dialog, which stays open; text that is 
     click(button(dialog(), 'Cancel'));
 });
 
-test('Import the demo rules: the demo\'s set comes in as copies, in its order, with a guess for each value it reads', async () => {
+test('the demo\'s worked rules: its set comes in as copies, in its order, with a guess for each value it reads', async () => {
     const { root, sent, state, lane } = await openLane({ rules: [] });
-    click(button(root.querySelector('.ltc-lane-header'), 'Import the demo rules'));
+    importWorked(root, '');
     await until(() => state.rules.length > 0 && !root.querySelector('.ltc-lane-run').hidden, 'the import');
     await flush();
     const [request] = sent.filter(s => s.url.endsWith('/practice/import')).map(s => s.body);
@@ -256,18 +316,206 @@ test('Import the demo rules: the demo\'s set comes in as copies, in its order, w
     assert.equal(status(root), 'Imported 7 rules into LTC_DEMO_FORM_LOAD_COPY · TIME_OFF_REQUEST_COPY. 12 values added to your Practice Lane DataSource: a guess from each check, to change to your own.');
 });
 
-test('the demo rules that can\'t be read are said; demo: false shows no such button; anything else is refused by name', async () => {
+test('the demo rules that can\'t be read are said; demo: false offers none; anything else is refused by name', async () => {
     const { root, state } = await openLane({ rules: [] });
     state.demoDown = true;
-    click(button(root.querySelector('.ltc-lane-header'), 'Import the demo rules'));
+    importWorked(root, '');
     await until(() => !root.querySelector('.ltc-lane-run').hidden, 'the answer');
     assert.equal(status(root), 'The demo\'s rules could not be read: answered 404');
 
     const none = await openLane({ options: { demo: false } });
-    assert.deepEqual([...none.root.querySelectorAll('.ltc-lane-imports button')].map(b => b.textContent), ['Import a rule']);
+    assert.equal(none.root.querySelector('.ltc-lane-worked').hidden, true, 'no demo and no Tapcraft Source: no worked rules to offer');
     assert.throws(() => new PracticeLane(document.getElementById('root'), { endpoint: '/p', demo: 7 }),
         { message: 'PracticeLane: demo is where the demo\'s rules are read from, or false: 7' });
     assert.ok(DEMO_RULES.endsWith('/public/modules/time-off-request/rules.json'), 'the demo\'s rules beside the lane, in the package');
+});
+
+test('each Tapcraft Source the host offers is a choice by its provider, after the demo\'s; one picked comes in with what it answers', async () => {
+    const { root, sent, state, lane } = await openLane({ rules: [], sources: [NHTSA], options: { demoLabel: 'Acme-Demo: Time Off Request' } });
+    assert.deepEqual([...root.querySelectorAll('#ltc-lane-worked option')].map(o => [o.value, o.textContent]), [['', 'Acme-Demo: Time Off Request'], ['recalls', 'NHTSA']]);
+    importWorked(root, 'recalls');
+    await until(() => state.rules.length > 0 && !root.querySelector('.ltc-lane-run').hidden, 'the import');
+    await flush();
+    assert.deepEqual(sent.filter(s => s.url.endsWith('/practice/source')).map(s => s.body), [{ source: 'recalls' }], 'the host asks the source and imports: the lane names it');
+    assert.equal(sent.some(s => s.url.endsWith('/practice/import')), false);
+    assert.deepEqual(lane.run.set, { type: 'LTC_NHTSA_RECALLS_COPY', area: 'CHECK_OUT_COPY' });
+    assert.equal(status(root), 'Imported 2 rules into LTC_NHTSA_RECALLS_COPY · CHECK_OUT_COPY from NHTSA, with what it answers now and an example made from it. 2 values added to your Practice Lane DataSource.');
+});
+
+test('a Tapcraft Source that can\'t be read just now imports nothing, and says why; the demo alone offers only the demo', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA] });
+    state.sourceDown = true;
+    importWorked(root, 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-run').hidden, 'the answer');
+    assert.equal(status(root), 'Not imported: NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.');
+    assert.deepEqual(state.rules, []);
+    assert.equal(root.querySelector('.ltc-lane-worked').querySelector('button[hidden]')?.textContent, 'Refresh', 'no refresh address given: no Refresh button');
+
+    const plain = await openLane({ options: { demo: false }, sources: [NHTSA] });
+    assert.deepEqual([...plain.root.querySelectorAll('#ltc-lane-worked option')].map(o => o.textContent), ['NHTSA'], 'no demo: the Tapcraft Sources alone');
+});
+
+/** A tab's storage, as sessionStorage keeps it: the sandbox key alone. */
+const tabStorage = () => {
+    const kept = new Map();
+    return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), kept };
+};
+
+test('with a host that keeps sandboxes, Rules from opens on Personal; a pick opens a sandbox at once, read only, said for this tab alone', async () => {
+    const tab = tabStorage();
+    const { root, sent, state, lane } = await openLane({ rules: [practiceRule], sources: [NHTSA], sandbox: true, options: { tabStorage: tab } });
+    assert.deepEqual([...root.querySelectorAll('#ltc-lane-worked option')].map(o => o.textContent), ['Personal: the lane\'s rules, your own data', 'The demo: Time Off Request', 'NHTSA']);
+    assert.equal(button(root.querySelector('.ltc-lane-header'), 'Import them').hidden, true, 'a pick opens; nothing is imported');
+
+    change(root.querySelector('#ltc-lane-worked'), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    const key = tab.kept.get(SANDBOX_KEY);
+    assert.match(key, /^[0-9a-f]{32}$/, 'a random key, kept by the tab');
+    assert.deepEqual(sent.filter(s => s.url.endsWith('/practice/sandbox')).map(s => s.body), [{ key, choice: 'recalls' }]);
+    assert.match(root.querySelector('.ltc-lane-sandbox-text').textContent, /^Sandbox: NHTSA's worked rules, read only\. Yours for this tab \(and a copy of it you make\): it is gone when you close them\./);
+    assert.equal(root.querySelectorAll('.ltc-lane-sandbox-table tbody tr').length, 2, 'its rules, shown read only');
+    assert.equal(root.querySelector('.ltc-lane-rule').hidden, true, 'Personal\'s editor waits');
+    assert.deepEqual(lane.run.set, { type: 'LTC_NHTSA_RECALLS', area: 'CHECK_OUT' }, 'Run it runs the sandbox\'s set');
+    assert.deepEqual(state.rules.map(r => r.id), [practiceRule.id], 'nothing written to the practice store');
+    assert.equal(sandboxKey(tab), key, 'the same key for the tab from then on');
+});
+
+test('in a sandbox, Run it and the DataSource Editor work on it; Reset sandbox opens it fresh', async () => {
+    const { root, sent, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(root.querySelector('#ltc-lane-worked'), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    await runIt(root);
+    const asked = sent.find(s => s.url.endsWith('/practice/sandbox_evaluate')).body;
+    assert.deepEqual([asked.choice, asked.type, asked.area, asked.data_sources], ['recalls', 'LTC_NHTSA_RECALLS', 'CHECK_OUT', { recalls: { is_stale: false }, trip: { car: 'Ford_F_150_2021' } }], 'the PHP engine runs the sandbox, on its data');
+    assert.equal(sent.some(s => s.url.endsWith('/practice/evaluate')), false, 'never the practice store\'s');
+
+    const [at] = Object.keys(state.sandboxes);
+    state.sandboxes[at].data.trip.car = 'Mine';
+    const said = () => root.querySelector('.ltc-lane-sandbox-said').textContent;
+    assert.equal(button(root.querySelector('.ltc-lane-sandbox'), 'Reset sandbox').getAttribute('aria-describedby'), 'ltc-lane-reset-help', 'the button says what it does');
+    assert.equal(root.querySelector('#ltc-lane-reset-help').textContent, 'Starts again from the source as it answers now: your changes to its data are gone.');
+    click(button(root.querySelector('.ltc-lane-sandbox'), 'Reset sandbox'));
+    assert.equal(said(), 'Starting fresh…', 'said at once, beside the button');
+    await until(() => said().startsWith('Fresh'), 'the fresh open');
+    assert.equal(said(), 'Fresh: the sandbox is on what NHTSA answers now; your changes to its data are gone.');
+    assert.equal(root.querySelector('.ltc-lane-sandbox-said').getAttribute('role'), 'status', 'announced');
+    assert.equal(state.sandboxes[at].data.trip.car, 'Ford_F_150_2021', 'every change gone');
+});
+
+test('Transfer a copy upserts the sandbox into Personal, and a second transfer replaces rather than duplicates', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(root.querySelector('#ltc-lane-worked'), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    const said = () => root.querySelector('.ltc-lane-sandbox-said').textContent;
+    click(button(root.querySelector('.ltc-lane-sandbox'), 'Transfer a copy'));
+    assert.equal(said(), 'Transferring a copy into Personal…', 'said at once, beside the button');
+    await until(() => said().startsWith('Transferred'), 'the transfer');
+    assert.equal(said(), 'Transferred a copy: 2 rules into LTC_NHTSA_RECALLS_COPY · CHECK_OUT_COPY (0 replaced, 2 new), and the sandbox\'s values into your Practice Lane DataSource. Go to Personal');
+    click(button(root.querySelector('.ltc-lane-sandbox'), 'Transfer a copy'));
+    // What the lane says of the host's answer; that the host never duplicates is the server's to prove (PracticeSandboxControllerTest).
+    await until(() => said().includes('(2 replaced, 0 new)'), 'the second transfer');
+
+    click(button(root.querySelector('.ltc-lane-sandbox-said'), 'Go to Personal'));
+    await flush();
+    assert.equal(root.querySelector('#ltc-lane-worked').value, 'personal:', 'Rules from says Personal');
+    assert.equal(root.querySelector('.ltc-lane-sandbox').hidden, true, 'Personal: the sandbox put away');
+    assert.equal(root.querySelector('.ltc-lane-rule').hidden, false, 'Personal\'s editor, with the copies in it');
+});
+
+test('a sandbox whose source can\'t be read is not opened, and says why; the demo\'s sandbox holds its rules and a guess for each value', async () => {
+    const { root, sent, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage(), demoLabel: 'Acme-Demo: Time Off Request' } });
+    state.sourceDown = true;
+    change(root.querySelector('#ltc-lane-worked'), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-run').hidden && status(root).startsWith('No sandbox'), 'the refusal');
+    assert.equal(status(root), 'No sandbox opened: NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.');
+    assert.equal(root.querySelector('.ltc-lane-sandbox').hidden, true);
+
+    change(root.querySelector('#ltc-lane-worked'), '');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the demo\'s sandbox');
+    const opened = sent.filter(s => s.url.endsWith('/practice/sandbox')).at(-1).body;
+    assert.deepEqual([opened.choice, opened.label, opened.rules.length, Object.keys(opened.data)], ['demo', 'Acme-Demo: Time Off Request', 7, ['page', 'request', 'policy', 'holidays', 'employee']]);
+    assert.match(root.querySelector('.ltc-lane-sandbox-text').textContent, /^Sandbox: Acme-Demo: Time Off Request's worked rules, read only\./);
+});
+
+/** A promise and the function that settles it: an answer held until a test lets it go. */
+const held = () => {
+    let release;
+    const until = new Promise(resolve => { release = resolve; });
+    return { until, release };
+};
+const pick = (root) => root.querySelector('#ltc-lane-worked');
+const PERSONAL_PICK = (root) => pick(root).options[0].value;
+
+test('a sandbox that opens after the student picked Personal is never shown: the lane and the picker agree', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    const gate = held();
+    state.hold = { action: 'sandbox', until: gate.until };
+    change(pick(root), 'recalls');
+    change(pick(root), PERSONAL_PICK(root));
+    gate.release();
+    await flush();
+    await flush();
+
+    assert.equal(root.querySelector('.ltc-lane-sandbox').hidden, true, 'the late sandbox left unshown');
+    assert.equal(root.querySelector('.ltc-lane-rule').hidden, false, 'Personal\'s editor shown');
+    assert.equal(pick(root).value, PERSONAL_PICK(root));
+});
+
+test('a pick that opens no sandbox puts the picker back on what the lane shows', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    state.sourceDown = true;
+    change(pick(root), 'recalls');
+    await until(() => status(root).startsWith('No sandbox'), 'the refusal');
+    assert.equal(pick(root).value, PERSONAL_PICK(root), 'on Personal, where the lane still is');
+
+    state.sourceDown = false;
+    change(pick(root), '');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the demo\'s sandbox');
+    state.sourceDown = true;
+    change(pick(root), 'recalls');
+    await until(() => status(root).startsWith('No sandbox'), 'the refusal');
+    assert.equal(pick(root).value, '', 'on the demo\'s sandbox, still open');
+});
+
+test('Reset sandbox on the demo\'s, its rules unreadable, says so and gives the buttons back', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(pick(root), '');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the demo\'s sandbox');
+    state.demoDown = true;
+    click(button(root.querySelector('.ltc-lane-sandbox'), 'Reset sandbox'));
+    await until(() => root.querySelector('.ltc-lane-sandbox-said').textContent.startsWith('Not reset'), 'the refusal');
+
+    assert.equal(root.querySelector('.ltc-lane-sandbox-said').textContent, 'Not reset: the demo\'s rules could not be read.');
+    assert.equal(button(root.querySelector('.ltc-lane-sandbox'), 'Reset sandbox').disabled, false);
+    assert.equal(button(root.querySelector('.ltc-lane-sandbox'), 'Transfer a copy').disabled, false);
+});
+
+test('a rule imported while a sandbox is open goes into Personal, and the lane goes there with it', async () => {
+    const { root, lane } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(pick(root), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+
+    const done = await lane.importRules([{ ...practiceRule, id: undefined }]);
+
+    assert.equal(done.ok, true);
+    assert.equal(root.querySelector('.ltc-lane-sandbox').hidden, true, 'the sandbox left');
+    assert.equal(pick(root).value, PERSONAL_PICK(root));
+    assert.deepEqual(lane.run.set, { type: 'HAND_COPY', area: 'MADE_COPY' }, 'Run it on the rule that came in');
+});
+
+test('a mode picked while Run it runs leaves that run\'s result unshown, and Run it is free again', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(pick(root), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    const gate = held();
+    state.hold = { action: 'sandbox_data', until: gate.until };
+    click(button(root.querySelector('.ltc-lane-run'), 'Run it'));
+    change(pick(root), PERSONAL_PICK(root));   // Personal holds no rule: Run it has no set
+    gate.release();
+    await until(() => !button(root.querySelector('.ltc-lane-run'), 'Run it').hasAttribute('aria-busy'), 'Run it to finish');
+
+    assert.equal(root.querySelector('.ltc-lane-run .ltc-run-results').children.length, 0, 'no result shown under Personal');
+    assert.notEqual(status(root), 'Running…');
 });
 
 test('Run it runs the set picked on the saved data source; before one is saved it says so and sends nothing', async () => {
@@ -470,4 +718,42 @@ test('the DataSource modal says why a save was refused, in the server\'s words, 
     assert.equal(status(), 'Not saved: the server could not be asked', 'no answer at all');
     assert.equal(saved, 0, 'onSaved never called');
     assert.ok(dialog(), 'the modal stays open');
+});
+
+test('Refresh: a source with no copy offers its Refresh, which asks the host, then opens the sandbox; with no address, none', async () => {
+    const { root, urls, sent, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true,
+        options: { tabStorage: tabStorage(), refresh: 'https://api.test/data-source/{name}/refresh' } });
+    const refresh = () => button(root.querySelector('.ltc-lane-worked'), 'Refresh NHTSA');
+    state.sourceDown = true;
+    change(root.querySelector('#ltc-lane-worked'), 'recalls');
+    await until(() => status(root).startsWith('No sandbox'), 'the refusal');
+    assert.equal(refresh().hidden, false, 'the source named, and its Refresh offered beside the worked rules');
+
+    state.refreshDown = true;
+    click(refresh());
+    await until(() => status(root).startsWith('NHTSA was not refreshed'), 'the refresh refused');
+    assert.equal(status(root), 'NHTSA was not refreshed: NHTSA could not be reached.');
+    assert.equal([refresh().hidden, refresh().disabled].join(), 'false,false', 'still offered, to try again');
+
+    state.refreshDown = false;
+    click(refresh());
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox, once refreshed');
+    assert.deepEqual(urls.filter(u => u.includes('/data-source/')), ['POST https://api.test/data-source/recalls/refresh', 'POST https://api.test/data-source/recalls/refresh']);
+    assert.deepEqual(sent.filter(x => x.url.includes('/data-source/')).map(x => x.body), [{}, {}], 'a POST of {}');
+    assert.equal(refresh().hidden, true, 'opened: no Refresh');
+    assert.match(status(root), /^Opened a fresh sandbox: /);
+});
+
+test('Refresh: an import from a source with no copy offers it too, and imports once refreshed; a refresh address must name the source', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], options: { refresh: 'https://api.test/data-source/{name}/refresh' } });
+    state.sourceDown = true;
+    importWorked(root, 'recalls');
+    await until(() => status(root).startsWith('Not imported'), 'the refusal');
+    click(button(root.querySelector('.ltc-lane-worked'), 'Refresh NHTSA'));
+    await until(() => status(root).startsWith('Imported'), 'the import, once refreshed');
+    assert.equal(state.rules.length, 2);
+
+    for (const refresh of ['/data-source/refresh', 42, '/{name}/{name}']) {
+        assert.throws(() => new PracticeLane(window.document.createElement('div'), { endpoint: '/practice', refresh }), /refresh is where the host refreshes a Tapcraft Source/);
+    }
 });

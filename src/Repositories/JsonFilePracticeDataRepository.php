@@ -98,6 +98,12 @@ final class JsonFilePracticeDataRepository implements PracticeDataRepositoryInte
         }
         $this->locked(true, function (array $rows) use ($student, $ruleId): void {
             $at = self::at($rows, $student) ?? throw new RuntimeException('No data source is saved: save one before a rule is attached to it');
+            // One data source owns a rule: attaching it here takes it from any other, as the table's one column does.
+            foreach ($rows as $i => $row) {
+                if ($i !== $at && in_array($ruleId, $row['rules'], true)) {
+                    $rows[$i]['rules'] = array_values(array_diff($row['rules'], [$ruleId]));
+                }
+            }
             $rows[$at]['rules'] = $this->held(array_values(array_unique([...$rows[$at]['rules'], $ruleId])));
             $this->write($rows);
         });

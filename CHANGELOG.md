@@ -7,6 +7,100 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-21
+
+### Added
+
+- **Each rule's DEBUG line carries its message:** `Rule evaluated:` and `sub_rule evaluated:` add `message`, the text the rule's
+  outcome shows (its `warn` on a `WARN` branch, else its `pass` or `fail`), so the log says in words what each rule decided. The same
+  in both engines.
+- **The demo shows what happened under the hood:** a card of its own, *Under the hood: the engine's log*, holds every line of the last
+  run, DEBUG included, each rule's line a sentence with its message and its detail a click away. The demo turns the engine's `debug`
+  on for it unless your configuration sets `debug: false`. *What was processed* now names each warning by its rule and its words.
+- **The DEBUG line of each rule says what it checked, in words, and what its references read:** `Rule evaluated:` and
+  `sub_rule evaluated:` add `checked` (`request.days num_<= [10]`, as Run it writes it) and, when the criteria hold a `{{ }}`
+  reference, `references`, the value behind each. The same in both engines.
+- **Run it says why a run stopped:** under *Stopped by rule 1.1*, what that rule checked (`request.note exists`) and what
+  it read in the data the run was given (`request.note: not in the data`); each line of what ran says the same of its rule.
+- **`ShelvedSourceBase::shelf()`:** a source names the Shelf it reads, so a refresh fills that very Shelf and the two can never be
+  wired to different caches.
+- **Rule Manager offers Deploy for the set a rule left:** after a delete, or a save that moves a rule to another set, the set it
+  left is named over the list with its own **Deploy**: it was read as it was kept, with no form open to deploy it from.
+- **`ShelvedSourceBase`, for a source on someone else's service** (`DataSources\Common`): extend it, and write only what is your
+  source's own. It gives `tuning()` from five constants of your class, the cache key, and `fromShelf()`, which reads your copies and
+  says how old the oldest is (`updated_at`, `is_stale`). A `ShelvedSource` written without it works as before.
+- **The Practice Lane's Refresh** (`refresh`, an address with a `{name}` slot): when a Tapcraft Source has no copy to read, a
+  **Refresh** button beside the picker asks your host for a new one, then opens the sandbox or imports again. Its `503` now names the
+  source and its provider, and says to refresh it, never "try again later": waiting never brought a copy.
+- **The docs point to data sources that are ready to use.** Tapcraft Sources (`hogansdesign/logictapcraft-sources`) is a free
+  package of its own that reads US weather alerts, drug shortages, car recalls, and the software flaws attackers are using.
+  *Data Sources*, under *A source on someone else's service*, says how to install it, and Composer now suggests it.
+- **A Tapcraft Source is ready to tap from the Practice Lane** (`LogicTapcraft\DataSources\TapcraftSourceInterface`): a data
+  source that implements it names its provider, its worked rules, what to ask it for and the sample its rules read beside it.
+  Give `PracticeController` your `DataSourceService`, and the lane's `GET {practice}/sources` lists each one you registered;
+  `POST {practice}/source` imports its worked rules as copies, switched on, with a sample of what it answers now, or nothing
+  when it can't be read just then. Opt-in: with no such source registered, nothing changes. `DataSourceService::tapcraftSources()`
+  lists them, and `RuleCases::rules()` reads a set's rules from a rules folder.
+- **The adopter kit checks a Tapcraft Source:** extend `TapcraftSourceContractTestCase`. It holds that the source names its
+  provider, that its worked rules are a whole rules folder, that its sample key is one it accepts, and that its sample feeds every
+  worked rule, so none drops out for want of data and every path a rule reads is there, a sub-rule behind a gate included.
+- **The Practice Lane's sandbox:** give `PracticeController` a cache too (`FileCache`, or your Redis), and the demo's and each
+  Tapcraft Source's worked rules open in a sandbox instead of being imported: read only, on a fresh read of the source, for this
+  tab alone, its data the student's to change and run. *Reset sandbox* starts it fresh; *Transfer a copy* puts the rules and the
+  data into the practice store, all or nothing: each rule replaces the copy already at its place in its set, never a duplicate,
+  and a refusal or a failure puts everything back as it was. The OpenAPI spec lists the new routes (`sources`, `source` and the
+  four `sandbox` routes) and their reasons. *Rules from* then opens on *Personal*: the
+  practice store's rules, shared, and the student's own data. Without a cache, the lane imports as before. *The Practice Lane*, under *The sandbox*.
+
+### Changed
+
+- **Install 0.2 with `^0.2@beta`:** `composer require "hogansdesign/logictapcraft:^0.2@beta"`. A project that asks for `^0.1@beta`
+  stays on 0.1 until you raise it: 0.2 changes what a data source can implement, so Composer never moves you across on its own.
+- **The Practice Lane's Rule Editor opens folded when the lane holds no rules,** and open when it holds some; the empty lane's
+  note says to open it to add a rule.
+- **The README opens with the one sentence that says what Tapcraft is**, without the old tagline above it.
+- **The docs say where your CSRF token goes:** Tapcraft has no CSRF layer of its own; pass yours in `fetchOptions` headers, and
+  the editor and the Practice Lane send it with every request (*Integrating a Host*, the Practice Lane's options).
+- **The Practice Lane's *Import the demo rules* is now *Rules from*:** a choice of the demo's and each Tapcraft Source's worked
+  rules your host offers, by its provider, and *Import them*, at the left of its header; *Import a rule* sits at the far right. With no Tapcraft Source registered it offers the demo alone, as before;
+  `demoLabel` names that choice.
+- **The adopter kit's rule hits check records a page's run, and may now fail a recorder it passed:** `RuleHitsContractTestCase` gains `aPagesRunOfItsOwnSetsRulesIsRecorded`
+  (a browser run of its own set's rules is recorded, never refused) and `withNoRunNothingIsCountedAndNoRecordingIsSaid`, and its
+  `recording_since` must be the oldest run's time. A recorder that refused every page's run passed it before, and lost every hit
+  the browser engine records.
+- **The rule hits purge clears at most 1,000 runs at a time** (`RuleHitsInterface::PURGE_BATCH`, from 5,000), so a tap that
+  pays for it after a shortened keep waits far less; a backlog clears over the next purges.
+- **The log line for rules that could not be put back is now `LogicTapcraft practice could not put its rules back.`** (it was
+  `… practice import could not take back its rules.`): a Transfer a copy writes it as well as an import. Update an alert that
+  matches the old text.
+
+### Fixed
+
+- **The Tapcraft Source check passes a source whose `sample()` adds nothing** (`TapcraftSourceContractTestCase`): an empty
+  sample is data too, and PHPUnit called the test risky, with no assertion made.
+- **An import whose data would make the student's data source too large is refused, `422`, before any rule is saved.** It was
+  answered `500` once every rule had been saved, and then taken back out.
+- **The docs say what a Shelf's `timeout` bounds: each request a download makes**, never the whole download (`Tuning`, `Feed`,
+  *Data Sources*). A feed of several requests takes as long as they do; set your timer's interval with that in mind.
+- **`TapcraftSourceInterface::sampleKey()` is documented as what it is: a request the source accepts, one key or several.**
+- **Run it never shows a result under a set or a sandbox the student has left while it ran**, and Run it is free again
+  at once. With hits on, the page is told once that the host records no hits and sends no run again (the late warning
+  joins the Log as it comes).
+- **The Rule Hits report shows the window last chosen,** never a slower answer for an earlier one.
+- **The Practice Lane's Rules from picker and the lane always agree:** a sandbox that opens after a later pick is
+  left unshown, and a pick that opens none puts the picker back. *Reset sandbox* on the demo's sandbox, its rules
+  unreadable, says so and gives its buttons back; a rule imported while a sandbox is open takes the lane to Personal,
+  where it went.
+- **A rule's criteria is measured as the store writes it:** within 65,535 bytes as typed but more as stored (a whole number
+  written `1.0`, a line separator escaped) is refused, `422`, where MySQL refused it with a `500`.
+- **A `readonly` reaction holds a `select`, a checkbox or a radio however its value is changed:** a tablet's own picker or
+  a screen reader's adjust gesture could change one the mouse and keys could not; the change is now put back before your
+  page hears of it.
+- **The JS config's `endpoints.hits` holding `{` is refused in its own words** (`the one address every run is recorded at,
+  with no {}`), no longer the tap rules' address's.
+- **A practice rule has one owner in the file store, as in MySQL:** attaching a rule to one student's data source takes it from
+  any other's. The file store listed it under both, so deleting either's data source left the two stores disagreeing.
+
 ## [0.1.0-beta.5] - 2026-12-20
 
 ### Added
@@ -106,7 +200,8 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.1.0-beta.5...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.1...HEAD
+[0.2.0-beta.1]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.5]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.3

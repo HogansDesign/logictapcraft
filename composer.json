@@ -26,6 +26,7 @@
   },
   "suggest": {
     "ext-pdo_mysql": "To keep the rules in MySQL (Repositories\\RuleRepository; config rules.store mysql)",
+    "hogansdesign/logictapcraft-sources": "Free data sources ready for your rules to read: US weather alerts, drug shortages, car recalls, and the software flaws attackers are using",
     "phpunit/phpunit": "To run the adopter kit and the demo's own tests (testing/, testing/phpunit.xml.dist) and to hold your own code to the kit"
   },
   "bin": [

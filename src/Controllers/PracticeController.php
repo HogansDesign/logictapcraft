@@ -17,6 +17,7 @@ use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
 use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use LogicTapcraft\Services\DataSourceService;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 use Throwable;
 
 /**
@@ -31,6 +32,10 @@ use Throwable;
  *                   (CRITICAL to INFO when absent; 422 for any other value), exactly as the host's logger
  *                   gets it, and `debug`, whether the config's debug is on: off, no DEBUG line and an
  *                   error its class alone
+ *   GET sources, POST source   PracticeSourcesController: the Tapcraft Sources among the data sources given, listed,
+ *                   and one's worked rules imported as copies with a sample of what it answers
+ *   POST sandbox, sandbox_data, sandbox_evaluate, sandbox_transfer   PracticeSandboxController: worked rules to play with,
+ *                   kept in the cache given, never in the practice store until the student transfers a copy
  *   GET|POST data   PracticeDataController: the acting user's data source, read or saved
  *   POST import     PracticeDataController: rules imported as copies (each in its _COPY set, at its end, never
  *                   replacing a rule), the values they read added to the user's data source
@@ -54,6 +59,10 @@ final class PracticeController
      * @param PracticeDataRepositoryInterface $data the practice store's data sources, one per user
      * @param AccessControlInterface $access who the editor records as having saved or deleted, and whether they may use the practice section
      * @param RuleHitsInterface|null $hits where each evaluate's run is recorded (Services::practiceHits()); null records nothing
+     * @param DataSourceService|null $sources the host's registered data sources, for the Tapcraft Sources among them
+     *        (PracticeSourcesController); null offers none
+     * @param CacheInterface|null $sandbox where the lane's sandboxes are kept (PracticeSandboxController): a cache that outlives a
+     *        request and that every server shares; null keeps none, and the worked rules are imported as copies instead
      */
     private readonly LoggerInterface $logger;
 
@@ -63,6 +72,8 @@ final class PracticeController
         private readonly AccessControlInterface $access,
         LoggerInterface $logger,
         private readonly ?RuleHitsInterface $hits = null,
+        private readonly ?DataSourceService $sources = null,
+        private readonly ?CacheInterface $sandbox = null,
     ) {
         // Behind a gate (debug off unless the host's is on), as every class that logs; handed on as it is.
         $this->logger = DebugGate::gate($logger);
@@ -88,6 +99,12 @@ final class PracticeController
                 return [405, ['error' => 'practice/record_hits is answered to POST only.', 'reason' => 'method_not_allowed']];
             }
             return (new HitsController($this->hits, $this->logger))->handle($body, $contentType);
+        }
+        if ($action === 'sources' || $action === 'source') {
+            return (new PracticeSourcesController($this->practice, $this->data, $this->access, $this->logger, $this->sources, $this->sandbox !== null))->handle($method, $action, $body, $contentType);
+        }
+        if (str_starts_with($action, 'sandbox')) {
+            return (new PracticeSandboxController($this->practice, $this->data, $this->access, $this->logger, $this->sources, $this->sandbox))->handle($method, $action, $body, $contentType);
         }
         if ($action === 'data' || $action === 'import') {
             return (new PracticeDataController($this->practice, $this->data, $this->access, $this->logger))->handle($method, $action, $body, $contentType);

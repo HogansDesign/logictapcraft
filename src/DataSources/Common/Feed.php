@@ -19,7 +19,8 @@ interface Feed
     /**
      * The provider's data for one of the source's keys ("harbor"), in the source's clean shape.
      *
-     * @param int $timeout the longest the provider may take, in seconds
+     * @param int $timeout the longest each request to the provider may take, in seconds: a download of several requests
+     *        gives each the whole of it
      * @return array<string, mixed>
      * @throws RuntimeException when the provider can't be had, or answers what can't be trusted whole: never
      *         a partial or an empty answer in its place

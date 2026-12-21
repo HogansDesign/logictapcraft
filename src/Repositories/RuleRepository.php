@@ -747,9 +747,12 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         return $value === null || $value === [] ? null : self::encode($value);
     }
 
+    /** How a JSON column is written: RuleValidator measures criteria by it, so what passes the check fits the column. */
+    public const int JSON = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
+
     private static function encode(mixed $value): string
     {
-        return Values::json($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+        return Values::json($value, JSON_THROW_ON_ERROR | self::JSON);
     }
 
     private static function broken(int|string $id, string $column, string $why): RuntimeException

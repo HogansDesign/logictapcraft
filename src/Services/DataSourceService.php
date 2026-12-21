@@ -9,6 +9,7 @@ namespace LogicTapcraft\Services;
 
 use LogicTapcraft\DataSources\DataSourceInterface;
 use LogicTapcraft\DataSources\MemoryCache;
+use LogicTapcraft\DataSources\TapcraftSourceInterface;
 use LogicTapcraft\Exceptions\DataSourceException;
 use LogicTapcraft\Logging\DebugGate;
 use InvalidArgumentException;
@@ -81,6 +82,12 @@ final class DataSourceService
     public function names(): array
     {
         return array_keys($this->sources);
+    }
+
+    /** @return list<TapcraftSourceInterface> every registered Tapcraft Source (TapcraftSourceInterface), in the order registered */
+    public function tapcraftSources(): array
+    {
+        return array_values(array_filter($this->sources, static fn(DataSourceInterface $s): bool => $s instanceof TapcraftSourceInterface));
     }
 
     /**

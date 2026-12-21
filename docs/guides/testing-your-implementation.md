@@ -2,7 +2,7 @@
 <!-- summary: The adopter kit: your data sources, rule store, wiring, backend and rules held to what the engine reads -->
 # Testing Your Implementation
 
-_Last updated: 2026-12-19 15:15:17 CST_
+_Last updated: 2026-12-21 00:30:07 CST_
 
 The package ships checks you run on your own code, in your own PHPUnit suite: the **adopter kit**, in
 its `testing/` folder (`LogicTapcraft\Testing\`), which holds everything test-related and which nothing else
@@ -25,7 +25,7 @@ incomplete test, and a test that prints; give your own suite its attributes for 
 
 | Check | Holds your… | Extend |
 |---|---|---|
-| [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a source that checks its caller, `CallerTrustContractTestCase`; for one that answers from the Shelf, `ShelvedSourceContractTestCase` |
+| [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a Tapcraft Source, `TapcraftSourceContractTestCase` beside it; for a source that checks its caller, `CallerTrustContractTestCase`; for one that answers from the Shelf, `ShelvedSourceContractTestCase` |
 | [Your rule store](#your-rule-store) | rule store to keeping a rule exactly as Tapcraft reads it | `RuleStoreContractTestCase`; for one the Rule Editor writes to, `RuleRepositoryContractTestCase` |
 | [Your rule history](#your-rule-history) | rule store that keeps each rule's history to keeping it as the shipped stores do | `RuleHistoryContractTestCase` |
 | [Your rule hits](#your-rule-hits) | recorder of rule hits, and the report it answers, to recording each run and reading it back as the shipped one does | `RuleHitsContractTestCase` |
@@ -117,6 +117,17 @@ The worked examples: `FileDataSourceContractTest`, the package's own `FileDataSo
 `OfficeClosureSourceContractTest`, `Examples\OfficeClosureSource`, which answers from the Shelf; and
 `OfficeScopedSourceContractTest`, `Examples\OfficeScopedSource` over it, a source built for each request
 with the offices its caller may see, refusing any other as `not_authorized`.
+
+**A Tapcraft Source** (`TapcraftSourceInterface`: its worked rules, offered in the Practice Lane) extends
+`TapcraftSourceContractTestCase` as well, beside its data source check. It gives one piece, `tapcraftSource()`: the source built as
+your host builds it, ready to answer its `sampleKey()` (a shelved one refreshed first, on an answer you recorded).
+
+| It checks | |
+|---|---|
+| `provider()` | names who publishes it, on one line |
+| `workedRules()` | is a whole rules folder: each rule a folder, its cases and their recorded results there, a set at least |
+| `sampleKey()` | is a request the source accepts (`validate()` finds nothing wrong with it) |
+| `sample()` | names each further data source as a rule's path starts, each a JSON object or list; on the source's answer and the sample together, every worked rule can be checked: none drops out for want of data, and every path a rule reads is there (its target, each sub-rule's `depends`, each `{{ reference }}`; one read by `exists` aside), a sub-rule behind a gate that did not pass on the sample included. `sample([])` is still data, never an error |
 
 ## Your rule store
 
@@ -253,7 +264,9 @@ your recorder, as `EvaluationController` does:
 
 | Check | It checks |
 |---|---|
-| `eachRunAndEachRulesHitIsWhatTheReportSays` | Two runs, four hits; each rule's hits, passes, failures and drops; the rule that decided its set; the sub-rule that missed under it, in the run its rule passed; each rule's time, whole microseconds. Recording logs nothing at WARNING or above |
+| `eachRunAndEachRulesHitIsWhatTheReportSays` | Two runs, four hits; `recording_since` the time of the oldest run kept (within two days of now, for your server's time zone); each rule's hits, passes, failures and drops; the rule that decided its set; the sub-rule that missed under it, in the run its rule passed; each rule's time, whole microseconds. Recording logs nothing at WARNING or above |
+| `withNoRunNothingIsCountedAndNoRecordingIsSaid` | With no run kept: no runs, no hits, `recording_since` `null`, and every active rule never met |
+| `aPagesRunOfItsOwnSetsRulesIsRecorded` | A page's run (the browser engine's, port `js`, as `HitsController` hands it on) that names only its own set's rules is recorded as the server's is, each rule's hit with it: never refused |
 | `anActiveRuleNoRunReachedIsNeverMetAndASwitchedOffOneIsNotListed` | The active rule no run reached is never met, with its description; the switched-off one is not listed |
 | `aRunOlderThanTheDaysYourRecorderKeepsIsGoneByTheNextReport` | A run 91 days old is gone by the next report from a recorder that keeps 90; one 30 days old is kept, its hits with it; the report reads its window alone |
 | `aRunNamingARuleOutsideItsSetIsRefusedAndNothingOfItRecorded` | A run whose hits name a rule of another set throws `InvalidArgumentException`, and nothing of it is recorded |

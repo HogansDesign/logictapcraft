@@ -21,7 +21,7 @@ namespace LogicTapcraft\Access;
  * | Section  | Asked by                                                        |
  * |----------|-----------------------------------------------------------------|
  * | demo     | the demo's server side (the host's own routes for it)           |
- * | practice | PracticeController, PracticeDataController (the Practice Lane)  |
+ * | practice | PracticeController, PracticeDataController, PracticeSourcesController, PracticeSandboxController (the Practice Lane) |
  * | rules    | EditorController, RuleApiController (the Rule Editor, rule administration) |
  *
  * A host may add sections of its own (its admin pages, its tools) and ask the same.

@@ -641,6 +641,7 @@ export class LogicTapcraftEditor {
         this.draft = null;      // working copy of the open rule
         this.errors = {};       // field path => message, from the server
         this.moved = new Map(); // rule id => "3 → 4": what the last save or delete moved, shown on its row
+        this.left = null;       // {type, area, id}: the set the last save moved a rule out of, or a delete took it from
         this.notice = null;     // the lines of the "Sequences re-numbered" notice over the list, until dismissed
         this.subWas = new Map(); // sub-rule (in the draft) => its sequence when the rule was opened
         this.subOpen = new Set(); // the open rule's sub-rules unfolded in the form (folded by default)
@@ -982,7 +983,14 @@ export class LogicTapcraftEditor {
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(rule);
         }
-        return el('div', { class: 'ltc-groups' }, notice,
+        // The set a rule just left (moved out by a save, or deleted): read as it was kept until it is deployed, so its
+        // Deploy is offered here, where no form is open for it.
+        const left = this.left && this.deploys ? el('div', { class: 'ltc-alert ltc-alert-info ltc-left-set', role: 'status' },
+            el('p', {}, `${this.left.type} · ${this.left.area}, the set rule ${this.left.id} left, is read as it was kept until it is deployed.`),
+            el('div', { class: 'ltc-actions' },
+                el('button', { class: 'ltc-btn ltc-btn-deploy', type: 'button', onclick: () => this.confirmDeploy(this.left) }, `Deploy ${this.left.type} · ${this.left.area}`),
+                el('button', { class: 'ltc-link', type: 'button', onclick: () => { this.left = null; this.render(); } }, 'Dismiss'))) : null;
+        return el('div', { class: 'ltc-groups' }, notice, left,
             [...groups].map(([key, list]) => {
                 const heading = uid();
                 return el('section', { class: 'ltc-group', 'aria-labelledby': heading },
@@ -1847,6 +1855,10 @@ export class LogicTapcraftEditor {
             this.toast(body.error || `Deploying failed (${status}).`, 'danger');
             return;
         }
+        if (rule === null || (this.left?.type === rule.type && this.left?.area === rule.area)) {
+            this.left = null;
+            this.render();
+        }
         this.toast(rule === null ? 'Every tap\'s rules deployed: each tap reads them as saved at its next evaluation.'
             : `${rule.type} · ${rule.area} deployed: read as saved by its next evaluation.`, 'success');
     }
@@ -1981,6 +1993,8 @@ export class LogicTapcraftEditor {
         if (before && (before.sequence !== saved.sequence || before.area !== saved.area || before.type !== saved.type)) {
             this.moved.set(saved.id, `${before.sequence} → ${saved.sequence}`);
         }
+        // Moved out of its set: the set it left is offered its own Deploy.
+        if (before && (before.area !== saved.area || before.type !== saved.type)) this.left = { type: before.type, area: before.area, id: saved.id };
         // The "Sequences re-numbered" notice: every rule and sub-rule this save moved, until dismissed.
         const where = (m) => (m.type === saved.type && m.area === saved.area ? '' : ` in ${m.type} · ${m.area}`);
         const lines = [
@@ -2050,6 +2064,9 @@ export class LogicTapcraftEditor {
             this.toast(body.error || `Deleting failed (${status}).`, 'danger');
             return;
         }
+        // The set it left is offered its own Deploy: no form is open for it now.
+        const gone = this.rules.find(r => r.id === id);
+        if (gone) this.left = { type: gone.type, area: gone.area, id };
         this.rules = this.rules.filter(r => r.id !== id);
         this.onRules(this.rules);
         this.moved = new Map((body.shifted || []).map(m => [m.id, `${m.from} → ${m.to}`]));

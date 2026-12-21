@@ -46,8 +46,8 @@ const OPERATORS = {
     'day_of_month_<=': { words: 'falls on or before this day of the month:', criteria: 'number' },
 };
 
-/** The log levels the "What was processed" panel shows; the host's config says which print. */
-const RECORDED = [1, 2, 3, 4];
+/** The log levels "Under the hood" shows, every one the engine writes; the host's config says which print. */
+const RECORDED = [1, 2, 3, 4, 5];
 
 const ruleKey = (r) => `${r.type}|${r.area}|${r.sequence}`;
 
@@ -177,7 +177,7 @@ class LogicTapcraftDemo {
         const { createLogicTapcraft, createDevLogger, createFileRuleSource } = await import(`${this.base}js/logictapcraft.js`);
         const { LEVELS, serializeArg } = await import(`${this.base}js/DevLogger.js`);
 
-        // The panel shows CRITICAL, ERROR, WARN and INFO for each run; the host's logLevels say which print.
+        // "Under the hood" shows every line of each run, DEBUG too; the host's logLevels say which print.
         const number = (l) => typeof l === 'number' ? l : Number(Object.keys(LEVELS).find(n => LEVELS[n] === String(l).toUpperCase()));
         // The host's hits is kept only when it gives the demo a way to record (mountDemo's hits).
         const { logLevels = [], hits: recording, ...rest } = this.logicTapcraftConfig ?? {};
@@ -197,7 +197,9 @@ class LogicTapcraftDemo {
         this.logger = createDevLogger({ sink, levels });
 
         this.logicTapcraft = createLogicTapcraft({
-            config: { ...rest, logLevels: levels },
+            // Debug on, so "Under the hood" has each rule's line, unless the host's config turns it off: the demo's data
+            // is its own files, and showing what the engine did is what the page is for.
+            config: { ...rest, debug: rest.debug ?? true, logLevels: levels },
             logger: this.logger,
             // The host serves the Tap Rules; here, the package's file store over the module's rules.json, as
             // read when the demo opened and as edited on the page since (the engine orders the set and
@@ -262,10 +264,18 @@ class LogicTapcraftDemo {
             this.renderFlow(),
             el('div', { class: 'ltcd-top' },
                 this.formSlot = el('section', { class: 'ltcd-card ltcd-form-slot', 'aria-label': 'The form' }),
-                this.saysPanel = el('section', { class: 'ltcd-card ltcd-says', 'aria-label': 'What Tapcraft says' })),
-            el('div', { class: 'ltcd-bottom' },
-                this.rulesPanel = el('section', { class: 'ltcd-card ltcd-rules', 'aria-label': 'The rules behind this form' }),
-                this.processedPanel = el('section', { class: 'ltcd-card ltcd-processed', 'aria-label': 'What was processed' })),
+                el('div', { class: 'ltcd-column' },
+                    this.saysPanel = el('section', { class: 'ltcd-card ltcd-says', 'aria-label': 'What Tapcraft says' }),
+                    this.ranPanel = el('section', { class: 'ltcd-card ltcd-ran', 'aria-label': 'The rules it ran' }))),
+            // The rules, the engine's log and what was processed, folded away: the form and its verdict come first.
+            this.behind = el('details', { class: 'ltcd-behind' },
+                el('summary', {}, el('span', { class: 'ltcd-behind-title', text: 'Behind the scenes' }),
+                    el('span', { class: 'ltcd-behind-note', text: "The rules behind this form, the engine's log, and what was processed" })),
+                el('div', { class: 'ltcd-bottom' },
+                    el('div', { class: 'ltcd-column' },
+                        this.rulesPanel = el('section', { class: 'ltcd-card ltcd-rules', 'aria-label': 'The rules behind this form' }),
+                        this.hoodPanel = el('section', { class: 'ltcd-card ltcd-hood', 'aria-label': 'Under the hood: the engine\'s log' })),
+                    this.processedPanel = el('section', { class: 'ltcd-card ltcd-processed', 'aria-label': 'What was processed' }))),
             el('p', { class: 'ltcd-footnote', text: 'The rules and the data are files beside this page; nothing here changes them.' }),
             // The verdict alone is said to a screen reader, and only when it changes: the panel is drawn again on every
             // keystroke's run, and reading all of it each time would drown the form.
@@ -315,6 +325,7 @@ class LogicTapcraftDemo {
         }
         this.pulse(run.submitted ? 'submit' : 'set');
         this.renderSays();
+        this.renderHood();
         this.renderRules();
         this.renderProcessed();
     }
@@ -376,11 +387,7 @@ class LogicTapcraftDemo {
             errors.length ? el('div', { class: 'ltcd-box ltcd-box-amber ltcd-unchecked' },
                 el('strong', { text: "Not checked: these couldn't run, so they stop nothing (the rest still apply)" }),
                 el('ul', {}, ...errors.map(t => el('li', { text: t })))) : null,
-            n ? el('div', { class: 'ltcd-box ltcd-box-amber' }, el('strong', { text: 'Warnings' }), this.messages(warnings)) : null,
-            restricts.length || n ? el('p', { class: 'ltcd-hint', text: 'Click a message to open its rule.' }) : null,
-            el('p', { class: 'ltcd-legend' },
-                el('span', {}, dot('red'), 'stops the submit'), el('span', {}, dot('amber'), 'warns'),
-                el('span', {}, dot('green'), 'satisfied'), el('span', {}, dot('grey'), "doesn't apply")));
+            n ? el('div', { class: 'ltcd-box ltcd-box-amber' }, el('strong', { text: 'Warnings' }), this.messages(warnings)) : null);
     }
 
     /** Each message, with the comparison that produced it, and a click that opens its rule. */
@@ -401,8 +408,9 @@ class LogicTapcraftDemo {
         }));
     }
 
-    /** Opens a rule in "The rules behind this form", scrolls to it, puts the focus on it and highlights it for a moment. */
+    /** Opens Behind the scenes and a rule in "The rules behind this form", scrolls to it, puts the focus on it and highlights it for a moment. */
     showRule(key) {
+        this.behind.open = true;    // the rule is behind the scenes: they open with it
         this.open.add(key);
         this.renderRules();
         const row = [...this.rulesPanel.querySelectorAll('.ltcd-rule')].find(li => li.dataset.key === key);
@@ -426,6 +434,10 @@ class LogicTapcraftDemo {
             el('div', { class: 'ltcd-rule-group' },
                 el('h3', {}, el('span', { class: 'ltcd-step-n ltcd-step-n-small', text: String(step.step) }),
                     step.heading, ' ', el('code', { text: `${type} · ${area}` })),
+                // The key to each rule's light, above the lights it explains.
+                el('p', { class: 'ltcd-legend' },
+                    el('span', {}, dot('red'), 'stops the submit'), el('span', {}, dot('amber'), 'warns'),
+                    el('span', {}, dot('green'), 'satisfied'), el('span', {}, dot('grey'), "doesn't apply")),
                 el('ol', { class: 'ltcd-rule-list' }, ...this.setRules.map(r => this.renderRule(r)))));
     }
 
@@ -608,6 +620,22 @@ class LogicTapcraftDemo {
             el('tr', {}, el('th', {}, el('code', { class: 'ltcd-path', text: f.path }), el('span', { class: 'ltcd-th-note', text: f.label })),
                 el('td', { class: 'ltcd-val', style: `--c:${this.sourceOf(f.path)?.color}`, text: this.show(this.valueAt(f.path)) })));
 
+        fill(this.processedPanel,
+            el('h2', { text: 'What was processed' }),
+            el('p', { class: 'ltcd-muted ltcd-small', text: run.submitted ? 'The run Submit asked for.' : 'The last run, on the form\'s latest change.' }),
+            el('h3', { text: 'The sources it read' }),
+            el('table', { class: 'ltcd-table' }, ...this.def.sources.map(sourceRow)),
+            el('h3', { text: 'The values the rules can name' }),
+            el('table', { class: 'ltcd-table' }, ...values));
+        this.renderRan();
+    }
+
+    /* ------------------------------------------------------------ The rules it ran */
+
+    /** The last run in counts and words, under the verdict: what ran, what it did, the warnings and the verdict. */
+    renderRan() {
+        const r = this.last.result;
+        const { type, area } = this.tap;
         const evaluations = r.evaluations || [];
         const active = this.setRules.filter(x => x.active).length;
         const dropped = r.engine_error?.dropped?.length ?? 0;
@@ -622,30 +650,75 @@ class LogicTapcraftDemo {
         };
         const reactions = r.reactions || [];
 
-        const lines = (this.lastLines || []).filter(l => l.level !== 'DEBUG');
-        const lineText = (l) => typeof l.args[0] === 'string' ? l.args[0] : JSON.stringify(l.args[0]);
+        const warnings = r.warnings || [];
 
-        fill(this.processedPanel,
-            el('h2', { text: 'What was processed' }),
-            el('p', { class: 'ltcd-muted ltcd-small', text: run.submitted ? 'The run Submit asked for.' : 'The last run, on the form\'s latest change.' }),
-            el('h3', { text: 'The sources it read' }),
-            el('table', { class: 'ltcd-table' }, ...this.def.sources.map(sourceRow)),
-            el('h3', { text: 'The values the rules can name' }),
-            el('table', { class: 'ltcd-table' }, ...values),
-            el('h3', { text: 'The rules it ran' }),
+        fill(this.ranPanel,
+            el('h2', { text: 'The rules it ran' }),
             el('ul', { class: 'ltcd-facts' },
                 el('li', {}, el('code', { text: `${type} · ${area}` }), `: ${active} active rule${active === 1 ? '' : 's'}`),
                 el('li', { text: `${evaluations.length} evaluated: ${passed} passed, ${evaluations.length - passed} failed${failedBy(evaluations)}` }),
                 dropped ? el('li', { class: 'ltcd-red', text: `${dropped} dropped out (see What Tapcraft says)` }) : null,
                 el('li', { text: reactions.length
-                    ? `Reactions: ${reactions.map(x => `${x.action} ${(x.ids || []).join(', ')} (rule ${x.sequence})`).join('; ')}`
+                    ? `Reactions: ${reactions.map(x => `${this.reactionWords(x)} (rule ${x.sequence})`).join('; ')}`
                     : 'Reactions: none' }),
-                el('li', {}, 'Verdict: ', el('code', { text: `success ${r.success}` }), ' ', r.conclusion_notice ?? '')),
-            el('details', { class: 'ltcd-log' },
-                el('summary', { text: `The log it wrote (${lines.length} line${lines.length === 1 ? '' : 's'}: errors, warnings and the summary)` }),
-                el('ol', {}, ...lines.map(l => el('li', {},
-                    el('span', { class: `ltcd-tag ltcd-tag-${l.level.toLowerCase()}`, text: l.level }), ' ', lineText(l),
-                    l.args.length > 1 ? el('pre', { class: 'ltcd-sql', text: JSON.stringify(l.args.slice(1), null, 2) }) : null)))));
+                el('li', { text: warnings.length
+                    ? `Warnings: ${warnings.map(w => `rule ${w.sequence}: ${w.message}`).join('; ')}`
+                    : 'Warnings: none' }),
+                el('li', {}, 'Verdict: ', el('code', { text: `success ${r.success}` }), ' ', r.conclusion_notice ?? '')));
+    }
+
+    /**
+     * A reaction in plain words: what it did, to the elements by the names the module gives them (its screen_elements,
+     * "the Relationship field"), an element the module doesn't name by its id. A script or a call says so.
+     */
+    reactionWords(x) {
+        const names = (x.ids || []).map(id => this.def.screen_elements?.[id] ?? id).join(', ');
+        const did = { hide: 'hid', readonly: 'made read-only', remove: 'removed' }[x.action];
+        if (did) return `${did} ${names}`;
+        if (x.action === 'call') return `called ${names}`;
+        if (x.action === 'script') return 'ran a script';
+        return `${x.action} ${names}`;
+    }
+
+    /* ------------------------------------------------------------ Under the hood */
+
+    /**
+     * Every line the engine wrote on the last run, DEBUG included: what a host's log gets with every level on. A rule's
+     * line reads as a sentence (what it checked, what it read, what it decided, its message); each line's detail, as it
+     * was logged, is a click away. Drawn again on every run, so its open state is kept here.
+     */
+    renderHood() {
+        const lines = this.lastLines || [];
+        const lineText = (l) => typeof l.args[0] === 'string' ? l.args[0] : JSON.stringify(l.args[0]);
+        // A line's detail as it was logged: one value shown alone, never wrapped in a list it wasn't in.
+        const detail = (l) => l.args.length === 2 ? l.args[1] : l.args.slice(1);
+        const said = (l) => {
+            const d = l.args[1];
+            if (!/^(Rule|sub_rule) evaluated:$/.test(l.args[0]) || !d?.rule) return lineText(l);
+            const who = l.args[0] === 'Rule evaluated:' ? 'Rule' : 'Sub-rule';
+            // A sub-rule reads a list, one value per field it depends on: one field, its value alone.
+            const read = who === 'Sub-rule' && Array.isArray(d.read) && d.read.length === 1 ? d.read[0] : d.read;
+            const refs = Object.entries(d.references ?? {}).map(([path, v]) => `${path} = ${JSON.stringify(v)}`);
+            return `${who} ${d.rule.sequence} ${d.passed ? 'passed' : 'failed'}: ${d.checked}${refs.length ? ` (${refs.join(', ')})` : ''}, read ${JSON.stringify(read)}`;
+        };
+        const shown = this.hoodOpen ?? false;
+        const box = el('details', { class: 'ltcd-log' },
+            el('summary', { text: `${shown ? 'Hide' : 'Show'} the ${lines.length} line${lines.length === 1 ? '' : 's'} it wrote` }),
+            el('ol', {}, ...lines.map(l => el('li', {},
+                el('span', { class: `ltcd-tag ltcd-tag-${l.level.toLowerCase()}`, text: l.level }), ' ', said(l),
+                typeof l.args[1]?.message === 'string' && /evaluated:$/.test(l.args[0])
+                    ? el('span', { class: 'ltcd-log-msg', text: l.args[1].message }) : null,
+                l.args.length > 1 ? el('details', { class: 'ltcd-log-detail' }, el('summary', { text: 'Detail' }),
+                    el('pre', { class: 'ltcd-sql', text: JSON.stringify(detail(l), null, 2) })) : null))));
+        box.open = shown;
+        box.addEventListener('toggle', () => {
+            this.hoodOpen = box.open;
+            box.querySelector('summary').textContent = `${box.open ? 'Hide' : 'Show'} the ${lines.length} line${lines.length === 1 ? '' : 's'} it wrote`;
+        });
+        fill(this.hoodPanel,
+            el('h2', { text: 'Under the hood: the engine\'s log' }),
+            el('p', { class: 'ltcd-muted ltcd-small', text: 'Every line Tapcraft wrote on the last run, DEBUG included: what your log gets with every level switched on.' }),
+            box);
     }
 }
 

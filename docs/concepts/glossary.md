@@ -2,7 +2,7 @@
 <!-- summary: The terms, defined once -->
 # Glossary
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 23:02:00 CST_
 
 | Term | Meaning |
 |---|---|
@@ -15,6 +15,9 @@ _Last updated: 2026-12-18 19:09:01 CST_
 | **Criteria** | What the data is compared with: a JSON list in its operator's notation, or `null` ([criteria notation](../reference/operators.md#criteria-notation)) |
 | **Data path** | A dot-notation path into the data sources, such as `request.start` |
 | **Data source** | A named set of data the host supplies for an evaluation (`employee`, `policy`, …) ([data sources](../reference/data-sources.md)) |
+| **Tapcraft Source** | A data source that is official and public, ready to tap now, with its **worked rules** (`TapcraftSourceInterface`); the free Tapcraft Sources are four ([the Practice Lane](../guides/practice-lane.md#a-tapcraft-source)) |
+| **Worked rules** | A set of rules shipped with its cases, each case a worked example both engines run and whose result is recorded: a source's own, or yours to start from |
+| **Sandbox** | In the Practice Lane, worked rules to play with on a fresh read of their source, read only, for one browser tab, never saved until the author transfers a copy ([the sandbox](../guides/practice-lane.md#the-sandbox)) |
 | **Depends** | A sub-rule's data paths: the sub-rule's `target` |
 | **`engine_error`** | The result's report of what could not be evaluated: `{message, dropped}`, one entry per rule or sub-rule that dropped out. Something to report, never a verdict ([results](../reference/results-and-failure-semantics.md#engine_error)) |
 | **Fingerprint** | A hash of the columns the engine reads, to compare rules across environments ([diagnostics](../guides/diagnostics.md#comparing-environments)) |

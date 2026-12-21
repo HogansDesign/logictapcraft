@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-19 18:57:42 CST_
+_Last updated: 2026-12-21 14:05:00 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -34,7 +34,7 @@ The package's `src/` (namespace `LogicTapcraft\`, PSR-4), with the JS semantics.
 | `Exceptions/LogicTapcraftException`, `Exceptions/InvalidRule`, `Exceptions/CacheKeyException` | The interface every exception Tapcraft throws implements: its message is Tapcraft's own, shown in an answer whatever `debug` says (the log gives its class alone with debug off); any other `Throwable` is foreign, its text shown only with debug on ([debug](php-config.md#debug)). A row that is not a valid rule, refused by `Models/Rule` with the message both ports share. A cache key `MemoryCache` and `FileCache` do not accept (PSR-16's invalid-argument exception) |
 | `Exceptions/LogicTapcraftEngineError`, `Exceptions/UnreadableBoundException`, `Exceptions/MissingFieldException`, `Exceptions/BlankFieldException`, `Exceptions/DataSourceException` | A rule the engine can't evaluate (it drops out, an entry of `engine_error.dropped` with the exception's `reason` and `context`); a criteria reference that resolves to nothing (the rule drops out, `blank_reference`, its `path`); a field the rule reads that is not in the data (`field_missing`) or holds nothing (`field_blank`); a data source that can't answer |
 | `DataSources/DataSourceInterface`, `MemoryCache`, `FileCache`, `FileDataSource` | The data-source contract, a one-request PSR-16 cache, one [kept as files](php-config.md#a-cache-kept-as-files) in a folder you name, and a ready-made file-backed source |
-| `DataSources/Common/` | For a source on a service outside your organization: `ShelvedSource` and `Feed`, the two interfaces you implement, and `Refresher`, `Shelf`, `Breaker` and `Tuning`, which keep its copies in your cache ([data sources](data-sources.md#a-source-on-someone-elses-service)). It makes no outside call: your feed does |
+| `DataSources/Common/` | For a source on a service outside your organization: `ShelvedSource` and `Feed`, the two interfaces you implement, `ShelvedSourceBase`, which a `ShelvedSource` of yours extends to write only what is its own, and `Refresher`, `Shelf`, `Breaker` and `Tuning`, which keep its copies in your cache ([data sources](data-sources.md#a-source-on-someone-elses-service)). It makes no outside call: your feed does |
 | `Access/AccessControlInterface`, `Access/ConfiguredAccessControl`, `Access/Gate` | Starter code: who is acting and which shipped section they may use (`demo`, `practice`, `rules`), the seam for a host's own ACL; the config-driven one that shows how; the `403` each section answers (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`) ([PHP configuration › access](php-config.md#access)) |
 | `Logging/DebugGate` | The config's [debug](php-config.md#debug) in front of your logger, built by `Services::logger($yours)`: with it off, no DEBUG line and no foreign exception's text reaches your logger. `gate($logger)` is how every class that logs takes its logger |
 | `Logging/LogSigns` | The road sign each log level leads with, the DevLogger's and the theme's: `tag($level)` and `sign($level)`, for a host's log formatter |
@@ -60,7 +60,10 @@ src/
 │                               TapRulesController (tap-rules), EditorController (rules, operators, save, history, delete,
 │                               deploy, redeploy),
 │                               RuleApiController (rules, rule, operators, health), PracticeController (the
-│                               Practice Lane's routes), PracticeDataController (its data source: data, import)
+│                               Practice Lane's routes), PracticeDataController (its data source: data, import),
+│                               PracticeSourcesController (the Tapcraft Sources: sources, source),
+│                               PracticeSandboxController (the sandbox: sandbox, sandbox_data, sandbox_evaluate,
+│                               sandbox_transfer)
 ├── Services/
 │   ├── LogicTapcraftService      one tap's rules: evaluate → conclude
 │   ├── EvaluationMethod        the operators, resolveBound(), paths
@@ -83,11 +86,12 @@ src/
 ├── Access/                     AccessControlInterface (the host's ACL plugs in here), ConfiguredAccessControl (starter), Gate
 ├── Editor/                     RuleSaver (a rule saved or deleted as the Rule Editor does it: every controller that writes
 │                               rules calls it), RuleRefused (its refusal: status, message, code, field errors),
-│                               RuleValidator (the save-time checks), ReservedSets (the LTC_ sets closed to authors)
+│                               RuleValidator (the save-time checks), ReservedSets (the LTC_ sets closed to authors),
+│                               PracticeCopies (the Practice Lane's import and Transfer a copy, each all or nothing)
 ├── Logging/DebugGate           the config's debug in front of the host's logger (Services::logger())
 ├── Logging/LogSigns            each log level's road sign (the theme's, the DevLogger's)
 ├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache, FileCache
-│   └── Common/                 ShelvedSource, Feed (you implement); Refresher, Shelf, Breaker, Tuning
+│   └── Common/                 ShelvedSource, Feed (you implement); ShelvedSourceBase (you extend); Refresher, Shelf, Breaker, Tuning
 ├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/logictapcraft-demo; sources()) and
 │                               RecurringScheduleSource (see guides/demo.md)
 └── Exceptions/                 LogicTapcraftException (the interface), InvalidRule, LogicTapcraftEngineError,
@@ -325,6 +329,19 @@ would be lost), a row whose cell count is not the header's, or a quote that neve
 endpoint, a payroll database) implement the interface; one on a service outside your organization implements
 `DataSources/Common/ShelvedSource`, so a tap reads a copy and never waits
 ([data sources](data-sources.md#a-source-on-someone-elses-service)).
+
+**`DataSources/TapcraftSourceInterface`** is a source that is also a **Tapcraft Source**: official and public, ready to tap now,
+with its worked Tap Rules. Opt-in: it adds four methods to `DataSourceInterface`, and only the Practice Lane reads them
+([a Tapcraft Source](../guides/practice-lane.md#a-tapcraft-source)).
+
+| Method | Answers |
+|---|---|
+| `provider()` | Who publishes it, as an author picks one: `NHTSA` |
+| `workedRules()` | Its worked rules: a rules folder, each rule a folder with its cases and results, as the rule-cases check reads one (`Cases/RuleCases`) |
+| `sampleKey()` | What to ask it for, to make a sample: a request it accepts (`foreign_key`), one key or several |
+| `sample($answer)` | Beside its answer, the other data its rules read, made from that answer: `{trip: {…}, recall: {…}}` |
+
+`DataSourceService::tapcraftSources()` lists the ones registered, in that order.
 
 ### Exceptions
 
