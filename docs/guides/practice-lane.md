@@ -2,12 +2,12 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-22 04:30:00 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
 1. **Export** a rule from Rule Manager ([export and import](rule-manager.md#the-editor-as-shipped)), then
-   **Import a rule** here. Or start with **Import the demo rules**, or a **+ New rule** of your own.
+   **Import a rule** here. Or start from **Rules from** (the demo's worked rules, or a [Tapcraft Source](#a-tapcraft-source)'s), or a **+ New rule** of your own.
 2. The import is a **copy**: its type and area end `_COPY`, it goes at the end of that set, and no rule is
    ever replaced. Each value it reads is added to your **Practice Lane DataSource**, a guess you change to
    your own.
@@ -28,7 +28,7 @@ Each round trip puts the rule record in your hands, field by field: that is what
 ```
 ┌ The Practice Lane ───────────────────────────────────────────────────────────┐
 │ Try a rule before it is real. …                                              │
-│ [Import a rule] [Import the demo rules]                                      │
+│ Rules from [The demo: Time Off Request ▾] [Import them]      [Import a rule] │
 │ ┌ ▾ Run it ────────────────────────────────────────────────────────────────┐ │
 │ │ A tap's rules are every …  Tap Rules   A data source is … Data sources   │ │
 │ │ Tap Rules                                                                │ │
@@ -46,18 +46,18 @@ Each round trip puts the rule record in your hands, field by field: that is what
 
 | Part | What it is |
 |---|---|
-| Header | **The Practice Lane**, one line on what it is for, a link to this page, and the two imports: **Import a rule** and **Import the demo rules** ([importing](#importing)) |
+| Header | **The Practice Lane**, one line on what it is for, a link to this page, and the imports: **Rules from** at the left, a choice of the demo's and each Tapcraft Source's worked rules the host offers, by its provider, with **Import them** ([importing](#importing)); **Import a rule** at the far right |
 | A note | While the practice store holds no rule: how to start (import one, start from the demo's rules, or add a new rule below) |
 | Run it | Shown once the practice store holds a rule: above **Tap Rules**, what a tap's rules are, and above **DataSource Editor**, what a data source is, each a sentence with its docs link; the Tap Rules picked, run on the saved data source in both engines, side by side ([Run it](#run-it)), with the **DataSource Editor** button beside it ([the Practice Lane DataSource](#the-practice-lane-datasource)), and each engine's log at the bottom of its card ([the logs](#the-logs)). A card that folds: open on a first visit, then as it was left. What an import did is said here too |
 | Screen readers | As in Rule Manager ([the editor as shipped](rule-manager.md#the-editor-as-shipped)); and here, whether the engines agree is said when a run ends (a disagreement at once), and not again when a log level is switched; each engine's card and its result are named and reached by **Tab**; in the DataSource Editor each value is named by its place (**Value 2: key**, **Value 2: type**, **Remove value 2**) and reads its own error, and after a type is changed or a value removed the focus stays in its row, or moves to the row now in its place ([accessibility](accessibility.md)) |
-| Your practice rules | The Rule Editor as it ships (`LogicTapcraftEditor`), every part of it, as in Rule Manager: search, filters, tags, **+ New rule**, **Save**, **Delete**, **History**, **Export** and **Import**, over the practice store. Open when the page loads; as in Rule Manager, no rule is listed until a search, a type, an area or a tag narrows the list |
+| Your practice rules | Open when the lane holds rules, folded when it holds none (the lane's note says to open it); after that, as the reader leaves it. The Rule Editor as it ships (`LogicTapcraftEditor`), every part of it, as in Rule Manager: search, filters, tags, **+ New rule**, **Save**, **Delete**, **History**, **Export** and **Import**, over the practice store. As in Rule Manager, no rule is listed until a search, a type, an area or a tag narrows the list |
 
 ## Importing
 
 **Import a rule** opens the Import dialog, the same one Rule Manager's **Import** opens: one rule as JSON, as
 Export writes it, pasted or from a file. Text that is not one rule is refused in the dialog, by name.
-**Import the demo rules** reads the demo's Tap Rules (the Time Off Request form's, seven rules) and imports
-them all, in their order. Either way, one request, `POST {practice}/import {rules, data}`, all or nothing:
+**Rules from**, the demo's picked, reads the demo's Tap Rules (the Time Off Request form's, seven rules) and imports
+them all, in their order (a Tapcraft Source picked is [below](#a-tapcraft-source)). Either way, one request, `POST {practice}/import {rules, data}`, all or nothing:
 
 ```
 the rules ─┬─ each a copy: type and area end _COPY  ─► STATUS · APPROVED becomes STATUS_COPY · APPROVED_COPY
@@ -84,6 +84,54 @@ then        the editor lists their set, Run it picks it, and says how many value
 The rows are a guess from each operator, never your data: change them in the **DataSource Editor**. The
 first rule to name a field decides its row; a path that is not `source.field`, or that would make a field both
 a value and a record, gets none. **Run it** then shows what drops out for want of data, as it would anywhere.
+
+### A Tapcraft Source
+
+A data source you register that implements `TapcraftSourceInterface` is a **Tapcraft Source**: an official, public source with
+its worked Tap Rules, ready to tap now (the free [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources) are
+four). Give `PracticeController` your `DataSourceService`, and the lane offers each one by its provider:
+
+| Request | Answers |
+|---|---|
+| `GET {practice}/sources` | `{"sources": [{"source": "recalls", "provider": "NHTSA", "sets": ["LTC_NHTSA_RECALLS · CHECK_OUT"]}], "sandbox": true}`: each one you registered, in that order (`[]` with none), and whether the lane keeps [sandboxes](#the-sandbox) |
+| `POST {practice}/source {"source": "recalls"}` | With no sandbox: the source asked for its `sampleKey()`, as a tap asks it; then its worked rules imported as above, each switched on, with its answer and its `sample()` as the data. It answers what the import answers, and `source`, the one imported |
+| The source can't be read (no copy of it is kept, or the one kept can't be read) | `503`, its reason, `source` (its name, to refresh it by) and `provider`, and nothing imported. With a `refresh` address given, the lane offers **Refresh** for it |
+| No Tapcraft Source by that name | `404`, `unknown_source` |
+
+Opt-in: a source that does not implement it is never offered, and with none registered the lane offers the demo's worked rules alone.
+
+### The sandbox
+
+Give `PracticeController` a cache as well (a PSR-16 cache that outlives a request and that every server shares: `FileCache` in a
+folder of yours, or Redis), and the worked rules are **fenced**: picking the demo's or a Tapcraft Source's opens a **sandbox**, never
+an import.
+
+```
+Rules from ▾    Personal: the lane's rules, your own data  ← the practice store, as above: its rules shared, each student's data their own
+                The demo: Time Off Request             ┐ a sandbox: the worked rules, read only, on a fresh read of the
+                NHTSA                                  ┘ source and its sample, kept in your cache for this tab alone
+   [Reset sandbox]  the same rules on a fresh read, every change gone
+   [Transfer a copy] the rules and the data into Personal: each rule replaces the copy already at its place, the
+                     sandbox's values replace the student's; never a duplicate
+```
+
+- **Run it and the DataSource Editor work on the sandbox:** its data is the student's to change, for this tab; its rules run as
+  they are, in both engines. Nothing is written to the practice store until the student transfers a copy.
+- **It is the tab's own:** each tab keeps a random **sandbox key** in `sessionStorage` and sends it with every request, so a closed
+  tab can no longer reach its sandbox, and the cache lets it go a day later (`PracticeSandboxController::KEEP_FOR`). A tab the
+  browser duplicates carries the same key, so the copy shares its sandbox. The key scopes a
+  sandbox to a tab; it is not a security token: who may use the lane is your access control's, and your CSRF token goes in
+  `fetchOptions` ([mounting](integrating-a-host.md#7-mount-the-rule-editor)).
+- **Transferred copies are the student's:** a type changed to start `LTC_` there is theirs to keep tidy.
+- **Every sandbox's key starts `practice_sandbox_`:** clear them all by it (in a file cache, its folder) to reset every student's.
+
+| Request (each a POST of `{key, choice}`, `choice` a Tapcraft Source's name or `demo`) | Answers |
+|---|---|
+| `{practice}/sandbox` | Opens it fresh: `{choice, label, sets, rules, data}`. For `demo`, the lane sends the demo's `rules` and a guess for each value they read as `data`; each rule is checked as a save is (`422`). A source that can't be read opens none: `503`, its reason, `source` and `provider`, and the lane's **Refresh** when it has a `refresh` address |
+| `{practice}/sandbox_data` | The sandbox, `{choice, label, sets, rules, data}`; with `data`, its data saved first |
+| `{practice}/sandbox_evaluate` | Its rules of `{type, area}` run in the PHP engine on `data_sources`, as [Run it](#run-it) asks |
+| `{practice}/sandbox_transfer` | Transfer a copy, all or nothing: `{rules, replaced, data, source}`. Each rule is numbered by its place in its set and replaces the copy already at that place, whoever transferred it (the practice store's rules are shared), then is attached to the student's data source. The data is checked first: a data source it would make too large is `422`, nothing written. A rule refused (`422`, with `index`) or a failure puts every rule and the data back as they were |
+| Gone (never opened, its tab closed, its time up) | `404`, `no_sandbox_open`; with no cache given, `404`, `no_sandbox` |
 
 ## The Practice Lane DataSource
 
@@ -146,11 +194,12 @@ Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run
 |---|---|
 | What runs | The rules **saved** in the set picked: **Tap Rules** lists every set the practice store holds, by type and then area, and an import picks the set it went into. A rule not yet saved isn't in the store. **Only rules switched on run**, as in every evaluation: the line above the results counts the set's rules and how many are on, and with none on says to switch one on in the editor |
 | On what | The saved data source, read from the store at each click, exactly as the **Practice Data Source** showed it when saved. Before one is saved it says so and sends nothing; a store that can't be read is said so, and nothing runs |
-| Each card | Top to bottom: the verdict, then **the result** itself, the whole of it, in a card coloured by its tone (green: passed; amber: passed with a warning, a failure that blocked nothing, or a rule that dropped out; red: stopped, or not run; plain: nothing ran), then the detail, then that engine's log, last |
+| Each card | Top to bottom: the verdict and, when a rule stopped the run, why, then **the result** itself, the whole of it, in a card coloured by its tone (green: passed; amber: passed with a warning, a failure that blocked nothing, or a rule that dropped out; red: stopped, or not run; plain: nothing ran), then the detail, then that engine's log, last |
 | The verdict | **Passed**, **Passed, but not every rule was checked** when a rule dropped out, under the caution lamp, since a rule that can't run blocks nothing, **Stopped by rule 1.1**, not evaluated, or **Nothing ran** when no rule was evaluated: none switched on, or every one switched on dropped out; the engines answer such a run as a pass, since an empty set fails open, so the card never calls it one |
-| The detail | The notice the person would see, what failed without blocking ("Failed without blocking: 2 warned, 1 only logged.", from `failed_without_blocking`), what dropped out of the set and why (`engine_error`), then what ran (each rule and sub-rule, passed, failed or off), the warnings, and the reactions it triggered |
+| Why it stopped | Under **Stopped by rule 1.1**: what that rule checked, in its own terms, and what it read in the data the run was given: *Sub-rule 1.1 checked request.note exists, and read request.note: not in the data.* Each path it reads is named with its value, its `{{ }}` references too; a value that holds nothing is **blank**, and one cut at 80 characters ends in … |
+| The detail | The notice the person would see, what failed without blocking ("Failed without blocking: 2 warned, 1 only logged.", from `failed_without_blocking`), what dropped out of the set and why (`engine_error`), then what ran (each rule and sub-rule, passed, failed or off, with what it checked and what it read), the warnings, and the reactions it triggered |
 | Agreement | Both results as JSON, less a `call`'s receipts (`handled`, the PHP port's alone), compared place by place, types included (`1.1` is not `"1.1"`). Each difference is named by its path with both values |
-| Reactions | Listed, never run: the browser engine is given no page (`document: null`). A reaction acts on an adopter's own page (its element ids, its scripts against its DOM), so nothing on the Practice Lane's page is hidden or changed. The server runs a `call`'s handlers as it always does |
+| Reactions | Listed, never run: the browser engine is given no page (`document: null`). A reaction acts on an adopter's own page (its element ids, its scripts against its DOM), so nothing on the Practice Lane's page is hidden or changed. The lane gives the server no handlers: a `call` is listed with its receipt, `501`, never run |
 | Logs | At the bottom of each card: [the logs](#the-logs), the browser engine's under its result, the PHP engine's under the server's |
 | Docs | The agreement, the verdict, the result and each list (Dropped out, Ran, Warnings, Reactions) link to the docs page that explains it |
 | The server | `{practice}/evaluate` is the package's `EvaluationController` over the practice store, given no data source of its own: the data is the request's. A server that can't answer is said so, and the browser's result still shows |
@@ -177,8 +226,8 @@ WARN and INFO at first, DEBUG too when the configuration's debug is on. A log's 
 own code logged) always shows. The DevLogger's FOCUS level is not offered here: see
 [DevLogger › levels](dev-logger.md#levels).
 
-**Rule hits.** With rule hits on, both engines' runs are recorded in the practice store's own hits, never the
-rules': the PHP engine's when your PHP configuration's `hits.practice` is on, and the browser's when the lane's
+**Rule hits.** With rule hits on, both engines' runs of the practice store's rules are recorded in its own hits, never the
+rules' (a sandbox's runs are not recorded): the PHP engine's when your PHP configuration's `hits.practice` is on, and the browser's when the lane's
 `config` has `hits: true` too, sent to `{practice}/record_hits` through the shipped transport
 ([rule hits](rule-hits.md)). Recording never changes a result; a run the server won't record is a WARN line in the
 JavaScript card's Log.
@@ -198,7 +247,7 @@ source are the practice store's, never the browser's.
 |---|---|
 | Store | The PHP config's `practice` key, shaped as `rules` ([PHP configuration](../reference/php-config.md#the-keys)): its own file or database, never the rules'. It holds any Tap Rules its authors import (copies, named `_COPY`) or make, and starts empty: nothing is seeded into it. It names no reserved sets: a copy of the demo's rules is the author's to change ([reserved sets](../reference/php-config.md#reserved-sets)). The sets are shared: every user sees and changes the same rules |
 | Data source | **One per user**, the acting user's own (`student_email`, the user the access control answers; at most one each), beside it: in MySQL the `logictapcraft_practice_data` table of the practice store's database ([rule schema](../reference/rule-schema.md#practice-data-source-logictapcraft_practice_data)); in files, `<rule file>.data.json` beside its rule file (`logictapcraft-practice.json` → `logictapcraft-practice.data.json`). It owns the rules imported into it: in MySQL, deleting it deletes them (`ON DELETE CASCADE`), and deleting a rule keeps it. `created_at` is kept for clearing old ones out |
-| Routes | At the JS config's `endpoints.practice`, every one the package's `Controllers/PracticeController`, over the practice store and its data source ([integrating a host](integrating-a-host.md#7-mount-the-rule-editor)): `{practice}/rules`, `/save`, `/history`, `/delete`, the editor's own (`EditorController`); `GET` and `POST {practice}/data` and `POST {practice}/import` ([importing](#importing)), `PracticeDataController`, which answers `403` with its reason, before anything is read or written, to a user no store can keep as a data source's student (not UTF-8 text; one of more than 255 characters is refused first, `403 USER_TOO_LONG`, as every section refuses it); and `POST {practice}/evaluate`, `EvaluationController` over the practice store with a `DataSourceService` that registers no source ([HTTP API › POST /evaluate](../reference/http-api.md#post-evaluate)), for Run it: asked any way but `POST` it is `405`, not labelled JSON `415` |
+| Routes | At the JS config's `endpoints.practice`, every one the package's `Controllers/PracticeController`, over the practice store and its data source ([integrating a host](integrating-a-host.md#7-mount-the-rule-editor)): `{practice}/rules`, `/save`, `/history`, `/delete`, the editor's own (`EditorController`); `GET` and `POST {practice}/data` and `POST {practice}/import` ([importing](#importing)), `PracticeDataController`; `GET {practice}/sources` and `POST {practice}/source` ([a Tapcraft Source](#a-tapcraft-source)), `PracticeSourcesController`, over the `DataSourceService` given; `POST {practice}/sandbox`, `/sandbox_data`, `/sandbox_evaluate` and `/sandbox_transfer` ([the sandbox](#the-sandbox)), `PracticeSandboxController`, over the cache given; `POST {practice}/record_hits`, with rule hits on ([rule hits](#run-it)); each of which answers `403` with its reason, before anything is read or written, to a user no store can keep as a data source's student (not UTF-8 text; one of more than 255 characters is refused first, `403 USER_TOO_LONG`, as every section refuses it); and `POST {practice}/evaluate`, `EvaluationController` over the practice store with a `DataSourceService` that registers no source ([HTTP API › POST /evaluate](../reference/http-api.md#post-evaluate)), for Run it: asked any way but `POST` it is `405`, not labelled JSON `415` |
 
 <!-- /audience -->
 <!-- audience: adopter -->
@@ -224,11 +273,14 @@ user it answers is who each save records.
 | `config` | the Tapcraft configuration; its `endpoints.practice` is where the routes are |
 | `heading` | the lane's title's level, `1` to `3` (default `2`); its Rule Editor's title is one below it. Give `1` where the lane is the page's main heading |
 | `endpoint` | an address given in code, used in place of the config's |
-| `fetchOptions` | added to every request, as the editor's are |
+| `fetchOptions` | added to every request, as the editor's are: pass your CSRF token in its headers, and the lane sends it with every request ([mounting](integrating-a-host.md#7-mount-the-rule-editor)) |
 | `docs` | where the docs links go (each opens in a new tab, and says so: a ↗, and "opens in a new tab" for a screen reader): an address with a `{page}` slot, filled with the page's path (`guides/practice-lane`), its `#part` after the whole address. `'/docs/{page}'` for docs the host serves; by default the product repository's docs, as released (`https://github.com/HogansDesign/logictapcraft/blob/main/docs/{page}.md`); `false` for no links. Any other value is refused, naming it |
 | `storage` | where [what is kept between visits](#kept-between-visits) is kept: `getItem` and `setItem`, as `localStorage` has them; `null` keeps nothing |
 | `now` | a function answering the moment "today" is read from: an import's dates, and what Run it evaluates on; the browser's clock by default |
-| `demo` | where **Import the demo rules** reads the demo's rules: by default the package's own, `public/modules/time-off-request/rules.json` beside the lane (`DEMO_RULES`); `false` for no such button. Any other value is refused, naming it |
+| `demo` | where **Rules from** reads the demo's rules, its first choice: by default the package's own, `public/modules/time-off-request/rules.json` beside the lane (`DEMO_RULES`); `false` for no such choice. Any other value is refused, naming it |
+| `demoLabel` | what that choice is called: `The demo: Time Off Request` by default |
+| `tabStorage` | where this tab keeps its sandbox key: the browser's `sessionStorage` by default |
+| `refresh` | where your host refreshes a Tapcraft Source, its name in a `{name}` slot (`'/data-source/{name}/refresh'`, a `POST` of `{}` answered `200` once the source's provider has been asked again). Given, a source with no copy to read gets a **Refresh** button beside the picker: pressed, it asks your host, then opens the sandbox (or imports) again. Left out, no button: the message says to refresh it where your host does. An address with no `{name}`, or two, is refused |
 
 The code is `public/editor/practice-lane.js`: `PracticeLane` (the page) and `setsOf()` (the sets Run it
 offers); `public/editor/editor.js`'s `importDialog()` (the Import dialog, the Rule Editor's too); and

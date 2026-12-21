@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace LogicTapcraft\Editor;
 
 use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Repositories\RuleRepository;
 use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use LogicTapcraft\Services\Values;
 
@@ -321,9 +322,10 @@ final class RuleValidator
         if (!is_string($operator) || !in_array($operator, Rule::OPERATOR_ENUM, true)) {
             return; // the operator's own error says so
         }
-        // Measured as it is stored: a rule's criteria text as typed, any other value as Rule writes its JSON.
+        // Measured as it is stored: a rule's criteria text as typed, any other value as the store writes its JSON (a whole
+        // float 1.0, U+2028 escaped six bytes), so what passes the check fits the column.
         $stored = !$isValue && is_string($criteria) ? $criteria
-            : (string) Values::json($criteria, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
+            : (string) Values::json($criteria, RuleRepository::JSON);
         if (strlen($stored) > self::CRITERIA_MAX) {
             $errors[$at] = 'Criteria is longer than ' . number_format(self::CRITERIA_MAX) . ' bytes as stored (an accent is two, an emoji four).';
             return;

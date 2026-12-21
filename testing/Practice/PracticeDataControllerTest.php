@@ -300,7 +300,7 @@ final class PracticeDataControllerTest extends PracticeTestCase
 
         self::assertSame(500, $status);
         $errors = array_values(array_filter($this->logger->records, static fn(array $r): bool => $r['level'] === 'error'));
-        self::assertSame(['LogicTapcraft practice import could not take back its rules.', 'LogicTapcraft practice data request failed'], array_column($errors, 'message'));
+        self::assertSame(['LogicTapcraft practice could not put its rules back.', 'LogicTapcraft practice data request failed'], array_column($errors, 'message'));
         self::assertSame('the rule store is down too', $errors[0]['context']['exception']->getMessage());
         self::assertSame('the data store is down', $errors[1]['context']['exception']->getMessage(), 'the failure answered is the one that led there');
     }
@@ -394,9 +394,33 @@ final class PracticeDataControllerTest extends PracticeTestCase
         self::assertFileDoesNotExist($this->scratch() . '/practice.data.json');
     }
 
+    /** A user the access control lets in, in bytes no store keeps as text, is refused as a student before anything is read. */
+    #[Test]
+    public function aUserThatIsNotUtf8TextIsRefusedAsAStudent(): void
+    {
+        $everyone = new class implements AccessControlInterface {
+            public function user(): string
+            {
+                return "student\xC3(";
+            }
+
+            public function allows(string $user, string $section): bool
+            {
+                return true;
+            }
+        };
+        $controller = new PracticeDataController($this->rules, $this->data, $everyone, $this->quiet);
+        foreach ([['GET', 'data', ''], ['POST', 'data', '{"data":{"o":{"v":1}}}']] as [$method, $action, $body]) {
+            self::assertSame([403, ['error' => 'A data source belongs to a student: the student is not UTF-8 text.']],
+                $controller->handle($method, $action, $body, self::JSON), "$method $action");
+        }
+        self::assertFileDoesNotExist($this->scratch() . '/practice.data.json');
+    }
+
     #[Test]
     public function importNeedsRulesAndAUser(): void
     {
+        self::assertSame([400, ['error' => 'The request body is not a JSON object.']], $this->controller()->handle('POST', 'import', '[1]', self::JSON));
         foreach (['{"data":{}}', '{"rules":[],"data":{}}', '{"rules":[1],"data":{}}', '{"rules":{"a":{}},"data":{}}', '{"rules":[{}, "x"],"data":{}}'] as $body) {
             self::assertSame([400, ['error' => 'Send {"rules": [{...}], "data": {...}}: one rule or more, each a JSON object.']],
                 $this->controller()->handle('POST', 'import', $body, self::JSON), $body);

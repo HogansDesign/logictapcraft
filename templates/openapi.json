@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Logic Tapcraft HTTP API",
-    "version": "0.1.0-beta.5",
+    "version": "0.2.0-beta.1",
     "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
     "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {
@@ -379,6 +379,144 @@
         }
       }
     },
+    "/practice/sources": {
+      "get": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSources",
+        "summary": "The host's Tapcraft Sources, each with its worked Tap Rules, and whether the lane keeps sandboxes",
+        "responses": {
+          "200": {
+            "description": "Every Tapcraft Source registered, in the order registered (none when the host gave none), and `sandbox`",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TapcraftSources" } } }
+          },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/source": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSource",
+        "summary": "Import a Tapcraft Source's worked rules as copies, on its answer and its sample",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SourceImportRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "What an import answers, and `source`, the one imported",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SourceImported" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/PracticeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/ImportInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/practice/sandbox": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSandbox",
+        "summary": "Open a sandbox, fresh: a Tapcraft Source's worked rules on a fresh read of it, or the demo's",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxOpenRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The sandbox, kept for this tab",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Sandbox" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/PracticeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/ImportInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/practice/sandbox_data": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSandboxData",
+        "summary": "A sandbox's data: read, or with `data` saved first",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxDataRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The sandbox, its data as it now is",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Sandbox" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/PracticeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/ImportInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/sandbox_evaluate": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSandboxEvaluate",
+        "summary": "Run a sandbox's rules of one tap in the PHP engine, read only, as Run it asks",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxEvaluateRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, the engine's log lines at the levels asked for, and whether debug is on",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeEvaluationAnswer" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/PracticeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
+    "/practice/sandbox_transfer": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceSandboxTransfer",
+        "summary": "Transfer a copy: a sandbox's rules and data into the student's own, all or nothing",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The copies as saved, how many replaced one, the data source's data, and the sandbox's name",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Transferred" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "404": { "$ref": "#/components/responses/PracticeRefused" },
+          "405": { "$ref": "#/components/responses/PracticeRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "422": { "$ref": "#/components/responses/ImportInvalid" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
     "/practice/rules": {
       "get": {
         "tags": ["Practice Lane"],
@@ -672,8 +810,12 @@
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EditorFailed" } } }
       },
       "PracticeRefused": {
-        "description": "Asked any way but `POST` (405), or not labelled JSON (415)",
+        "description": "Asked a way the route does not answer (405), not labelled JSON (415), or nothing there (404): no Tapcraft Source by that name, no sandbox kept here, or the sandbox gone",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeRefused" } } }
+      },
+      "SourceUnavailable": {
+        "description": "The Tapcraft Source could not be read (no copy of it is kept, or the one kept could not be read), so nothing was imported or opened: `reason` is its reason, `source` its name to refresh it by, `provider` who publishes it",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SourceUnavailable" } } }
       }
     },
     "schemas": {
@@ -693,9 +835,9 @@
         "enum": ["not_found", "already_registered", "invalid_criteria", "fetch_failed", "invalid_data_format", "not_authorized", "no_record"]
       },
       "PracticeRefusalCode": {
-        "description": "The `reason` of a refused Run it",
+        "description": "The `reason` of a refused Practice Lane request",
         "type": "string",
-        "enum": ["method_not_allowed", "not_json_request"]
+        "enum": ["method_not_allowed", "not_json_request", "unknown_source", "no_sandbox", "no_sandbox_open"]
       },
       "EnvelopeRefused": {
         "type": "object",
@@ -1450,6 +1592,125 @@
           "updated_by": { "type": "string" },
           "updated_at": { "type": "string" },
           "created_at": { "type": "string" }
+        }
+      },
+      "SourceUnavailable": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error", "reason", "source", "provider"],
+        "properties": {
+          "error": { "type": "string" },
+          "reason": { "$ref": "#/components/schemas/DataSourceErrorCode" },
+          "source": { "type": "string" },
+          "provider": { "type": "string" }
+        }
+      },
+      "TapcraftSource": {
+        "description": "A Tapcraft Source the lane offers: its name, its provider and its worked sets",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "provider", "sets"],
+        "properties": {
+          "source": { "type": "string" },
+          "provider": { "type": "string" },
+          "sets": { "type": "array", "items": { "type": "string" }, "description": "Each `TYPE · AREA`" }
+        }
+      },
+      "TapcraftSources": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sources", "sandbox"],
+        "properties": {
+          "sources": { "type": "array", "items": { "$ref": "#/components/schemas/TapcraftSource" } },
+          "sandbox": { "type": "boolean", "description": "Whether the lane keeps sandboxes: the host gave it a cache" }
+        }
+      },
+      "SourceImportRequest": {
+        "type": "object",
+        "required": ["source"],
+        "properties": { "source": { "type": "string", "description": "The Tapcraft Source whose worked rules to import" } }
+      },
+      "SourceImported": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules", "added", "data", "source"],
+        "properties": {
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" }, "description": "The copies, each in its `_COPY` set, at its end" },
+          "added": { "type": "integer", "minimum": 0, "description": "How many values were added to the data source" },
+          "data": { "$ref": "#/components/schemas/Records" },
+          "student_email": { "type": "string" },
+          "updated_by": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "created_at": { "type": "string" },
+          "source": { "$ref": "#/components/schemas/TapcraftSource" }
+        }
+      },
+      "SandboxRequest": {
+        "description": "Which sandbox: this tab's key (a random value it keeps) and the choice it holds",
+        "type": "object",
+        "required": ["key", "choice"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+          "choice": { "type": "string", "minLength": 1, "description": "A Tapcraft Source's name, or `demo`" }
+        }
+      },
+      "SandboxOpenRequest": {
+        "description": "Which sandbox; for `demo`, the demo's rules and data as well, each rule checked as a save is",
+        "type": "object",
+        "required": ["key", "choice"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+          "choice": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "description": "The demo's name, as the lane shows it" },
+          "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/RuleInput" } },
+          "data": { "$ref": "#/components/schemas/Records" }
+        }
+      },
+      "SandboxDataRequest": {
+        "description": "Which sandbox; with `data`, its data saved first",
+        "type": "object",
+        "required": ["key", "choice"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+          "choice": { "type": "string", "minLength": 1 },
+          "data": { "$ref": "#/components/schemas/Records" }
+        }
+      },
+      "SandboxEvaluateRequest": {
+        "description": "Which sandbox, and what Run it asks: the tap, its data and the log levels",
+        "type": "object",
+        "required": ["key", "choice", "type", "area"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+          "choice": { "type": "string", "minLength": 1 },
+          "type": { "type": "string" },
+          "area": { "type": "string" },
+          "data_sources": { "$ref": "#/components/schemas/Records" },
+          "log_levels": { "type": "array", "items": { "$ref": "#/components/schemas/LogLevel" } }
+        }
+      },
+      "Sandbox": {
+        "description": "A sandbox as the lane is shown it",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["choice", "label", "sets", "rules", "data"],
+        "properties": {
+          "choice": { "type": "string" },
+          "label": { "type": "string", "description": "The provider's name, or the demo's" },
+          "sets": { "type": "array", "items": { "type": "string" }, "description": "Each `TYPE · AREA` its rules are in" },
+          "rules": { "type": "array", "items": { "type": "object" }, "description": "Its worked rules, as a rule file writes them, each numbered `id` by its place in the sandbox" },
+          "data": { "$ref": "#/components/schemas/Records" }
+        }
+      },
+      "Transferred": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules", "replaced", "data", "source"],
+        "properties": {
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" }, "description": "The copies, each in its `_COPY` set, at its place there" },
+          "replaced": { "type": "integer", "minimum": 0, "description": "How many replaced the copy already at their place" },
+          "data": { "$ref": "#/components/schemas/Records" },
+          "source": { "type": "string", "description": "The sandbox's name" }
         }
       }
     }

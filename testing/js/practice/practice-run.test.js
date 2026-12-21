@@ -15,7 +15,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
 
-const { PracticeRun, comparable, differences, summary, tone, serverLine, logLine, logText, LOG_LEVELS, DEFAULT_LEVELS } = await import(new URL('../../../public/editor/practice-run.js', import.meta.url));
+const { PracticeRun, comparable, differences, summary, reads, tone, serverLine, logLine, logText, LOG_LEVELS, DEFAULT_LEVELS } = await import(new URL('../../../public/editor/practice-run.js', import.meta.url));
 const { createLogicTapcraft } = await import(new URL('../../../public/js/logictapcraft.js', import.meta.url));
 
 const now = () => new Date('2026-11-23T12:00:00Z');
@@ -85,8 +85,13 @@ test('differences names every place two results differ, types included', () => {
 });
 
 test('a result in words: the verdict, what ran, what dropped out', async () => {
-    const stopped = summary(await jsResult([rule], { order: { number: 'A-1001', total: 750 } }));
-    assert.deepEqual([stopped.verdict, stopped.notice, stopped.ran], ['Stopped by rule 1.1', 'Over 500: call O\'Hogan.', ['Rule 1: passed', '  Sub-rule 1.1: failed']]);
+    const data = { order: { number: 'A-1001', total: 750 } };
+    const stopped = summary(await jsResult([rule], data), data);
+    assert.deepEqual([stopped.verdict, stopped.notice, stopped.ran], ['Stopped by rule 1.1', 'Over 500: call O\'Hogan.', [
+        'Rule 1: passed · checked order.number exists · read order.number: "A-1001"',
+        '  Sub-rule 1.1: failed · checked order.total num_<= [500] · read order.total: 750']]);
+    assert.equal(stopped.why, 'Sub-rule 1.1 checked order.total num_<= [500], and read order.total: 750.', 'why it stopped: the check, and what it read');
+    assert.equal(summary(await jsResult([rule], data)).why, 'Sub-rule 1.1 checked order.total num_<= [500].', 'with no data given, the check alone');
     const dropped = summary(await jsResult([rule], { order: { number: 'A-1001' } }));
     assert.equal(dropped.verdict, 'Passed, but not every rule was checked', 'a rule that dropped out decided nothing');
     assert.equal(dropped.dropped.length, 1);
@@ -96,6 +101,17 @@ test('a result in words: the verdict, what ran, what dropped out', async () => {
     const both = summary({ success: false, conclusion_by: 2, evaluations: [{}], engine_error: { message: 'm', dropped: [{ rule: { sequence: 1 }, message: 'x' }] } });
     assert.deepEqual([both.verdict, both.outcome], ['Stopped by rule 2', 'stop'], 'a stop is a stop, whatever else dropped out');
     assert.deepEqual([stopped.unblocked, dropped.unblocked], [null, null], 'nothing failed and let the run through');
+    assert.equal(dropped.why, null, 'nothing stopped it: no why');
+});
+
+test('what a check read: its paths and each reference in its criteria, a value missing or blank said so', () => {
+    const check = { target: ['request.type'], operator: 'in_set', criteria: ['{{ policy.allowed_types }}', 'Sick'] };
+    assert.deepEqual(reads(check, { request: { type: 'Personal' }, policy: { allowed_types: ['Vacation'] } }),
+        { check: 'request.type in_set ["{{ policy.allowed_types }}","Sick"]', read: 'request.type: "Personal"; policy.allowed_types: ["Vacation"]' });
+    assert.equal(reads({ depends: ['request.note'], operator_name: 'exists', criteria: null }, { request: {} }).read, 'request.note: not in the data');
+    assert.equal(reads({ target: ['a.b'], operator: 'exists', criteria: null }, { a: { b: '  ' } }).read, 'a.b: blank ("  ")');
+    assert.equal(reads({ target: ['a.length'], operator: 'exists', criteria: null }, { a: [1] }).read, 'a.length: not in the data', 'never a built-in member');
+    assert.match(reads({ target: ['a.b'], operator: 'exists', criteria: null }, { a: { b: 'x'.repeat(200) } }).read, /^a\.b: "x{78}…$/, 'cut at 80 characters');
 });
 
 test('what failed without blocking is said under the notice, so a pass over failures never reads clean', async () => {
@@ -176,6 +192,11 @@ test('a run the server will not record is a WARN line in the browser\'s log, and
     await until(() => run.lines.some(l => l.text.includes('Rule hits could not be recorded')), 'the WARN line');
     assert.equal(run.lines.find(l => l.text.includes('Rule hits could not be recorded')).level, 'WARN');
     assert.equal(root.querySelector('.ltc-run-agree').textContent, 'Both engines agree.');
+    await until(() => root.querySelector('.ltc-log-lines')?.textContent.includes('Rule hits could not be recorded'), 'the Log drawn again with the late line');
+
+    // Told once that the host records no hits, the page's engine sends no run again.
+    await runIt(root);
+    assert.equal(requests.filter(r => r.url === 'https://api.test/practice/record_hits').length, 1, 'one run sent, never a second');
 });
 
 test('with no rule switched on, Run it says nothing ran, and how to run one', async () => {
@@ -500,7 +521,8 @@ test('each card reads top to bottom: its verdict, the result in a card of its to
     await runIt(root);
     for (const card of root.querySelectorAll('.ltc-run-card')) {
         const order = [...card.children].map(n => n.className || n.tagName);
-        assert.deepEqual(order, ['H4', 'ltc-titled', 'ltc-run-result ltc-run-tone-fail', 'ltc-run-detail', 'ltc-log'], order.join());
+        assert.deepEqual(order, ['H4', 'ltc-titled', 'ltc-run-why', 'ltc-run-result ltc-run-tone-fail', 'ltc-run-detail', 'ltc-log'], order.join());
+        assert.match(card.querySelector('.ltc-run-why').textContent, /^Sub-rule 1\.1 checked order\.total num_<= \[500\], and read order\.total: /, 'why, under the verdict');
         assert.equal(JSON.parse(card.querySelector('.ltc-run-result pre').textContent).conclusion_by, 1.1, 'the whole result');
     }
 });

@@ -358,13 +358,42 @@ test('the demo hosts the module: no editing, and What was processed names each s
     assert.ok(key, 'the policies are loaded by employee.office');
     assert.equal(key.innerHTML, 'employee.<wbr>office', 'a key may wrap after its dot, never mid-word, in a narrow column');
     assert.equal([...processed.querySelectorAll('td')].filter(td => td.textContent === 'loaded').length, 3);
-    assert.ok(text.includes('LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST'));
-    const tally = [...processed.querySelectorAll('.ltcd-facts li')].map(li => li.textContent).find(t => / evaluated: /.test(t));
+    const ran = page.querySelector('.ltcd-ran');
+    assert.equal(page.querySelector('.ltcd-says .ltcd-legend'), null, 'the key to the lights is not beside the verdict');
+    assert.match(page.querySelector('.ltcd-rules .ltcd-legend')?.textContent ?? '', /stops the submit.*warns.*satisfied.*doesn't apply/,
+        'it is with the rules whose lights it explains');
+    const legend = page.querySelector('.ltcd-rules .ltcd-legend');
+    assert.equal(legend.previousElementSibling.tagName, 'H3', 'just under the set\'s heading');
+    assert.ok(legend.nextElementSibling.classList.contains('ltcd-rule-list'), 'above the lights');
+    assert.ok(!page.textContent.includes('Click a message'), 'no instruction to click: a message shows it can be clicked');
+    assert.ok(ran.textContent.includes('LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST'));
+    assert.ok([...ran.querySelectorAll('.ltcd-facts li')].some(li => li.textContent === 'Reactions: hid the Relationship field (rule 6)'),
+        'a reaction in plain words, the element by the name the module gives it, never its id');
+    assert.equal(ran.querySelector('h2').textContent, 'The rules it ran', 'a card of its own, under the verdict');
+    const tally = [...ran.querySelectorAll('.ltcd-facts li')].map(li => li.textContent).find(t => / evaluated: /.test(t));
     const [, failed, by] = tally.match(/^\d+ evaluated: \d+ passed, (\d+) failed(?: \((.+)\))?$/);
     assert.equal((by ?? '').split(', ').filter(Boolean).reduce((n, part) => n + Number(part.match(/^(\d+) (?:blocked|warned|only logged)$/)[1]), 0), Number(failed),
         `what each failure did adds up to the failures: ${tally}`);
-    assert.match(processed.querySelector('details summary').textContent, /\d+ lines?/);
-    assert.ok([...processed.querySelectorAll('.ltcd-log li')].some(li => li.textContent.includes('Tap Rules evaluated.')), 'the summary line is in the log');
+    assert.ok([...ran.querySelectorAll('.ltcd-facts li')].some(li => /^Warnings: (none|rule \d+(\.\d+)?: .+)$/.test(li.textContent)),
+        'the tally names each warning by its rule and its words, a sub-rule\'s too');
+    assert.equal(processed.querySelector('.ltcd-log'), null, 'the log is under the hood, not here');
+
+    // Under the hood: every line the engine wrote, DEBUG included, a rule's line as a sentence with its message.
+    const hood = page.querySelector('.ltcd-hood');
+    assert.equal(hood.querySelector('h2').textContent, "Under the hood: the engine's log");
+    assert.match(hood.querySelector('.ltcd-log > summary').textContent, /^Show the \d+ lines it wrote$/);
+    const items = [...hood.querySelectorAll('.ltcd-log > ol > li')];
+    assert.ok(items.some(li => li.querySelector('.ltcd-tag').textContent === 'DEBUG'), 'DEBUG lines are shown');
+    const ruleLine = items.find(li => /^DEBUG Rule 1 passed: page\.title str_= \["Time Off Request"\], read "Time Off Request"/.test(li.textContent));
+    assert.ok(ruleLine, `a rule's line reads as a sentence: what it checked, what it read, what it decided`);
+    assert.ok(ruleLine.querySelector('.ltcd-log-msg')?.textContent, 'and its message');
+    assert.ok(items.some(li => /^DEBUG Sub-rule 1\.1 (passed|failed): request\.days num_<= \["\{\{ policy\.max_days \}\}"\] \(policy\.max_days = \d+\), read "?\d+"?[A-Z]/.test(li.textContent)),
+        'a sub-rule\'s line names the value behind its reference, and reads one field\'s value alone');
+    const summaryLine = items.find(li => li.textContent.includes('Tap Rules evaluated.'));
+    assert.ok(summaryLine, 'the summary line is in the log');
+    const logged = JSON.parse(summaryLine.querySelector('pre').textContent);
+    assert.ok(!Array.isArray(logged), 'one logged value is shown alone, never wrapped in a list');
+    assert.equal(logged.type, 'LTC_DEMO_FORM_LOAD');
 
     demo.tor.unmount();
 });
@@ -411,9 +440,13 @@ test('a screen reader hears the verdict line alone, and only when it changes; Op
     await new Promise(r => setTimeout(r, 0));
     assert.equal(writes, 0, 'the same verdict again: nothing said');
 
+    const behind = root().querySelector('details.ltcd-behind');
+    assert.equal(behind.open, false, 'behind the scenes starts folded away');
+    assert.equal(behind.querySelector('summary .ltcd-behind-title').textContent, 'Behind the scenes');
     const open = root().querySelector('.ltcd-msg');
     assert.ok(open, 'a message that opens its rule');
     open.click();
+    assert.equal(behind.open, true, 'opening a rule opens behind the scenes, where the rule is');
     assert.ok(doc.activeElement.classList.contains('ltcd-rule-head'), 'the focus is on the rule opened');
     assert.equal(doc.activeElement.getAttribute('aria-expanded'), 'true');
     demo.tor.unmount();
@@ -460,7 +493,7 @@ test('a rule\'s light says what it means to a screen reader; opening a rule keep
     assert.ok(heads().length > 0);
     for (const head of heads()) assert.ok(MEANS.includes(head.querySelector('.ltcd-visually-hidden').textContent), head.textContent);
     assert.deepEqual([...root().querySelectorAll('section.ltcd-card')].map(s => s.getAttribute('aria-label')),
-        ['The form', 'What Tapcraft says', 'The rules behind this form', 'What was processed']);
+        ['The form', 'What Tapcraft says', 'The rules it ran', 'The rules behind this form', "Under the hood: the engine's log", 'What was processed']);
     const form = root().querySelector('form.tor');
     assert.equal(doc.getElementById(form.getAttribute('aria-labelledby')).textContent, 'Time Off Request', 'the form named by its heading');
     assert.deepEqual(root().querySelector('#fld_user').getAttribute('aria-describedby').split(' ').map(id => doc.getElementById(id).textContent.trim()),

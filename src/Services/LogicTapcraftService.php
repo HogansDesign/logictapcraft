@@ -563,6 +563,41 @@ final class LogicTapcraftService
     }
 
     /**
+     * A DEBUG line's message: the text its outcome shows, the warning when the WARN branch is taken ($branch is the
+     * on_pass or on_fail it took), else its pass or fail text; only when that text isn't blank. The same as the JS
+     * port's (engine/evaluate.js).
+     *
+     * @return array{message?: string}
+     */
+    private static function outcomeMessage(mixed $branch, bool $passed, mixed $pass, mixed $fail, mixed $warn): array
+    {
+        $text = $branch === 'WARN' ? $warn : ($passed ? $pass : $fail);
+        return is_string($text) && $text !== '' ? ['message' => $text] : [];
+    }
+
+    /**
+     * A DEBUG line's words for a check, and the value behind each {{ }} reference in its criteria: checked, and references
+     * only when the criteria hold one. The same words as the JS port's (engine/evaluate.js), and the Practice Lane's Run it.
+     *
+     * @param list<mixed> $fields
+     * @return array{checked: string, references?: array<string, mixed>}
+     */
+    private function checkedAndReferences(array $fields, string $operator, mixed $criteria): array
+    {
+        $checked = implode(', ', array_map(strval(...), $fields)) . " $operator"
+            . ($criteria === null ? '' : ' ' . json_encode($criteria, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+        $read = array_values(array_filter(array_map(Values::reference(...), is_array($criteria) ? $criteria : []), static fn(?string $r): bool => $r !== null));
+        if ($read === []) {
+            return ['checked' => $checked];
+        }
+        $references = [];
+        foreach ($read as $path) {
+            $references[$path] = $this->evalMethods->getPropertyByPath($path)[0] ?? null;
+        }
+        return ['checked' => $checked, 'references' => $references];
+    }
+
+    /**
      * One rule, then (when it passed) its sub-rules.
      *
      * @param list<array<string, mixed>> $engineErrors collects an entry for any sub-rule that couldn't be evaluated
@@ -587,7 +622,9 @@ final class LogicTapcraftService
         $passed = $this->evalMethods->run($rule->operatorName, $targetValue, $rule->criteria);
         // The one DEBUG line per rule: what it read and what it decided (engine/evaluate.js's too).
         $this->logger->debug('Rule evaluated:', ['rule' => ['id' => $rule->id, 'sequence' => $rule->sequence], 'operator' => $rule->operatorName,
-            'target' => $rule->target, 'read' => $targetValue, 'criteria' => $rule->criteria, 'passed' => $passed]);
+            'target' => $rule->target, 'read' => $targetValue, 'criteria' => $rule->criteria, 'passed' => $passed]
+            + $this->checkedAndReferences($rule->target, $rule->operatorName, $rule->criteria)
+            + self::outcomeMessage($passed ? $rule->onPass : $rule->onFail, $passed, $rule->pass, $rule->fail, $rule->warn));
 
         $subResults = [];
         if ($passed && $rule->subRule) {
@@ -640,7 +677,9 @@ final class LogicTapcraftService
         $this->refuseNothingToJudge($operator, is_array($sub->depends ?? null) ? $sub->depends : []);
         $passed = $this->evalMethods->run($operator, $values, $sub->criteria ?? null);
         $this->logger->debug('sub_rule evaluated:', ['rule' => ['id' => $ruleId, 'sequence' => $sub->sequence], 'operator' => $operator,
-            'depends' => $sub->depends ?? null, 'read' => $values, 'criteria' => $sub->criteria ?? null, 'passed' => $passed]);
+            'depends' => $sub->depends ?? null, 'read' => $values, 'criteria' => $sub->criteria ?? null, 'passed' => $passed]
+            + $this->checkedAndReferences(is_array($sub->depends ?? null) ? $sub->depends : [], $operator, $sub->criteria ?? null)
+            + self::outcomeMessage(($passed ? $sub->on_pass ?? null : $sub->on_fail ?? null), $passed, $sub->pass ?? null, $sub->fail ?? null, $sub->warn ?? null));
         return [...get_object_vars($sub), 'passed' => $passed];
     }
 

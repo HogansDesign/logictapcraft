@@ -24,6 +24,7 @@
 import { DOCS, docsLink, el, titled, uid } from './dom.js';
 import { createDevLogger, LEVELS, serializeArg } from '../js/DevLogger.js';
 import { createLogicTapcraft } from '../js/logictapcraft.js';
+import { referencePath } from '../js/engine/values.js';
 import { httpTransport } from '../transport/httpTransport.js';
 
 /**
@@ -108,15 +109,70 @@ export function differences(js, php, path = '') {
     return Object.is(js, php) ? [] : [{ path: path || '(the result)', js, php }];
 }
 
+/** One path through the data, as the engines walk it: the data's own fields and list items, never a built-in member. */
+function walk(data, path) {
+    let at = data;
+    for (const part of path.split('.')) {
+        const own = Array.isArray(at) ? /^(0|[1-9]\d*)$/.test(part) && Number(part) < at.length
+            : at !== null && typeof at === 'object' && Object.hasOwn(at, part);
+        if (!own) return { found: false };
+        at = at[part];
+    }
+    return { found: true, value: at };
+}
+
+/** A value as the card shows it: "not in the data", "blank (\"\")", or its JSON, cut at 80 characters. */
+function shown(found, value) {
+    if (!found) return 'not in the data';
+    const text = JSON.stringify(value) ?? String(value);
+    const blank = value === null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0);
+    const cut = text.length > 80 ? `${text.slice(0, 79)}…` : text;
+    return blank ? `blank (${cut})` : cut;
+}
+
 /**
- * A result in words, for its card: { verdict, outcome, notice, unblocked, ran, warnings, dropped, error, reactions }.
+ * What a check is, in words, and what it read in the data the run was given: its paths (a rule's target, a sub-rule's
+ * depends) and each {{ }} reference in its criteria, each with the value there. { check, read }: check as
+ * "mitigation.reason exists" or "weather.TX.Travis.severe num_= [0]"; read as "mitigation.reason: not in the data",
+ * or null with no data to read.
+ */
+export function reads(check, data = null) {
+    const paths = check.target ?? check.depends ?? [];
+    const operator = check.operator ?? check.operator_name;
+    const criteria = check.criteria;
+    const words = `${paths.join(', ')} ${operator}${criteria === null || criteria === undefined ? '' : ` ${JSON.stringify(criteria)}`}`;
+    if (data === null) return { check: words, read: null };
+    const references = (Array.isArray(criteria) ? criteria : []).map(referencePath).filter(r => r !== null);
+    const read = [...new Set([...paths, ...references])].map(path => {
+        const { found, value } = walk(data, path);
+        return `${path}: ${shown(found, value)}`;
+    }).join('; ');
+    return { check: words, read };
+}
+
+/** The rule or sub-rule a run's conclusion_by names (3, or 3.1), from its evaluations: { what, check }, or null. */
+function concluder(result) {
+    const by = result.conclusion_by;
+    if (typeof by !== 'number') return null;
+    for (const e of result.evaluations ?? []) {
+        if (e.sequence === by) return { what: `Rule ${by}`, check: e };
+        const sub = (e.sub_rule ?? []).find(x => x.sequence === by);
+        if (sub) return { what: `Sub-rule ${by}`, check: sub };
+    }
+    return null;
+}
+
+/**
+ * A result in words, for its card: { verdict, why, outcome, notice, unblocked, ran, warnings, dropped, error, reactions }.
+ * why, when a rule stopped the run: what that rule checked and what it read in the data the run was given; null otherwise.
+ * Each line of ran says what its rule or sub-rule checked, and with the data, what it read.
  * unblocked says what failed and blocked nothing (failed_without_blocking), or is null when nothing did.
  * outcome is 'pass', 'unchecked' (passed, with a rule that dropped out), 'stop' or 'none': none when no
  * rule was evaluated (none switched on, or every one switched on dropped out), which the engines answer
  * as a pass (an empty set fails open), so the card never reads "Passed" for a run in which nothing was
  * checked.
  */
-export function summary(result) {
+export function summary(result, data = null) {
     const dropped = (result.engine_error?.dropped ?? []).map(d => `${d.rule?.sequence ?? '?'}: ${d.message}`);
     const none = result.conclusion_by !== 'engine' && (result.evaluations ?? []).length === 0;
     // A rule that dropped out decided nothing (a RESTRICT among them blocked nothing), so a pass with one is
@@ -126,12 +182,20 @@ export function summary(result) {
         : none ? (dropped.length ? 'Nothing ran: every rule switched on dropped out' : 'Nothing ran: no rule is switched on')
         : unchecked ? 'Passed, but not every rule was checked'
         : result.success ? 'Passed' : `Stopped by rule ${result.conclusion_by}`;
+    const line = (head, check) => {
+        const { check: words, read } = reads(check, data);
+        return `${head} · checked ${words}${read === null ? '' : ` · read ${read}`}`;
+    };
     const ran = (result.evaluations ?? []).flatMap(e => [
-        `Rule ${e.sequence}: ${e.passed ? 'passed' : 'failed'}`,
-        ...(e.sub_rule ?? []).map(s => `  Sub-rule ${s.sequence}: ${s.inactive ? 'off (passes by default)' : s.passed ? 'passed' : 'failed'}`),
+        line(`Rule ${e.sequence}: ${e.passed ? 'passed' : 'failed'}`, e),
+        ...(e.sub_rule ?? []).map(s => (s.inactive ? `  Sub-rule ${s.sequence}: off (passes by default)`
+            : line(`  Sub-rule ${s.sequence}: ${s.passed ? 'passed' : 'failed'}`, s))),
     ]);
+    const stopped = !result.success && result.conclusion_by !== 'engine' ? concluder(result) : null;
+    const said = stopped ? reads(stopped.check, data) : null;
     return {
         verdict,
+        why: stopped ? `${stopped.what} checked ${said.check}${said.read === null ? '.' : `, and read ${said.read}.`}` : null,
         outcome: none ? 'none' : unchecked ? 'unchecked' : result.success ? 'pass' : 'stop',
         notice: result.conclusion_notice ?? 'Nothing ran.',
         unblocked: unblocked(result.failed_without_blocking),
@@ -169,6 +233,7 @@ export class PracticeRun {
         this.endpoint = endpoint.replace(/\/$/, '');
         this.fetchOptions = fetchOptions;
         this.data = data;
+        this.source = null;
         this.now = now;
         this.debug = debug === true;
         this.hits = hits === true;
@@ -184,7 +249,7 @@ export class PracticeRun {
         this.lines = [];
         this.serverLines = [];
         this.serverDebug = false;
-        this.last = null;   // the last run's results, {js, php}, shown again as the boxes change
+        this.last = null;   // the last run's results and the data it ran on, {js, php, data}, shown again as the boxes change
         this.running = null;
     }
 
@@ -217,6 +282,14 @@ export class PracticeRun {
      * The Tap Rules there are to run, each {type, area}, in the order given: the picker lists them. The set
      * picked stays picked while it is there; else the first is picked (onSet told), or none when there are none.
      */
+    /**
+     * Where the rules and the PHP engine's verdict come from: a sandbox ({rules(), evaluate(body)}, each answering
+     * {status, body} as a request does), or null for the practice store's own routes.
+     */
+    use(source) {
+        this.source = source ?? null;
+    }
+
     offer(sets) {
         this.sets = sets;
         const there = this.set && sets.some(s => s.type === this.set.type && s.area === this.set.area);
@@ -284,7 +357,17 @@ export class PracticeRun {
     }
 
     async runOnce() {
-        if (!this.set) {
+        // What this run is of, taken once: a mode or a set picked while it runs leaves its result unshown, the newer pick's to say.
+        const source = this.source;
+        const picked = this.set;
+        const moved = () => this.source !== source || this.set?.type !== picked?.type || this.set?.area !== picked?.area;
+        // A run left behind says nothing more, and leaves no "Running…" for the newer pick.
+        const behind = () => {
+            if (!moved()) return false;
+            if (this.status.textContent === 'Running…') this.status.textContent = '';
+            return true;
+        };
+        if (!picked) {
             this.status.textContent = 'No Tap Rules to run yet: import a rule, or add one in the editor below.';
             this.results.replaceChildren();
             this.last = null;
@@ -295,9 +378,10 @@ export class PracticeRun {
         try {
             given = await this.data();
         } catch (e) {
-            this.say(`The Practice Lane DataSource could not be read: ${e.message}`);
+            if (!behind()) this.say(`The Practice Lane DataSource could not be read: ${e.message}`);
             return;
         }
+        if (behind()) return;
         if (!given) {
             this.status.textContent = 'Nothing to run on yet: import a rule, and its values are added to the Practice Lane DataSource, or add your own there.';
             this.results.replaceChildren();
@@ -306,36 +390,34 @@ export class PracticeRun {
         }
         let rules;
         try {
-            const { status, body } = await this.request('rules');
+            // A sandbox's rules are its own (use()); otherwise the practice store's.
+            const { status, body } = source ? await source.rules() : await this.request('rules');
             if (status !== 200 || !Array.isArray(body?.rules)) throw new Error(body?.error ?? `answered ${status}`);
             rules = body.rules;
         } catch (e) {
-            this.status.textContent = `The practice store could not be read: ${e.message}`;
+            if (!behind()) this.status.textContent = `${source ? 'The sandbox' : 'The practice store'} could not be read: ${e.message}`;
             return;
         }
-        const { type, area } = this.set;
+        if (behind()) return;
+        const { type, area } = picked;
         const set = rules.filter(r => r.type === type && r.area === area);
         const on = set.filter(r => Number(r.active) === 1).length;
 
-        // The browser engine logs into the Log, at the levels picked for this run. It is given no page: its reactions are listed, never run.
+        // The browser engine logs into this run's Log. A sandbox's rules are not the practice store's: its runs are never recorded.
         const lines = [];
-        const sink = { log: (prefix, ...args) => lines.push(logLine(prefix, args)) };
-        sink.warn = sink.log;
-        sink.error = sink.log;
-        const logger = createDevLogger({ sink, levels: RECORDED });
-        // With hits on, the browser's run is recorded as an app's page records it: the shipped transport, to the practice store's hits.
-        const recording = this.hits
-            ? { config: { debug: this.debug, hits: true }, transport: httpTransport({ endpoints: { hits: `${this.endpoint}/record_hits` } }, { init: this.fetchOptions }) }
-            : { config: { debug: this.debug } };
-        const logicTapcraft = createLogicTapcraft({ rules: async () => set, document: null, logger, ...recording, ...(this.now ? { now: this.now } : {}) });
+        this.runLines = lines;
+        this.runSet = set;
+        const logicTapcraft = this.engine(this.hits && !source);
         const [js, php] = await Promise.all([
             logicTapcraft.evaluate(type, area, given.data),
-            this.request('evaluate', { method: 'POST', body: JSON.stringify({ type, area, data_sources: given.data, log_levels: RECORDED.map(n => LEVELS[n]) }) })
+            (source ? source.evaluate({ type, area, data_sources: given.data, log_levels: RECORDED.map(n => LEVELS[n]) })
+                : this.request('evaluate', { method: 'POST', body: JSON.stringify({ type, area, data_sources: given.data, log_levels: RECORDED.map(n => LEVELS[n]) }) }))
                 .then(({ status, body }) => (status === 200 && body?.success
                     ? { result: body.data, log: Array.isArray(body.log) ? body.log.map(serverLine) : [], debug: body.debug === true }
                     : { failed: body?.error ?? `answered ${status}` }))
                 .catch(e => ({ failed: e.message })),
         ]);
+        if (behind()) return;
         this.lines = lines;
         this.serverLines = php.log ?? [];
         this.serverDebug = php.debug === true;
@@ -343,8 +425,37 @@ export class PracticeRun {
         this.status.textContent = `${type} · ${area}: ${set.length} rule${set.length === 1 ? '' : 's'}, ${on} switched on.`
             + (on === 0 ? ' Switch a rule on in the editor below to run it.' : '')
             + (left ? ` ${left} value${left === 1 ? '' : 's'} left out until fixed.` : '');
-        this.last = { js, php };
+        this.last = { js, php, data: given.data };
         this.show(js, php);
+    }
+
+    /**
+     * The browser engine, made once for the page (one recording, one not), so what it learns stays learned: told once that the
+     * host records no hits, it sends no run again. It reads the run's set and logs into the run's Log; it is given no page, so
+     * its reactions are listed, never run. With hits on, a run is recorded as an app's page records it: the shipped transport,
+     * to the practice store's hits.
+     */
+    engine(recording) {
+        this.engines ??= {};
+        const key = recording ? 'recording' : 'plain';
+        if (!this.engines[key]) {
+            const sink = { log: (prefix, ...args) => this.logged(logLine(prefix, args)) };
+            sink.warn = sink.log;
+            sink.error = sink.log;
+            const logger = createDevLogger({ sink, levels: RECORDED });
+            const more = recording
+                ? { config: { debug: this.debug, hits: true }, transport: httpTransport({ endpoints: { hits: `${this.endpoint}/record_hits` } }, { init: this.fetchOptions }) }
+                : { config: { debug: this.debug } };
+            this.engines[key] = createLogicTapcraft({ rules: async () => this.runSet, document: null, logger, ...more, ...(this.now ? { now: this.now } : {}) });
+        }
+        return this.engines[key];
+    }
+
+    /** A line the browser engine logged: into its run's Log; one that comes once the Log is drawn (a run recorded late) draws it again. */
+    logged(line) {
+        const lines = this.runLines ?? [];
+        lines.push(line);
+        if (this.last && this.lines === lines) this.show(this.last.js, this.last.php, false);
     }
 
     /** A line in the card's status, the results cleared: what Run it (or a button beside it) could not do. */
@@ -391,7 +502,7 @@ export class PracticeRun {
      * what ran, the warnings, the reactions); then its log, last.
      */
     card(title, result, log = null) {
-        const s = summary(result);
+        const s = summary(result, this.last?.data ?? null);
         const list = (heading, items, page) => (items.length ? [titled('h5', heading, docsLink(this.docs, page)), el('ul', {}, items.map(item => el('li', {}, item)))] : []);
         const heading = uid();
         return el('section', { class: 'ltc-run-card', 'aria-labelledby': heading },
@@ -399,6 +510,7 @@ export class PracticeRun {
             el('div', { class: 'ltc-titled' },
                 el('p', { class: `ltc-run-verdict ltc-run-${s.outcome}` }, s.verdict),
                 docsLink(this.docs, 'reference/results-and-failure-semantics#outcomes', 'What the verdict means')),
+            s.why ? el('p', { class: 'ltc-run-why' }, s.why) : null,
             el('section', { class: `ltc-run-result ltc-run-tone-${tone(result)}` },
                 titled('h5', 'The result', docsLink(this.docs, 'reference/results-and-failure-semantics#result-shape', 'The result shape')),
                 el('pre', { class: 'ltc-data-json', tabindex: 0, role: 'region', 'aria-label': `${title}: the result, as JSON` }, JSON.stringify(result, null, 2))),

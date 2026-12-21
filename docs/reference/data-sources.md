@@ -2,7 +2,7 @@
 <!-- summary: A data source is JSON: a source that can't be had, paths, kinds of source, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-19 18:57:42 CST_
+_Last updated: 2026-12-21 15:00:54 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -44,6 +44,21 @@ one named.
 | JS `evaluate()`, for every source set (`setDataSources()`, `addDataSource()`, `load()`, its `sources` argument) | The same, the same message |
 
 <!-- /audience -->
+## Know what your rules read
+
+A rule is only as good as what it reads. Before writing one, know each data source it touches: its paths, and what each holds on
+a quiet day. Open the source and read it (the Practice Lane's DataSource Editor shows every path a rule can name), then write the
+rule against those paths, never against a guess: a path that is not there drops the rule out, and a dropped `RESTRICT` blocks
+nothing.
+
+**Keep a source to what its rules read.** One that answers far more than its rules need is split:
+
+- **Ask for less.** Name what you need, as the weather source names its counties: a county you don't name is not in its answer.
+- **Or register its parts as sources of their own** (`weather_central`, `weather_coast`), each read by its own path.
+
+More parts ask more care of the rules: each rule names the part it reads, and a part that can't be had drops only the rules that
+read it. The Practice Lane keeps at most 64 KB of a sandbox's data, as JSON: a source bigger than that opens no sandbox there.
+
 <!-- audience: adopter -->
 ## A source that can't be had
 
@@ -154,6 +169,17 @@ A rule can read what another organization publishes (a city's office closures, a
 regulator's list) as it reads your own data. A tap should never wait on that service, nor fail because it is
 down, so the work is split: **a timer downloads, a tap only reads.**
 
+**Some are already written, and free:** [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources), a package
+of its own, reads US weather alerts, drug shortages, car recalls, and the software flaws attackers are using, held to the
+versions you run. Take one as it is, or copy it to start yours:
+
+```bash
+composer require "hogansdesign/logictapcraft-sources:^0.2@beta"
+```
+
+Each is a Tapcraft Source, ready to tap now: register it, and the Practice Lane offers its worked rules by its provider
+([a Tapcraft Source](../guides/practice-lane.md#a-tapcraft-source)). The rest of this section is how to write your own.
+
 ```text
 [ timer ]  Refresher ─ Breaker ─ your Feed ─→ the provider
                │  the answer, checked as JSON
@@ -178,12 +204,13 @@ The pieces are in `LogicTapcraft\DataSources\Common`, and `FileCache` beside it 
 | Piece | | Its job |
 |---|---|---|
 | `ShelvedSource` | you write it | A `DataSourceInterface` that answers from the Shelf, names its `keys()` (what to download) and its `tuning()` |
+| `ShelvedSourceBase` | ready-made, to extend | What every such source does alike, written once: `tuning()` from five constants of your class (`FRESH_FOR`, `KEEP_FOR`, `TIMEOUT`, `BREAK_AFTER`, `BREAK_FOR`), the cache key, no cache in front of the Shelf, and `fromShelf()`, which reads each part of your answer's copies and puts `updated_at` (the oldest copy's time) and `is_stale` beside them; a copy not kept fails the whole answer, `fetch_failed`. Extend it, and write `getName()`, `keys()`, `validate()`, `shelf()` (the Shelf it reads: a refresh fills that very one) and a `fetch()` that hands `fromShelf()` what each part reads. Every Tapcraft Source extends it |
 | `Feed` | you write it | `download($key, $timeout)`: calls the provider with your own HTTP client, and answers the source's structure, or throws a `RuntimeException`. Never part of an answer in place of the whole |
 | `Refresher` | ready-made | Downloads each key, checks the answer is [JSON](#a-data-source-is-json), and only then replaces the copy. A failure is logged and leaves the last good copy |
 | `FileCache` | ready-made | The cache, kept as files in a folder you name: no server to run. Any PSR-16 cache of yours (Redis, say) takes its place |
 | `Shelf` | ready-made | The dated copies in that cache, each read as fresh, stale or gone. `forget($source, $key)` deletes one; the next refresh puts it back |
 | `Breaker` | ready-made | After so many failures in a row, leaves the provider alone for a while |
-| `Tuning` | ready-made | `freshFor`, `keepFor`, `timeout`, `breakFor` in seconds, and `breakAfter`, a count |
+| `Tuning` | ready-made | `freshFor`, `keepFor`, `timeout`, `breakFor` in seconds, and `breakAfter`, a count. `timeout` bounds each request a download makes, not the whole download: a feed of several requests (a page, then a record per item) takes as long as its requests do |
 
 ```php
 $cache = new FileCache('/var/lib/your-app/cache');              // a folder your app and the timer both write to

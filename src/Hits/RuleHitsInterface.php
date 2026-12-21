@@ -28,8 +28,11 @@ interface RuleHitsInterface
     /** A recorder purges when a run's id is a multiple of this: one record in this many pays for the purge. */
     public const int PURGE_EVERY = 100;
 
-    /** The most runs one purge clears: a shortened keep clears its backlog over the next purges, never in one. */
-    public const int PURGE_BATCH = 5000;
+    /**
+     * The most runs one purge clears: a shortened keep, or hits turned on over an old table, clears its backlog over the next
+     * purges, never in one. Ten times the runs recorded between two purges, so the backlog shrinks while no tap waits long.
+     */
+    public const int PURGE_BATCH = 1000;
 
     /**
      * Records one run and its hits (Run::hits()). A page's run (port js) names only rules of its own set.

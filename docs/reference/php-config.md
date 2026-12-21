@@ -2,7 +2,7 @@
 <!-- summary: The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache -->
 # PHP Configuration
 
-_Last updated: 2026-12-19 18:57:42 CST_
+_Last updated: 2026-12-21 21:30:00 CST_
 The PHP side's settings for one environment: where the rules are kept and where the data-source files
 are. What caches the data sources' answers is your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
 cache, handed to `dataSources()`. It is the counterpart of the JS engine's
@@ -115,7 +115,9 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | ERROR | `Data source broke its contract: validate() threw something other than a DataSourceException.` (or `getCacheTTL()`, `getCacheKey()`, `fetch()`) | `source`, `exception` | Your source threw a foreign exception; answered `fetch_failed` |
 | ERROR | `A data source could not be refreshed; its last copy stands.` | `source`, `key`, `exception` or `reason` | The `Refresher`: your feed threw, answered what is not JSON, or the cache kept nothing |
 | ERROR | `A call reaction handler failed; the verdict stands.` | `type`, `area`, `handler`, `sequence`, `exception` | Your handler threw |
-| ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
+| ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft practice Tapcraft Source request failed`, `LogicTapcraft practice sandbox request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
+| ERROR | `LogicTapcraft practice could not put its rules back.` | `user`, `ids`, `exception` | An import or a Transfer a copy failed part-way, and putting its rules back failed too: the rules `ids` may be left in the practice store. Logged beside the failure answered |
+| ERROR | `The rule hits could not be read for the report.` | `section`, `days`, `user`, `exception` | The Rule Hits report: your hits store failed; answered `503 HITS_FAILED` |
 | WARNING | `No handler is registered for a triggered call reaction; it did nothing.` | `type`, `area`, `handler`, `sequence` | A call names a handler you did not register |
 | WARNING | `Data source cache could not be read; the source is asked instead.` | `source`, `exception`, `debug` (`key`) | Your PSR-16 cache failed on read: one line, though its write may fail too |
 | WARNING | `Data source cache could not keep the answer; the next request asks the source again.` | `source`, `exception` or `reason`, `debug` (`key`) | Your cache refused a write |
@@ -131,7 +133,7 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | INFO | `LogicTapcraft rule saved.`, `LogicTapcraft rule deleted.` | `section`, `id`, `type`, `area`, `sequence`, `user` | Every rule saved or deleted through the editor, the Practice Lane or the rule API |
 | INFO | `LogicTapcraft Tap Rules deployed.`, `LogicTapcraft Tap Rules all deployed.` | `section`, `user`; Deploy's `type`, `area` | Every Deploy and Re-Deploy |
 | DEBUG | `Tap Rules read from the rule cache.`, `Tap Rules read from the store and kept in the rule cache.` | `type`, `area`, `rules`; the second `ttl` | Each tap's rules read with the rule cache on |
-| DEBUG | `Rule evaluated:`, `sub_rule evaluated:` | `rule`, `operator`, `target` or `depends`, `read`, `criteria`, `passed` | Each rule and sub-rule that ran |
+| DEBUG | `Rule evaluated:`, `sub_rule evaluated:` | `rule`, `operator`, `target` or `depends`, `read`, `criteria`, `passed`, `checked` (the check in words: `request.days num_<= [10]`), `references` (the value behind each `{{ }}` reference) when its criteria hold one, and `message` (the text its outcome shows: its `warn` on a `WARN` branch, else its `pass` or `fail`) | Each rule and sub-rule that ran |
 | DEBUG | `Rule is inactive and was skipped: an inactive rule never runs.`, `sub_rule is inactive: presented as a pass, never evaluated.` | `rule` | Each one switched off |
 | DEBUG | `The rule dropped, in full:` | the `engine_error.dropped` entry | Beside each SKIPPED line |
 | DEBUG | `A data source could not be loaded: what it was asked with.` | `type`, `area`, `source`, `criteria`, `detail`, `exception` | Beside its ERROR line |
@@ -157,7 +159,7 @@ shipped starter code asks an `Access\AccessControlInterface` first, and refuses 
 | Section | Asked by |
 |---|---|
 | `demo` (`AccessControlInterface::DEMO`) | your demo's server side, if you mount one |
-| `practice` (`::PRACTICE`) | `PracticeController`, `PracticeDataController`: [the Practice Lane](../guides/practice-lane.md) |
+| `practice` (`::PRACTICE`) | `PracticeController`, `PracticeDataController`, `PracticeSourcesController`, `PracticeSandboxController`: [the Practice Lane](../guides/practice-lane.md) |
 | `rules` (`::RULES`) | `EditorController`, `RuleApiController`: [Rule Manager](../guides/rule-manager.md) and [rule administration](http-api.md#rule-administration) |
 
 | Method | Answers |
@@ -353,7 +355,7 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 | Never changes a verdict | A record that fails (the database down or full, the tables missing) is a `WARNING`, `Rule hits could not be recorded; the verdict stands.`, and the result is returned as it would have been |
 | Timed, never in the result | The run from before its data sources load (`EvaluationController` times it; your own call times it from then) and each parent rule with its sub-rules (`timed: true`, read back by `ruleElapsedUs()`), in microseconds. Off, nothing is timed. The engine records nothing itself: its caller records once the result is computed, before it answers (within the request's time). A set it could not evaluate at all is no run |
 | What is kept | A run's set, engine, verdict, deciding sequence and time, and a hit per parent rule: never the result, its data or its messages ([Rule Hits › what is kept](../guides/rule-hits.md#what-is-kept-and-for-how-long)) |
-| Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 5,000 at a time, their hits with them. The report's connection needs `DELETE` |
+| Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 1,000 at a time (`PURGE_BATCH`), their hits with them. The report's connection needs `DELETE` |
 | Only its own set's rules | A page's run (port `js`) whose hits name a rule outside its `type` and `area` (or no rule) is refused, `InvalidArgumentException`, nothing of it written. The PHP engine's own runs are not asked |
 | One connection more | Each recorder opens its own connection the first time it records |
 | The report | `new EditorController(…, hitsReport: $services->ruleHitsReport())`: `POST {editor}/hits` answers it, and the starter `LogicTapcraftHitsReport` draws it ([Rule Hits](../guides/rule-hits.md)) |

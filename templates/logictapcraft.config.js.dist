@@ -48,8 +48,10 @@ export default Object.freeze({
     //   editor      the Rule Editor's routes follow it: {editor}/rules, /operators, /save, /history,
     //               /delete, /deploy and /redeploy
     //   practice    the Practice Lane's: the editor's routes over the practice store ({practice}/rules,
-    //               /operators, /save, /history, /delete), its data source (/data, /import) and Run it
-    //               (/evaluate); left out, there is no Practice Lane
+    //               /operators, /save, /history, /delete), its data source (/data, /import), its
+    //               Tapcraft Sources (/sources, /source), its sandbox (/sandbox, /sandbox_data,
+    //               /sandbox_evaluate, /sandbox_transfer), Run it (/evaluate) and, with hits on, its runs
+    //               (/record_hits); left out, there is no Practice Lane
     //   hits        with hits on, each run is POSTed here to be recorded, answered by your HitsController
     // endpoints: {
     //     dataSource: 'https://api.example.com/data-source/{name}',

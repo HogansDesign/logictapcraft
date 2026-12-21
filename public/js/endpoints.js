@@ -14,8 +14,10 @@
  *   editor      where the Rule Editor's routes are: {editor}/rules, /operators, /save, /history, /delete,
  *               /deploy and /redeploy
  *   practice    where the Practice Lane's routes are: the editor's over the practice store
- *               ({practice}/rules, /operators, /save, /history, /delete), its data source (/data, /import)
- *               and Run it (/evaluate). Left out, a PracticeLane must be given its endpoint in code
+ *               ({practice}/rules, /operators, /save, /history, /delete), its data source (/data, /import),
+ *               its Tapcraft Sources (/sources, /source), its sandbox (/sandbox, /sandbox_data,
+ *               /sandbox_evaluate, /sandbox_transfer), Run it (/evaluate) and, with hits on, its runs
+ *               (/record_hits). Left out, a PracticeLane must be given its endpoint in code
  *   hits        where each run is recorded when the config's hits is on: a POST of the run, answered by the
  *               backend's HitsController
  *
@@ -56,8 +58,11 @@ export function readEndpoints(endpoints) {
         if (key === 'dataSource' && value.split('{name}').length !== 2) {
             throw refuse(key, value, 'it must hold {name} once, where the data source\'s name goes');
         }
-        if ((key === 'tapRules' || key === 'hits') && value.includes('{')) {
+        if (key === 'tapRules' && value.includes('{')) {
             throw refuse(key, value, 'the one address every tap\'s rules are asked for at, with no {}');
+        }
+        if (key === 'hits' && value.includes('{')) {
+            throw refuse(key, value, 'the one address every run is recorded at, with no {}');
         }
         if ((key === 'editor' || key === 'practice') && (value.includes('{') || value.endsWith('/'))) {
             throw refuse(key, value, 'the address its routes follow, with no {} and no trailing /');

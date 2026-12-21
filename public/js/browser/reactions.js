@@ -60,6 +60,26 @@ export function createReactions({ document, log }) {
     // Every key but Tab: the field can still be reached, and read, by the keyboard and a screen reader; it can't be changed.
     const blockKeys = e => { if (e.key !== 'Tab') e.preventDefault(); };
 
+    /**
+     * What each locked select or box held when it was locked. A change that comes some way no blocker sees (a touch
+     * screen's own picker, a screen reader's adjust gesture, a script) is put back before the page hears of it.
+     */
+    const held = new WeakMap();
+    const keep = el => held.set(el, el.tagName === 'SELECT' ? [...el.options].map(o => o.selected) : el.checked);
+    const putBack = e => {
+        const el = e.currentTarget;
+        const was = held.get(el);
+        if (Array.isArray(was)) [...el.options].forEach((o, i) => { o.selected = was[i] ?? false; });
+        else el.checked = was;
+        e.stopImmediatePropagation();
+    };
+    const guard = el => {
+        keep(el);
+        // In the capture phase, so it runs before the page's own listeners on the field.
+        el.addEventListener('input', putBack, true);
+        el.addEventListener('change', putBack, true);
+    };
+
     /** What the keyboard can reach, for a focus that would be lost with what a reaction hides or removes. */
     const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
@@ -99,9 +119,11 @@ export function createReactions({ document, log }) {
         } else if (tag === 'SELECT') {
             el.addEventListener('mousedown', block);
             el.addEventListener('keydown', blockKeys);
+            guard(el);
         } else if (tag === 'INPUT' && ['checkbox', 'radio'].includes(type)) {
             el.addEventListener('click', block);
             el.addEventListener('keydown', blockKeys);
+            guard(el);
         } else {
             return false;
         }

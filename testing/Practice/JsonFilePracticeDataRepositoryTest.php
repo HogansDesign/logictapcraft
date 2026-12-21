@@ -85,6 +85,23 @@ final class JsonFilePracticeDataRepositoryTest extends PracticeTestCase
         self::assertSame([[1, self::user(), []], [2, self::otherUser(), [9]]], array_map(static fn(array $r): array => [$r['id'], $r['student_email'], $r['rules']], $rows));
     }
 
+    /** One data source owns a rule: attaching it to another student's takes it from the first, as the table's one column does. */
+    #[Test]
+    public function aRuleAttachedToAnotherStudentsDataSourceIsTakenFromTheFirst(): void
+    {
+        $file = $this->scratch() . '/practice.data.json';
+        $store = $this->store($file);
+        $store->save(self::data('{}'), self::user());
+        $store->save(self::data('{}'), self::otherUser());
+        $store->attachRule(self::user(), 3);
+        $store->attachRule(self::user(), 5);
+
+        $store->attachRule(self::otherUser(), 3);
+
+        $owned = array_map(static fn(array $r): array => $r['rules'], json_decode((string) file_get_contents($file), true)['rows']);
+        self::assertSame([[5], [3]], $owned, 'rule 3 is the other student\'s alone; rule 5 stays');
+    }
+
     /** A rule deleted from the practice store since it was attached leaves the list at the student's next save or attachRule(). */
     #[Test]
     public function aDeletedRuleLeavesTheListAtTheNextWrite(): void

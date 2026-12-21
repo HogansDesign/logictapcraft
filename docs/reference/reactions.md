@@ -2,7 +2,7 @@
 <!-- summary: `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits -->
 # Reactions
 
-_Last updated: 2026-12-20 10:30:01 CST_
+_Last updated: 2026-12-21 00:37:31 CST_
 
 A reaction is what a rule's outcome does beyond the verdict: attached to a parent rule or a sub-rule,
 triggered when the outcome its `on_condition` names happens. **A reaction never decides a verdict; it
@@ -78,7 +78,7 @@ logger, and the reaction does nothing there.
 | Field | Locked by |
 |---|---|
 | `textarea`; `input` of type `text`, `search`, `url`, `tel`, `email`, `password`, `number`, `date`, `month`, `week`, `time`, `datetime-local` | The browser's own `readOnly` |
-| `select`; `input` of type `checkbox`, `radio` | Blocking the mouse on it and every key but **Tab**: it still takes the focus, so a keyboard or a screen reader can reach it and read its value |
+| `select`; `input` of type `checkbox`, `radio` | Blocking the mouse on it and every key but **Tab**: it still takes the focus, so a keyboard or a screen reader can reach it and read its value. A change that comes some other way (a tablet's own picker, a screen reader's adjust gesture, a script) is put back before your page's listeners hear of it: what it held when it was locked |
 | `input` of type `hidden` | Left alone: nobody types in it |
 | Any other (`file`, `range`, `color`, a button) | Nothing: a WARN names the field and its type |
 

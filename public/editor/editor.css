@@ -219,6 +219,21 @@
 .ltc-lane { margin-bottom: 1rem; }
 .ltc-lane-header { margin-bottom: 1rem; }
 .ltc-lane-imports { margin-top: .5rem; }
+/* Rules from: its label, its choice, Import them and Refresh on one line at the left, wrapping as the page narrows; Import a
+   rule at the far right. */
+.ltc-lane-import-one { margin-left: auto; }
+.ltc-lane-worked:not([hidden]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ltc-lane-worked .ltc-label { margin: 0; }
+.ltc-lane-pick { width: auto; min-width: 14rem; }
+/* The sandbox: what it is and how long it lasts, its two buttons, then its rules, read only. */
+.ltc-lane-sandbox { margin: 1rem 0; }
+.ltc-lane-sandbox-text { margin: 0 0 .5rem; }
+.ltc-lane-sandbox-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.ltc-lane-sandbox-actions > div { flex: 1 1 16rem; }
+.ltc-lane-sandbox-actions .ltc-help-text { margin: .25rem 0 0; }
+.ltc-lane-sandbox-said { margin: .75rem 0 0; font-weight: 600; }   /* never hidden: a live region shown with its text is not announced */
+.ltc-lane-sandbox-rules { margin-top: .75rem; overflow-x: auto; }
+.ltc-lane-sandbox-table tr.is-sub td:nth-child(2) { padding-left: 1.25rem; }
 .ltc-run-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin-bottom: .35rem; }
 .ltc-run-pick { flex: 1 1 18rem; max-width: 32rem; display: flex; flex-direction: column; gap: .25rem; }
 .ltc-run-picked { display: none; margin: 0; overflow-wrap: anywhere; }
@@ -260,6 +275,8 @@
 .ltc-run-card h5 { font-size: .8125rem; margin: .5rem 0 .15rem; }
 .ltc-run-card ul { margin: 0; padding-left: 1.1rem; white-space: pre-wrap; }
 .ltc-run-verdict { font-weight: 600; margin: .25rem 0; }
+/* Why the run stopped: what the stopping rule checked, and what it read. */
+.ltc-run-why { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .ltc-run-pass { color: var(--ltc-go); }
 .ltc-run-stop { color: var(--ltc-stop); }
 .ltc-run-none { color: var(--ltc-muted); }
