@@ -2,7 +2,7 @@
 <!-- summary: The JS port's console log: levels, a test run, reading a run, capture, a host's own logger -->
 # DevLogger: reading an evaluation run
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-21 21:30:00 CST_
 
 `devLogger` is the **JS port's** console logger. It is where a rule author sees how an evaluation run
 in the browser went: which rules ran, what each read from the data, which passed or failed and why,
@@ -41,7 +41,8 @@ What a host switches on is the host's choice, per environment, in its
 [Logic Tapcraft configuration](../reference/js-engine.md#tapcraft-configuration) (`logLevels`): for
 example 1–5 in a sandbox and 1–2 in production. With none, `devLogger` prints CRITICAL and ERROR. The
 demo prints 1–2 unless its host passes a configuration, because it evaluates on every keystroke; its
-What was processed panel shows each run's levels 1–4 through a logger of its own. At
+Under the hood panel shows every line of each run, DEBUG included, through a logger of its own, with `debug` on
+unless its host's configuration turns it off. At
 1–2 a clean run, and a run that restricts, print nothing: only what went wrong. At 1–4 every run adds
 its one `Tap Rules evaluated.`
 
@@ -93,7 +94,7 @@ and a recap, and resolves the [result](../reference/results-and-failure-semantic
 ```
 
 `evaluations` holds one entry per rule that ran: its `passed` and its `sub_rule` results. What a
-rule's target read is in the log, not the result: the DEBUG line `Rule evaluated: { rule, operator, target, read, criteria, passed }`
+rule's target read is in the log, not the result: the DEBUG line `Rule evaluated: { rule, operator, target, read, criteria, passed, checked, references }`
 (the PHP port logs it too). Leave a field out of the datasets to see what a missing field does, and
 change one value at a time. The levels stay at 1–5 and FOCUS afterwards; set them back with `setLevel()`.
 
@@ -129,8 +130,8 @@ ERROR lines are the one exception: each names its operator, in words both ports 
 | `[⛔ ERROR] LogicTapcraft Tap Rules are EMPTY…` | No active rules for that type and area | Check the type, the area and `active` |
 
 At DEBUG a run reads: `Tap Rules to evaluate:` (the rows as loaded), then **one line per rule**,
-`Rule evaluated: { rule, operator, target, read, criteria, passed }`, and one per sub-rule that ran,
-`sub_rule evaluated: { rule, operator, depends, read, criteria, passed }`, the same in both ports;
+`Rule evaluated: { rule, operator, target, read, criteria, passed, checked, references, message }`, and one per sub-rule that ran,
+`sub_rule evaluated: { rule, operator, depends, read, criteria, passed, checked, references, message }`, the same in both ports: `checked` is the check in words (`request.days num_<= [10]`, as the Practice Lane's Run it writes it); `references`, there only when the criteria hold a `{{ }}` reference, the value behind each; and `message`, the text its outcome shows (its `warn` when it took a `WARN` branch, else its `pass` or `fail`);
 `Reactions to run:`, then `The result, in full:`. Beside them, only what points at a cause: `A path is not
 in the data.` `{ path, missing }` (exactly where a path stopped), an inactive rule skipped, `The rule dropped, in
 full:`, the parser's cause, a pattern outside the shared syntax, what a source was asked with. A line

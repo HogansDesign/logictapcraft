@@ -2,7 +2,7 @@
 <!-- summary: The Rule Editor as shipped: its features, deploying, export and import, sequences, validation on save -->
 # Rule Manager
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-21 15:20:00 CST_
 
 Rule Manager (the Rule Editor) is where rules are entered, changed, tried, switched on and retired.
 It ships in the package as starter code: an example to lift and shift into your own host (leave it in
@@ -58,6 +58,7 @@ save changes the stored rule, never the cache.
 |---|---|---|
 | **Deploy** | The open rule's rail | The rule's whole set (its type and area), every rule in it as saved |
 | **Re-Deploy** | The top of the editor, beside **+ New rule** | Every tap's rules, as saved |
+| **Deploy** *type · area* | Over the list, after a delete, or a save that moved a rule to another set | The set the rule left, which no form is open for: read as it was kept until it is deployed |
 
 Each asks first, says what was deployed, and changes no rule, so a rule in a reserved set may be deployed
 too. Deploy is hidden while you step through a rule's history: an earlier version on show is never what is

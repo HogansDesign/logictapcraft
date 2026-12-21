@@ -35,9 +35,10 @@ interface PracticeDataRepositoryInterface
     public function save(stdClass $data, string $student): array;
 
     /**
-     * Attaches a practice rule to the student's data source: deleted with it. Refused when they have
-     * none, and when the practice store holds no rule $ruleId (PracticeData::noSuchRule()): never a quiet
-     * no-op.
+     * Attaches a practice rule to the student's data source: deleted with it. A rule has one data source:
+     * one attached to another student's is taken from theirs (the practice store's rules are shared; the
+     * last to attach one owns it). Refused when the student has none, and when the practice store holds no
+     * rule $ruleId (PracticeData::noSuchRule()): never a quiet no-op.
      */
     public function attachRule(string $student, int $ruleId): void;
 }

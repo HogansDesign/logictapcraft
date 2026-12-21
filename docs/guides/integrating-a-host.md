@@ -2,7 +2,7 @@
 <!-- summary: Wired areas, building the context, calling the engine, acting on and reporting the result -->
 # Integrating a Host
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-20 23:44:24 CST_
 
 This guide covers how a host application calls Logic Tapcraft at a checkpoint, and what it owes in return.
 
@@ -229,9 +229,15 @@ source (`$services->practice()`, `$services->practiceData()`), name it `endpoint
 Practice Lane: answer its address `404`.
 
 ```php
-$practice = new PracticeController($services->practice(), $services->practiceData(), $access, $services->logger($logger));   // asks for the practice section
+$practice = new PracticeController($services->practice(), $services->practiceData(), $access, $services->logger($logger),   // asks for the practice section
+    null, $dataSources, $cache);   // optional: your DataSourceService, for the Tapcraft Sources; a cache, for the sandbox
 [$status, $body] = $practice->handle($_SERVER['REQUEST_METHOD'], $action, file_get_contents('php://input'), $_SERVER['CONTENT_TYPE'] ?? null);
 ```
+
+Its last three arguments are optional: a rule-hits recorder for its runs (`$services->practiceHits()`), your `DataSourceService`
+(so the lane offers [the Tapcraft Sources](practice-lane.md#a-tapcraft-source) you registered), and a PSR-16 cache that outlives a
+request (so their worked rules open in [a sandbox](practice-lane.md#the-sandbox) rather than being imported). Leave them out and
+the lane records no runs, and imports the demo's worked rules as copies.
 
 For a host's own tools, `RuleApiController` answers rule administration in the envelope
 ([HTTP API › rule administration](../reference/http-api.md#rule-administration)).
@@ -239,7 +245,8 @@ For a host's own tools, `RuleApiController` answers rule administration in the e
 `fetchOptions` (a `fetch()` `RequestInit`) adds to every request the editor sends, for example
 `{ credentials: 'include', headers: { 'X-CSRF-Token': token } }`. Its headers are merged with the
 editor's: `Content-Type` and `Accept` stay `application/json`, and the method and body are the
-editor's.
+editor's. **Tapcraft has no CSRF layer of its own:** pass your CSRF token in `fetchOptions` headers, and the editor and the
+Practice Lane send it with every request, for your backend to check.
 
 The styles are scoped under `.ltc-editor`, and every colour is a token of the package's theme
 (`--ltc-accent`, `--ltc-surface`, `--ltc-stop`, …), which `editor.css` imports: set a few to match your own

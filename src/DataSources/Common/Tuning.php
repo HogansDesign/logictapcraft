@@ -15,7 +15,7 @@ final readonly class Tuning
     /**
      * @param int $freshFor a copy younger than this is fresh
      * @param int $keepFor past fresh, a copy is still answered, marked stale, until this age; then it is gone
-     * @param int $timeout the longest one download may take
+     * @param int $timeout the longest each request of a download may take, in seconds
      * @param int $breakAfter failures in a row before the provider is left alone
      * @param int $breakFor how long it is left alone
      */

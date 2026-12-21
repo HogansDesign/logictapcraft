@@ -188,11 +188,13 @@ export class LogicTapcraftHitsReport {
         await this.load(this.days);
     }
 
-    /** Reads the report over the last `days` days and draws it. */
+    /** Reads the report over the last `days` days and draws it; an answer that comes after a later window was picked is left unshown. */
     async load(days) {
+        const turn = this.loading = (this.loading ?? 0) + 1;
         this.days = days;
         this.status.textContent = 'Reading the rule hits…';
         const { status, body } = await this.request(days);
+        if (turn !== this.loading) return;
         if (status !== 200) {
             this.report = null;
             this.body.replaceChildren();

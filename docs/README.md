@@ -2,11 +2,11 @@
 <!-- summary: The index: where to start, the guides and the reference, and the docs by task -->
 # Logic Tapcraft Documentation
 
-_Last updated: 2026-12-20 10:30:01 CST_
+_Last updated: 2026-12-21 23:05:00 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The
-rules are Logic Tapcraft's spells: written as configuration, cast at the point the host tapped, and answered with the
-name of the rule that decided and why. It ships as a JavaScript engine and a PHP
+rules are configuration: run at the point the host tapped, and answered with the name of the rule that decided and
+why. It ships as a JavaScript engine and a PHP
 engine that share one rule contract, in one Composer package. Start with the
 [overview](concepts/overview.md), then [Getting Started](getting-started/php.md).
 
@@ -68,8 +68,8 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | I want to… | Read |
 |---|---|
-| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/maintenance.md) |
-| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.1.0-beta.5/about/neighbours.md) |
+| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/maintenance.md) |
+| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/neighbours.md) |
 | Run the same rules in the browser and on the server | [Two engines, one verdict](concepts/two-engines.md) → [Getting Started: JavaScript](getting-started/js.md) |
 | Install it and try it | [Getting Started: PHP](getting-started/php.md) · [JavaScript](getting-started/js.md) |
 | Say where the rules and the data files are | [PHP configuration](reference/php-config.md) · [JS configuration](reference/js-engine.md#tapcraft-configuration) |

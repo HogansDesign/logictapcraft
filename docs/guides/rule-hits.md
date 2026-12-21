@@ -2,7 +2,7 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-21 00:42:27 CST_
 
 A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
@@ -45,7 +45,7 @@ evaluate at all (its `UNCHECKED` line in your log) is no run, in either engine.
 | A hit per parent rule: its id and place, passed, failed or dropped out, whether it decided the set, the first sub-rule that did not pass, its time | Anything a data source answered, or a value a rule read |
 
 Each run is kept `keepDays` days (90 unless you set it; 1 to 3,650), its hits with it. The recorder clears what has
-aged out itself, a batch of at most 5,000 runs at a time: on one record in 100 (by run id, so on a MySQL whose
+aged out itself, a batch of at most 1,000 runs at a time: on one record in 100 (by run id, so on a MySQL whose
 `auto_increment_increment` is not 1 only the reports clear it) and before each report, never in every request. A deleted rule takes its hits. **Why** a rule dropped out is your log's to say, never the tables':
 the engine writes one line per rule dropped when it happens (its names; the whole entry at `DEBUG`).
 
