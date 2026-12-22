@@ -7,6 +7,38 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.3] - 2026-12-21
+
+### Changed
+
+- **No change to the package since 0.2.0-beta.2,** which was never published: this is the first release with what it lists.
+
+## [0.2.0-beta.2] - 2026-12-21
+
+### Added
+
+- **Getting Started has a rule on live public data** (`docs/getting-started/php.md`, step 4): add the free Tapcraft Sources, and a rule
+  decides on this week's flu figures for your state.
+- **The docs show the screens** (`docs/images/`): the demo in the README and the overview, the rules in Rule Manager, the Practice
+  Lane after a run, a data source beside the JSON it is, and the Rule Hits report. Each is described in words too. Five small files, about
+  420 KB in all, come with the package.
+
+### Changed
+
+- **The README and the docs open with the two packages:** Logic Tapcraft, the core, and Tapcraft Sources, its ready-made integrations.
+- **The docs say up front what your rules can read:** the overview's *What it is for* starts from forms you already have; it, Getting Started and the README name the six Tapcraft Sources, and
+  the data sources page opens with them: the path a rule reads, who publishes it, its worked rules and its page.
+- **Data sources: the short way to read someone else's service** (`docs/reference/data-sources.md`): when one person can wait once, a plain
+  `DataSourceInterface` makes the call and your cache answers everyone after, with no feed and no timer. It says what that costs when the
+  provider is down.
+
+### Fixed
+
+- **Rule Hits and the Rule Editor zoomed to 400%, or on a narrow screen** (`public/editor/editor.css`): an open Rule Hits view no longer
+  makes the whole page scroll sideways, only its table; a reaction's fields stand one under the other, so what is chosen in each can
+  be read; the field you move to by keyboard stops clear of the bar that holds **Save**, never behind it; and a button that reads as
+  a link (**Open a larger editor**) is 24 pixels tall. If you keep your own copy of the stylesheet, take these with it.
+
 ## [0.2.0-beta.1] - 2026-12-21
 
 ### Added
@@ -200,7 +232,9 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.1...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.3...HEAD
+[0.2.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.3
+[0.2.0-beta.2]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.5]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.4

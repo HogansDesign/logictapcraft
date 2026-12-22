@@ -2,7 +2,7 @@
 <!-- summary: The Rule Editor as shipped: its features, deploying, export and import, sequences, validation on save -->
 # Rule Manager
 
-_Last updated: 2026-12-21 15:20:00 CST_
+_Last updated: 2026-12-21 21:21:43 CST_
 
 Rule Manager (the Rule Editor) is where rules are entered, changed, tried, switched on and retired.
 It ships in the package as starter code: an example to lift and shift into your own host (leave it in
@@ -15,6 +15,10 @@ of its own, is the same.
 > existing ACL, as for any admin page. Anyone it lets in can change rules and author page scripts
 > that run in users' browsers. Let only IT write `script` and `call` reactions
 > ([who writes reactions](../reference/reactions.md#who-writes-reactions)).
+
+![Rule Manager's list of the demo's rules, LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST, in the order they run. Rule 1 reads: On the Time Off Request form, within the office's limits, and not starting on a company holiday. Under it are three sub-rules, such as: check that request.days is at most policy.max_days, marked RESTRICT. Each rule and sub-rule has an on/off switch.](../images/rule-manager.png)
+
+*The demo's rules in the list. Each says what it is for, what it checks and what happens when it fails, and each has its own switch.*
 
 ---
 

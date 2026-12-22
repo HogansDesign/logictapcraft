@@ -63,7 +63,7 @@
 .ltc-btn-outline { border-color: var(--ltc-accent); color: var(--ltc-accent-ink); background: var(--ltc-accent-soft); font-weight: 600; }
 .ltc-btn-outline:hover { border-color: var(--ltc-accent-ink); }
 .ltc-btn-danger { background: var(--ltc-stop); border-color: var(--ltc-stop); color: var(--ltc-on-stop); }
-.ltc-link { background: none; border: 0; padding: 0; color: var(--ltc-info); cursor: pointer; font: inherit; font-size: .8125rem; }
+.ltc-link { background: none; border: 0; padding: 0; min-height: 1.5rem; color: var(--ltc-info); cursor: pointer; font: inherit; font-size: .8125rem; }
 .ltc-link-danger { color: var(--ltc-stop); }
 .ltc-icon-btn { background: none; border: 0; font-size: 1.125rem; line-height: 1; color: var(--ltc-muted); cursor: pointer; }
 .ltc-push-right { margin-left: auto; }
@@ -192,6 +192,8 @@
     .ltc-form > .ltc-form-actions { position: sticky; top: auto; bottom: 0; flex-direction: row; align-items: center; margin-top: .5rem; z-index: 1;
         padding: .4rem; background: var(--ltc-surface); border-top: 1px solid var(--ltc-border-strong); }
     .ltc-form > .ltc-form-actions > .ltc-btn { writing-mode: horizontal-tb; padding: .3rem .75rem; }
+    /* the control that takes the focus stops clear of that bar, never behind it */
+    .ltc-form :is(a, button, input, select, textarea, summary) { scroll-margin-bottom: 4rem; }
 }
 /* a rule's history: its versions stepped through above the form; an earlier one shown read only */
 .ltc-history { display: flex; flex-direction: column; gap: .35rem; margin: 0 0 .75rem; padding: .4rem .75rem; border: 1px solid var(--ltc-border); border-left: 3px solid var(--ltc-border); border-radius: var(--ltc-radius); background: var(--ltc-surface-soft); }
@@ -232,7 +234,7 @@
 .ltc-lane-sandbox-actions > div { flex: 1 1 16rem; }
 .ltc-lane-sandbox-actions .ltc-help-text { margin: .25rem 0 0; }
 .ltc-lane-sandbox-said { margin: .75rem 0 0; font-weight: 600; }   /* never hidden: a live region shown with its text is not announced */
-.ltc-lane-sandbox-rules { margin-top: .75rem; overflow-x: auto; }
+.ltc-lane-sandbox-rules { position: relative; margin-top: .75rem; overflow-x: auto; }
 .ltc-lane-sandbox-table tr.is-sub td:nth-child(2) { padding-left: 1.25rem; }
 .ltc-run-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; margin-bottom: .35rem; }
 .ltc-run-pick { flex: 1 1 18rem; max-width: 32rem; display: flex; flex-direction: column; gap: .25rem; }
@@ -348,7 +350,8 @@
 .ltc-hits-tone-stop { border-left-color: var(--ltc-stop); }
 .ltc-hits-tone-caution { border-left-color: var(--ltc-caution); }
 .ltc-hits-tone-slow { border-left-color: var(--ltc-purple); }
-.ltc-hits-view { margin-top: 1.5rem; overflow-x: auto; }
+/* positioned, so the hidden text inside (.ltc-visually-hidden is absolute) scrolls with the table and never widens the page */
+.ltc-hits-view { position: relative; margin-top: 1.5rem; overflow-x: auto; }
 .ltc-hits-key { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0 0 .75rem; font-size: .875rem; }
 .ltc-hits-key dt { font-weight: 600; }
 .ltc-hits-key dd { margin: 0; color: var(--ltc-muted); }
@@ -373,11 +376,13 @@
 .ltc-toast-close::before { content: "×"; }
 @media (prefers-reduced-motion: reduce) { .ltc-toast-out { transition: none; } }
 
-/* Narrow (a phone, or the page zoomed far in): a rule's row wraps, never scrolls sideways; a data row is one column;
+/* Narrow (a phone, or the page zoomed far in): a rule's row wraps, never scrolls sideways; a data row and a reaction are one column;
    Run it names the set picked in full under its picker, which a closed select would cut off. */
 @media (max-width: 480px) {
     .ltc-rule-row { flex-wrap: wrap; }
     .ltc-tags, .ltc-rule-tags { flex: 1 1 100%; flex-wrap: wrap; white-space: normal; }
     .ltc-data-row { grid-template-columns: 1fr; }
+    .ltc-reaction { grid-template-columns: minmax(0, 1fr); }
+    .ltc-reaction > .ltc-icon-btn { justify-self: end; }
     .ltc-run-picked { display: block; }
 }
