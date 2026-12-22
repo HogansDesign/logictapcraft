@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-21 14:05:00 CST_
+_Last updated: 2026-12-21 18:44:04 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -48,7 +48,7 @@ standards, `psr/log` (PSR-3) and `psr/simple-cache` (PSR-16). Host plumbing (the
 cache, the file log) is yours.
 
 All of `src/` is the stable API; the starter code is outside it
-([Getting Started: PHP § 5](../getting-started/php.md#5-whats-ready-made-and-whats-starter-code)). The rule
+([Getting Started: PHP § 6](../getting-started/php.md#6-whats-ready-made-and-whats-starter-code)). The rule
 stores are [below](#the-rule-stores); the Rule Editor's server side is
 [Rule Manager](../guides/rule-manager.md#the-editor-as-shipped), rule administration
 [HTTP API](http-api.md#rule-administration), and the Practice Lane's routes

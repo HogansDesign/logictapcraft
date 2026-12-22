@@ -2,14 +2,14 @@
 <!-- summary: What the shipped screens do for a screen reader and a keyboard, the few settings that keep it so, and what stays yours -->
 # Accessibility
 
-_Last updated: 2026-12-12 13:27:04 CST_
+_Last updated: 2026-12-21 21:33:59 CST_
 
 The screens the package ships (the Rule Editor, the Practice Lane, the demo and its form) are built and tested
 against WCAG 2.2 AA: every control is named for a screen reader (ARIA where the HTML alone can't say it), the
 keyboard reaches everything and keeps its place when a screen redraws, what changes is said through live
 regions, focus shows, colours keep their contrast, text follows the reader's own size, and motion stops when the
 system asks. Each screen's page says what it does in its own row or paragraph:
-[Rule Manager](rule-manager.md#the-editor-as-shipped), [the Practice Lane](practice-lane.md#the-page),
+[Rule Manager](rule-manager.md#the-editor-as-shipped), [the Practice Lane](practice-lane.md),
 [reactions](../reference/reactions.md#read-only); the demo says what it shows a screen reader as it runs.
 
 ## What keeps it so

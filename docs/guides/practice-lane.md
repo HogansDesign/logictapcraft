@@ -2,7 +2,7 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-22 04:30:00 CST_
+_Last updated: 2026-12-21 21:33:59 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
@@ -23,26 +23,9 @@ Each round trip puts the rule record in your hands, field by field: that is what
 
 ---
 
-## The page
+![The Practice Lane, top to bottom. The header, with Rules from set to CDC and Import a rule at the right. A sandbox holding CDC's five rules in a table: what each reads, its check, what happens when it fails and what it says, with Reset sandbox and Transfer a copy above. Then Run it: the Tap Rules picked, DataSource Editor, the log levels, and Both engines agree over two cards, JavaScript and PHP, each saying Passed.](../images/practice-lane.png)
 
-```
-┌ The Practice Lane ───────────────────────────────────────────────────────────┐
-│ Try a rule before it is real. …                                              │
-│ Rules from [The demo: Time Off Request ▾] [Import them]      [Import a rule] │
-│ ┌ ▾ Run it ────────────────────────────────────────────────────────────────┐ │
-│ │ A tap's rules are every …  Tap Rules   A data source is … Data sources   │ │
-│ │ Tap Rules                                                                │ │
-│ │ [STATUS_COPY · APPROVED_COPY ▾]     [DataSource Editor] [Run it]         │ │
-│ │ LOG LEVELS ☑ ERROR ☑ WARN ☑ INFO ☐ DEBUG                                 │ │
-│ │ Both engines agree.                                                      │ │
-│ │ ┌ JavaScript (this browser) ──┐ ┌ PHP (the server) ──────────┐           │ │
-│ │ │ Stopped by rule 1.1         │ │ Stopped by rule 1.1        │           │ │
-│ │ │ Log (1 line)         [Copy] │ └────────────────────────────┘           │ │
-│ │ └─────────────────────────────┘                                          │ │
-│ └──────────────────────────────────────────────────────────────────────────┘ │
-│ ▾ Your practice rules (the Rule Editor)                                      │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
+*The lane on the CDC's worked rules, in a sandbox, after **Run it**. On rules of your own there is no sandbox: they are in the Rule Editor, below the run.*
 
 | Part | What it is |
 |---|---|
@@ -88,8 +71,8 @@ a value and a record, gets none. **Run it** then shows what drops out for want o
 ### A Tapcraft Source
 
 A data source you register that implements `TapcraftSourceInterface` is a **Tapcraft Source**: an official, public source with
-its worked Tap Rules, ready to tap now (the free [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources) are
-four). Give `PracticeController` your `DataSourceService`, and the lane offers each one by its provider:
+its worked Tap Rules, ready to tap now (some are written for you, and free: [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources)).
+Give `PracticeController` your `DataSourceService`, and the lane offers each one by its provider:
 
 | Request | Answers |
 |---|---|
@@ -142,16 +125,9 @@ own: `{data, student_email, updated_by, updated_at, created_at}`, or `{data: nul
 opens it in a modal, empty when none is saved. A store that can't be read is said in Run it, and no
 modal opens:
 
-```
-┌ Practice Lane DataSource ──────────────────────────────────────────────────── × ┐
-│ Your data                                   [+ Add a value]                     │
-│ [order.is_rush] [yes ▾] Yes/No ▾ [×]   ┃ Practice Data Source                   │
-│ [cart.sum     ] [420  ] Number ▾ [×]   ┃ What the engine reads: …               │
-│                                        ┃ { "order": { "is_rush": true },        │
-│                                        ┃   "cart": { "sum": 420 } }             │
-│                                                              [Close] [Save]     │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
+![The DataSource Editor. Under Your data, one row per value: its key, its value, its type and a button to remove it, such as illness.state, Texas, Text; + Add a value sits above. Beside the rows, Practice Data Source shows the JSON built from them. Close and Save are at the bottom.](../images/data-source.png)
+
+*The rows on the left are yours to change; the JSON on the right is what both engines read.*
 
 **Your data** is a flat list, one row per field: its key (`source.field`), its value and its type. The
 author changes a value, adds their own with **+ Add a value** and takes any out with **×**; they never

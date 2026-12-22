@@ -2,7 +2,7 @@
 <!-- summary: Console runs, and scenarios kept as cases your CI runs end to end on the whole set, in both engines -->
 # Testing Rules
 
-_Last updated: 2026-12-20 21:26:34 CST_
+_Last updated: 2026-12-21 17:07:21 CST_
 
 Test a rule two ways: run it in the console against live rules with mock data (§1), and keep its
 scenarios (§2) as cases your CI runs on all of a tap's rules, in both engines. To check your own data

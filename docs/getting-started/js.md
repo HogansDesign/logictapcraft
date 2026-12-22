@@ -2,7 +2,7 @@
 <!-- summary: Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor -->
 # Getting Started: JavaScript
 
-_Last updated: 2026-12-20 10:30:01 CST_
+_Last updated: 2026-12-21 18:44:04 CST_
 
 The JavaScript engine runs rules in the browser, with no round trip, and fires the rules'
 **reactions** on the page (hide, remove, make read-only, run a script). It ships inside the Composer
@@ -82,6 +82,7 @@ same verdict on the same rules and data.
 |---|---|---|
 | Rules from your backend | `createLogicTapcraft({ rules })`: an async `(type, area) => rows` that asks your backend, as §3's does from memory. Or `{ transport }`: the shipped `RuleManager` sends it `get_tap_rules` for each set; the shipped `httpTransport(config)` posts it to `endpoints.tapRules`, where the package's `TapRulesController` answers from your rule cache or your store ([RuleManager](../reference/js-engine.md#rulemanager)) | [JS engine](../reference/js-engine.md#createlogictapcrafthost) |
 | Data from your backend | `endpoints.dataSource` in your `logictapcraft.config.js`, the shipped `httpTransport(config)` as `transport`, then `logicTapcraft.load(source, key)`, one per source, each key read from what is already known | [JS engine › httpTransport](../reference/js-engine.md#httptransport), [Data sources](../reference/data-sources.md), [the demo's form, step by step](../guides/integrating-a-host.md#the-demos-form-wired-the-same-way) |
+| Public data, ready now: weather, recalls, exchange rates and more | The Tapcraft Sources, registered on your server; the page loads one as any other: `logicTapcraft.load('illness', 'Texas')` | [Data sources › ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources), [try one](php.md#4-let-a-rule-read-the-real-world) |
 | Show, hide or lock fields | Reactions on a rule; they act on the page (`document`) | [Reactions](../reference/reactions.md) |
 | What to do with the answer | `RESTRICT` stops, `WARN` informs, `LOG` records | [Integrating a host](../guides/integrating-a-host.md) |
 | Settings per environment | Copy the package's `templates/logictapcraft.config.js.dist` into your web root as `logictapcraft.config.js`, one per environment: its log levels (a sandbox with every level, production `[1, 2]`) and its `endpoints`, where your backend answers. Pass it: `createLogicTapcraft({ config })`. Page code then names no address | [JS engine › Logic Tapcraft configuration](../reference/js-engine.md#tapcraft-configuration) |
