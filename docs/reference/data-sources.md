@@ -1,8 +1,8 @@
 <!-- audience: adopter, author · depth: reference -->
-<!-- summary: A data source is JSON: a source that can't be had, paths, kinds of source, the loader's backend contract -->
+<!-- summary: The sources ready to tap, a source is JSON, one that can't be had, paths, kinds, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-21 15:00:54 CST_
+_Last updated: 2026-12-21 21:25:26 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -16,6 +16,30 @@ letter, ends with a letter or a digit, and holds only letters, digits, _ and - b
 
 ---
 
+## Ready to tap: the Tapcraft Sources
+
+These sources are written for you, each reading an official public service, with no key and no fee. Each name leads to its page: every
+path a rule can read, rules to start from, how to wire it in, and what to know before you rely on it.
+
+| Source | A rule reads | Which is | Published by | Its worked rules |
+|---|---|---|---|---|
+| [Weather alerts](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/weather-alerts.md) | `weather.TX.Travis.severe` | The severe alerts in effect in a county | US National Weather Service | `LTC_NWS_ALERTS · APPROVAL` |
+| [Drug shortages](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/drug-shortages.md) | `shortages.Lorazepam_Injection.current` | The packages of a medicine in shortage now | US Food and Drug Administration | `LTC_FDA_SHORTAGES · ORDER` |
+| [Car recalls](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/car-recalls.md) | `recalls.Ford_F_150_2021.do_not_drive` | A model's recalls that say not to drive it | US National Highway Traffic Safety Administration | `LTC_NHTSA_RECALLS · CHECK_OUT` |
+| [Known exploited](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/known-exploited.md) | `exploited.php.affecting` | The flaws attackers are using that affect your version | US Cybersecurity and Infrastructure Security Agency | `LTC_CISA_EXPLOITED · REVIEW` |
+| [Exchange rates](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/exchange-rates.md) | `rates.MXN` | What your currency is worth in another today | European Central Bank | `LTC_ECB_RATES · INVOICE` |
+| [Respiratory illness](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/respiratory-illness.md) | `illness.flu.percent` | The share of a state's emergency room visits that are flu | US Centers for Disease Control and Prevention | `LTC_CDC_ILLNESS · CHECK_IN` |
+
+They come in one package of their own, [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources):
+
+```bash
+composer require "hogansdesign/logictapcraft-sources:^0.2@beta"
+```
+
+**Opt-in:** a source is never read, offered or fetched until IT registers it. Once it is, a rule author tries its worked rules in the
+Practice Lane, on what it answers now, and takes a copy to change ([a Tapcraft Source](../guides/practice-lane.md#a-tapcraft-source)).
+Use one as it is, or copy it to start [a source of your own](#a-source-on-someone-elses-service).
+
 <!-- audience: adopter -->
 ## A data source is JSON
 
@@ -25,6 +49,10 @@ its text, and `NaN` is not read as 0.
 
 Logic Tapcraft reads and answers JSON only. XML, SOAP and other markup are not supported, and will not
 be: a source whose system answers in another form converts it to JSON in its `fetch()`.
+
+![The Practice Lane's DataSource Editor on the respiratory illness source. On the left, one value per row with its type, such as illness.state, Texas, Text, and illness.flu.percent, 5, Number. On the right, the JSON those rows build: an illness record holding state, week_ending and is_reported, and a record each for flu, covid and rsv.](../images/data-source.png)
+
+*A data source, both ways: the paths a rule reads on the left, the JSON they come from on the right. Shape yours like this and a rule can read it. This is the [Practice Lane's](../guides/practice-lane.md) DataSource Editor.*
 
 | Accepted | Refused (the message's `<path> is ...`) |
 |---|---|
@@ -166,19 +194,15 @@ from the data.
 ## A source on someone else's service
 
 A rule can read what another organization publishes (a city's office closures, a weather service, a
-regulator's list) as it reads your own data. A tap should never wait on that service, nor fail because it is
-down, so the work is split: **a timer downloads, a tap only reads.**
+regulator's list) as it reads your own data. A tap should not have to wait on that service, nor fail because it is
+down, so most split the work: **a timer downloads, a tap only reads.**
 
-**Some are already written, and free:** [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources), a package
-of its own, reads US weather alerts, drug shortages, car recalls, and the software flaws attackers are using, held to the
-versions you run. Take one as it is, or copy it to start yours:
+**Look first at [the Tapcraft Sources](#ready-to-tap-the-tapcraft-sources):** the one you need may be written. This section is how to write your own.
 
-```bash
-composer require "hogansdesign/logictapcraft-sources:^0.2@beta"
-```
-
-Each is a Tapcraft Source, ready to tap now: register it, and the Practice Lane offers its worked rules by its provider
-([a Tapcraft Source](../guides/practice-lane.md#a-tapcraft-source)). The rest of this section is how to write your own.
+**The short way, when one person can wait once:** a plain `DataSourceInterface` whose `fetch()` makes the call and whose
+`getCacheTTL()` says how long the answer is good for. The first to ask waits, and your `DataSourceService`'s cache answers everyone
+after. The exchange rates and the respiratory illness are written so, each in one class. Its price: when the copy runs out while the provider is down, there is none,
+and each tap waits out the timeout. When that matters, use the timer, below.
 
 ```text
 [ timer ]  Refresher ─ Breaker ─ your Feed ─→ the provider

@@ -1,8 +1,15 @@
 # Logic Tapcraft
 
-_Last updated: 2026-12-21 15:00:54 CST_
+_Last updated: 2026-12-21 21:21:43 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+
+**It comes as two packages:**
+
+| | What it is |
+|---|---|
+| **[Logic Tapcraft](https://github.com/HogansDesign/logictapcraft)** | **The core.** The rules engine, in PHP and JavaScript, with its Rule Editor and Practice Lane |
+| **[Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources)** | **Ready-made integrations.** Live public data your rules can read today: weather alerts, drug shortages, car recalls, exchange rates, respiratory illness, exploited software. Free, with no key. Use one as it is, extend it, or copy it to build your own ([see them all](docs/reference/data-sources.md#ready-to-tap-the-tapcraft-sources)) |
 
 Your app asks once, at a point in its execution it chooses (*may this request move to Approved?* is one
 such question). The rules for that point answer, in sequence, over the data your data sources supply:
@@ -10,6 +17,10 @@ block, warn or proceed, and the reactions that follow (a field locked, a warning
 yours called, which can reach any system you connect). The rules are configuration, stored in a database or in files: once your app asks at a
 point, the people who own its rules change them without a release. A rules engine for PHP and
 JavaScript.
+
+![The demo's Time Off Request form: Sam Rivera asks for 6 days of vacation. Beside it, Tapcraft says the request would go through with 1 warning, longer than quick approval, because request.days is 6 and policy.review_days is 5; below that, the rules it ran.](docs/images/demo-form.png)
+
+*The demo that ships: the form on the left is the app's, the answer on the right is the rules'. Each warning names the rule and the values behind it.*
 
 | | |
 |---|---|
@@ -20,13 +31,14 @@ JavaScript.
 Each evaluation of a tap is one synchronous pass over one snapshot of data, with no chaining inside it and a fixed set
 of verdicts; how far it reaches is your data sources' and handlers'. It is not a workflow engine, feature
 flags, access control or a no-code platform: see [*When not to use Logic Tapcraft*](docs/concepts/when-not-to-use.md),
-and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/neighbours.md)
-for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/cost.md).
+and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/neighbours.md)
+for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/cost.md).
 
 ## Try it
 
 ```bash
 composer require "hogansdesign/logictapcraft:^0.2@beta"                            # from Packagist; a beta, so @beta
+composer require "hogansdesign/logictapcraft-sources:^0.2@beta"                    # the ready-made integrations, if you want them
 vendor/bin/logictapcraft-demo                                                     # in the terminal
 php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php       # in a browser:
                                                                               # http://127.0.0.1:8787/logictapcraft/demo/
@@ -38,7 +50,7 @@ PHP 8.4 or later and nothing else: no PHP extension (`pdo_mysql` only for the My
 
 In the Tapcraft documentation, which ships in the package's [`docs/`](docs/) (start at [its index](docs/README.md)):
 
-- [**Getting Started: PHP**](docs/getting-started/php.md): evaluate a rule on the server
+- [**Getting Started: PHP**](docs/getting-started/php.md): evaluate a rule on the server, then one on live public data
 - [**Getting Started: JavaScript**](docs/getting-started/js.md): evaluate in the browser, with reactions
 
 ## What's in the package
@@ -62,7 +74,7 @@ A small core, maintained as PHP and JavaScript move on, and starter code given f
 but the languages; a security issue reported privately, through the repository's **Security** tab or to
 security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, to support@hogansdesign.net; a contribution, as
 `CONTRIBUTING.md` in the Tapcraft repository on GitHub says. See
-[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/maintenance.md), and which parts are
+[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md), and which parts are
 starter code, yours once copied, in [*Maintenance*](docs/concepts/maintenance.md).
 
 ## License

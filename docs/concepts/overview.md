@@ -1,18 +1,31 @@
 <!-- audience: adopter, author · depth: start -->
-<!-- summary: What Tapcraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports -->
+<!-- summary: What Tapcraft is, its two packages, what it is for, what sets it apart, who does what, its principles, the two ports -->
 # Logic Tapcraft — Overview
 
-_Last updated: 2026-12-20 10:47:51 CST_
+_Last updated: 2026-12-21 21:21:43 CST_
 
-Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The host asks once, at a point in its execution it chooses (`evaluate(type, area)`, with its
+Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+
+**It comes as two packages:**
+
+| | What it is |
+|---|---|
+| **[Logic Tapcraft](https://github.com/HogansDesign/logictapcraft)** | **The core.** The rules engine, in PHP and JavaScript, with its Rule Editor and Practice Lane |
+| **[Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources)** | **Ready-made integrations.** Live public data your rules can read today: weather alerts, drug shortages, car recalls, exchange rates, respiratory illness, exploited software. Free, with no key. Use one as it is, extend it, or copy it to build your own ([see them all](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources)) |
+
+The host asks once, at a point in its execution it chooses (`evaluate(type, area)`, with its
 data): may this go on, may this be sent, is this record complete? The Tap Rules for that point answer.
 Its rules run in sequence, a rule's sub-rules only when it holds, each reading the data the host
 supplied; together they reach one verdict, block, warn or proceed, with the reactions that follow, on
 the page or in a handler of the host's on the server, which can reach any system the host connects.
 
+![The demo's Time Off Request form: Sam Rivera asks for 6 days of vacation. Beside it, Tapcraft says the request would go through with 1 warning, longer than quick approval, because request.days is 6 and policy.review_days is 5; below that, the rules it ran.](../images/demo-form.png)
+
+*The demo that ships: the form on the left is the app's, the answer on the right is the rules'. Each warning names the rule and the values behind it.*
+
 **Why it exists.** What a point in a running process should accept changes more often than the code
 around it. IT taps the point once; after that a rule is added, changed or switched off as configuration, tried
-against cases first, with no release. It is one package (both engines, the Rule Editor, templates, samples and
+against cases first, with no release. The core is one package (both engines, the Rule Editor, templates, samples and
 documentation) that runs inside the host's own application, not a hosted service. Each tap does one bounded
 job: [when not to use Logic Tapcraft](when-not-to-use.md).
 
@@ -21,6 +34,26 @@ job: [when not to use Logic Tapcraft](when-not-to-use.md).
 > shapes its data for the engine. The engine knows nothing about any of them.
 
 ---
+
+## What it is for
+
+**You already have this form. Now change its rules without waiting for a release.**
+
+| You already have | Now a rule on it can ask | Ready to tap |
+|---|---|---|
+| A crew or delivery schedule | Is there severe weather in the counties we are going to? | [Weather alerts](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/weather-alerts.md) |
+| A medication order | Is it in shortage, and does any maker still have it? | [Drug shortages](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/drug-shortages.md) |
+| A vehicle check-out | Is there a recall that says not to drive this model? | [Car recalls](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/car-recalls.md) |
+| An invoice to a customer abroad | What is this price in their currency today? | [Exchange rates](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/exchange-rates.md) |
+| A visitor check-in | Is there more flu in our state than in the country? | [Respiratory illness](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/respiratory-illness.md) |
+| A release checklist | Do we run software with a flaw attackers are using? | [Known exploited](https://github.com/HogansDesign/logictapcraft-sources/blob/main/docs/known-exploited.md) |
+
+Each of those answers comes from an official public service, free and with no key: the **Tapcraft Sources**, each with
+worked rules to run and change. [What a rule reads in each](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources).
+
+**Your own data works the same way.** Whatever your app can load, a rule can read: a customer's limit before a checkout, a change
+record before a deploy, a moderation score before a model's answer is shown. Your developers tap the point once. After that,
+the people who own the rule change it: a new limit, a new warning, a date it starts.
 
 ## What it does
 
@@ -42,6 +75,8 @@ job: [when not to use Logic Tapcraft](when-not-to-use.md).
   script) or call the host's handlers on the server, as each reaction's action says.
 - The **verdict** tells the caller whether to block, which warnings to show, and whether any rule
   could not be evaluated.
+
+Each evaluation of a tap is one synchronous pass over that data; rules affect one another only through it.
 
 ### Reaching other systems
 
@@ -76,37 +111,6 @@ holds, never waited for: the worked example
 
 Rule authors edit bounded rules at the checkpoints IT has wired, on the data IT supplies. They do not
 write arbitrary logic: that stays code.
-
-## What it is for
-
-Any execution path with a moment worth influencing. The tap is the same `evaluate()` call wherever it
-sits; what it reaches is your data sources and handlers.
-
-| Path | The tap | What the rules read | What they decide | What follows |
-|---|---|---|---|---|
-| A handoff between teams | Before work moves to the next team | The ticket, its artifacts, the agreed checklist | Block until each boundary is met | The transition locked; the next team told |
-| Software delivery | Before a deploy step | Build metadata, the change record, a freeze calendar | Proceed, warn or block | A post to the team's chat; a change ticket opened |
-| Data import | Each record of a batch | Reference data, the last good import | Accept, flag or drop | The flagged records queued for review |
-| Online checkout | Before payment is taken | Stock, a fraud model's score, the customer's limits | Proceed or hold | The order held; the fraud desk told |
-| Clinic intake | When a form is submitted | Coverage from an eligibility service | Warn on a gap | The fields that need a call locked; the front desk paged |
-| Content publishing | Before a page goes live | The style and legal checklist, the asset's rights | Block or warn | The editor shown what is missing |
-| A device or game event | When a command or a quest step fires | The device's schedule, the player's state | Allow or refuse | Parts of the interface shown or hidden; the device's API called |
-| A model's prompt and answer | Before the prompt is sent, and when the answer returns | The prompt, the user's limits, a moderation score, the answer | Proceed, warn or block | The prompt redacted or rerouted; the exchange logged; the user warned |
-| A page hit counter | Each page view | The count so far, from your store | Proceed; warn past a threshold | A handler adds one; other taps' rules read the count |
-| A rule that changes by date | Any tap above | A regulation's effective date | Warn before it, restrict after it | The same reactions, with no release on the day |
-
-Each evaluation of a tap is one synchronous pass; rules affect one another only through your data, as the hit
-counter does ([when not to use Tapcraft](when-not-to-use.md)).
-
-Inside one application, the demo's time-off request:
-
-| Team (example) | Typical rule |
-|---|---|
-| Employees | Required details before a request is submitted |
-| Managers | Required data is present before a manager reviews it |
-| Approvals | Dates, cover and balance are in line before a request is approved |
-| Payroll | Paid hours match the approved leave before payroll runs |
-| Any role | Fields become read-only for one role at one status |
 
 ## Who does what
 
@@ -167,5 +171,6 @@ in them runs or is served unless the host mounts it.
 - [Be careful: this is real power](real-power.md): read it before your first rule goes live
 - [Evaluation model](evaluation-model.md): how a tap's rules reach a verdict
 - [When not to use Tapcraft](when-not-to-use.md): the narrow job, and when logic belongs in code
+- [Data sources ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources): what your rules can read today
 - [Glossary](glossary.md)
 - [Rule authoring](../guides/rule-authoring.md)

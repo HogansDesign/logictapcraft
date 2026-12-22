@@ -2,7 +2,7 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-21 00:42:27 CST_
+_Last updated: 2026-12-21 21:21:43 CST_
 
 A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
@@ -18,6 +18,10 @@ an evaluation (PHP or JS) ──▶ its result, as always
                                    ▲
            Rule Hits report ───────┘  never met · met hardest · blocking most · sub-rules failing most · slowest
 ```
+
+![The Rule Hits report with Blocking most open. Five cards count the rules never met, met hardest, blocking most, sub-rules failing most and slowest. Below, a table ranks the rules by how often they blocked: rule 1 stopped 23 of 127 runs, 18%; rule 5 stopped 15, 12%; rule 2 stopped 3, 2%.](../images/rule-hits.png)
+
+*The report on sample data: requests sent through the demo's form. Rule 1 said no most often, so it is the first one to check. The rules never met here belong to other samples that no one ran.*
 
 ## Switch it on
 

@@ -1,10 +1,10 @@
 <!-- audience: adopter · depth: start -->
-<!-- summary: Install, both demos, a first rule on the server, wiring it in, what's ready-made and what's starter code -->
+<!-- summary: Install, both demos, a first rule, a rule on live public data, wiring it in, ready-made and starter code -->
 # Getting Started: PHP
 
-_Last updated: 2026-12-21 15:00:54 CST_
+_Last updated: 2026-12-21 18:52:06 CST_
 
-Logic Tapcraft installs with Composer. The one package carries both engines (PHP and JavaScript), the
+Logic Tapcraft installs with Composer. The core package carries both engines (PHP and JavaScript), the
 demo, ready-made rule stores and controllers, and starter code you take and alter. It needs PHP 8.4 or later and
 nothing else: no PHP extension (`pdo_mysql` only for the MySQL rule store), web server, database or Node.
 Rules are JSON, and your store holds them as you choose.
@@ -20,6 +20,9 @@ composer require "hogansdesign/logictapcraft:^0.2@beta"
 ```
 
 Tapcraft is in beta, so the constraint says `@beta`: Composer installs only stable versions unless asked.
+
+That is the core. The ready-made integrations (weather, recalls, exchange rates and more) are a second package, [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources),
+which you add in [step 4](#4-let-a-rule-read-the-real-world).
 
 ## 2. Try it
 
@@ -79,13 +82,69 @@ verdict), `conclusion_notice`, `warnings`, `evaluations`, and `engine_error` whe
 **Always check `engine_error` as well as the verdict:** it means a check didn't happen, never that
 it passed. A rule that could not run never blocks, so `engine_error` can come with `success: true`.
 
-## 4. Wire it into your app
+## 4. Let a rule read the real world
+
+That rule read numbers you typed. This one reads what the US Centers for Disease Control and Prevention published this week: a visitor
+checks in, and the rule asks whether there is more flu in the state than in the country. Add the free
+[Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources) (they need PHP's curl extension):
+
+```bash
+composer require "hogansdesign/logictapcraft-sources:^0.2@beta"
+```
+
+Save this as `try-live.php` beside `vendor/` and run `php try-live.php`:
+
+<!-- checked: try-live.php -->
+```php
+<?php
+
+require __DIR__ . '/vendor/autoload.php';
+
+use LogicTapcraft\Models\Rule;
+use LogicTapcraft\Services\DataSourceService;
+use LogicTapcraft\Services\EvaluationMethod;
+use LogicTapcraft\Services\LogicTapcraftService;
+use LogicTapcraft\Sources\RespiratoryIllness\RespiratoryIllnessSource;
+use Psr\Log\NullLogger;
+
+$logger = new NullLogger();
+$dataSources = new DataSourceService($logger);
+$dataSources->register(new RespiratoryIllnessSource());
+
+$rules = [Rule::fromArray([
+    'active' => 1, 'type' => 'VISITOR', 'area' => 'CHECK_IN', 'sequence' => 1,
+    'target' => ['illness.flu.percent'], 'operator_name' => 'num_<=', 'criteria' => ['{{ illness.flu.us }}'],
+    'on_fail' => 'WARN', 'on_pass' => 'CONTINUE', 'warn' => 'More flu here than in the country. Offer a mask.',
+    'pass' => 'No more flu here than in the country.', 'fail' => 'More flu here than in the country.',
+])];
+
+$data = ['illness' => $dataSources->load('illness', ['foreign_key' => 'Texas'])];   // your state, by its name
+$result = (new LogicTapcraftService(new EvaluationMethod($logger), $logger, $rules, $data))->runEvaluation();
+
+echo "Flu: {$data['illness']['flu']['percent']}% of emergency room visits, {$data['illness']['flu']['us']}% in the country", PHP_EOL;
+echo isset($result['engine_error']) ? 'Not checked' : ($result['warnings'][0]['message'] ?? 'Nothing to warn about'), PHP_EOL;
+```
+
+For the week that ended December 12, 2026, it prints:
+
+<!-- checked: live output -->
+```text
+Flu: 5% of emergency room visits, 3.4% in the country
+More flu here than in the country. Offer a mask.
+```
+
+Nothing about that rule is special: it names a path, as the first one did. Weather, drug shortages, car recalls, exchange rates and
+the software flaws attackers are using are ready the same way:
+[all of them, and what a rule reads in each](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources).
+
+## 5. Wire it into your app
 
 The order on the server is always the same: **load the data, fetch the Tap Rules, evaluate,
 act on the answer.**
 
 | You need | Use | Where |
 |---|---|---|
+| Public data, ready now: weather, recalls, exchange rates and more | The Tapcraft Sources, each registered with your `DataSourceService` in a line | [Data sources › ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources) |
 | Your data, fetched and cached | `DataSourceService` over your own `DataSourceInterface` sources, or `FileDataSource` for a folder of JSON or CSV, or one JSON file of records by key | [Data sources](../reference/data-sources.md) |
 | Where the rules and the data files are, per environment | The PHP configuration, from `templates/logictapcraft.config.php.dist` | [PHP configuration](../reference/php-config.md) |
 | Rules from a store | `Repositories\RuleRepository` (MySQL over your PDO), `Repositories\JsonFileRuleRepository` (one JSON file), or your own: a `RuleSourceInterface` (one method, `tapRules()`) to evaluate, a `RuleRepositoryInterface` for the Rule Editor too; `Config\Services` builds the one your config names | [PHP engine › the rule stores](../reference/php-engine.md#the-rule-stores), [PHP configuration](../reference/php-config.md) |
@@ -96,7 +155,7 @@ act on the answer.**
 | What to do with the answer | `RESTRICT` stops, `WARN` informs, `LOG` records | [Integrating a host](../guides/integrating-a-host.md) |
 | Your own code checked | The adopter kit, in your own PHPUnit suite: your data sources, rule store and wiring held to what the engine reads them by, and your rules' cases run in your CI | the package's `testing/README.md`; [testing your implementation](../guides/testing-your-implementation.md) |
 
-## 5. What's ready-made, and what's starter code
+## 6. What's ready-made, and what's starter code
 
 All of `src/` is the stable API, including these ready-made pieces. Use them as they are, or write
 your own against the same interface:
@@ -114,7 +173,7 @@ your own against the same interface:
 | `src/Controllers/PracticeController.php` | Every route of [the Practice Lane](../guides/practice-lane.md#the-practice-store), over the practice store and its data source |
 
 **Starter code** ships as working examples to copy into your own app and change as you wish; it isn't
-the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/maintenance.md)):
+the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md)):
 
 | Starter | What it is |
 |---|---|
@@ -134,4 +193,5 @@ from the config's hard-coded `access` and `$services->access(…)` ([access](../
 
 - [Be careful: this is real power](../concepts/real-power.md): read it before your first rule goes live
 - [Getting Started: JavaScript](js.md): the same rules in the browser, with reactions
+- [The sources ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources), each with worked rules to start from
 - [Rule authoring](../guides/rule-authoring.md) and the [operators](../reference/operators.md)

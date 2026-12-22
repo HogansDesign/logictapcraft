@@ -2,13 +2,19 @@
 <!-- summary: The index: where to start, the guides and the reference, and the docs by task -->
 # Logic Tapcraft Documentation
 
-_Last updated: 2026-12-21 23:05:00 CST_
+_Last updated: 2026-12-21 19:02:50 CST_
 
-Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. The
-rules are configuration: run at the point the host tapped, and answered with the name of the rule that decided and
-why. It ships as a JavaScript engine and a PHP
-engine that share one rule contract, in one Composer package. Start with the
-[overview](concepts/overview.md), then [Getting Started](getting-started/php.md).
+Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+
+**It comes as two packages:**
+
+| | What it is |
+|---|---|
+| **[Logic Tapcraft](https://github.com/HogansDesign/logictapcraft)** | **The core.** The rules engine, in PHP and JavaScript, with its Rule Editor and Practice Lane |
+| **[Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources)** | **Ready-made integrations.** Live public data your rules can read today: weather alerts, drug shortages, car recalls, exchange rates, respiratory illness, exploited software. Free, with no key. Use one as it is, extend it, or copy it to build your own ([see them all](reference/data-sources.md#ready-to-tap-the-tapcraft-sources)) |
+
+The rules are configuration: run at the point the host tapped, and answered with the name of the rule that decided and why. Both
+engines share one rule contract. Start with the [overview](concepts/overview.md), then [Getting Started](getting-started/php.md).
 
 > The examples in these docs are illustrations of how a host shapes its data. They are not part of
 > the engine.
@@ -19,9 +25,9 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | Page | What it holds | For |
 |---|---|---|
-| [Logic Tapcraft — Overview](concepts/overview.md) | What Tapcraft is, reaching other systems, what sets it apart, who does what, its principles, the two ports | adopter, author |
+| [Logic Tapcraft — Overview](concepts/overview.md) | What Tapcraft is, its two packages, what it is for, what sets it apart, who does what, its principles, the two ports | adopter, author |
 | [Be Careful: This Is Real Power](concepts/real-power.md) | How far a mistaken rule reaches, how a stopping rule lets work through, and the habits that prevent both | adopter, author |
-| [Getting Started: PHP](getting-started/php.md) | Install, both demos, a first rule on the server, wiring it in, what's ready-made and what's starter code | adopter |
+| [Getting Started: PHP](getting-started/php.md) | Install, both demos, a first rule, a rule on live public data, wiring it in, ready-made and starter code | adopter |
 | [Getting Started: JavaScript](getting-started/js.md) | Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor | adopter |
 | [Integrating a Host](guides/integrating-a-host.md) | Wired areas, building the context, calling the engine, acting on and reporting the result | adopter |
 | [Rule Authoring](guides/rule-authoring.md) | Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run | adopter, author |
@@ -51,7 +57,7 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | Page | What it holds | For |
 |---|---|---|
-| [Data Sources](reference/data-sources.md) | A data source is JSON: a source that can't be had, paths, kinds of source, the loader's backend contract | adopter, author |
+| [Data Sources](reference/data-sources.md) | The sources ready to tap, a source is JSON, one that can't be had, paths, kinds, the loader's backend contract | adopter, author |
 | [Glossary](concepts/glossary.md) | The terms, defined once | adopter, author |
 | [HTTP API](reference/http-api.md) | The Rule Editor's routes, the data and tap-rules endpoints, evaluation, rule administration, the OpenAPI spec | adopter |
 | [JavaScript Engine](reference/js-engine.md) | `createLogicTapcraft`, its configuration and transport, `Rule`, `RuleManager`, `DataLoader`, rules from a file | adopter |
@@ -68,14 +74,15 @@ engine that share one rule contract, in one Composer package. Start with the
 
 | I want to… | Read |
 |---|---|
-| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/maintenance.md) |
-| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.1/about/neighbours.md) |
+| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md) |
+| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/neighbours.md) |
 | Run the same rules in the browser and on the server | [Two engines, one verdict](concepts/two-engines.md) → [Getting Started: JavaScript](getting-started/js.md) |
 | Install it and try it | [Getting Started: PHP](getting-started/php.md) · [JavaScript](getting-started/js.md) |
 | Say where the rules and the data files are | [PHP configuration](reference/php-config.md) · [JS configuration](reference/js-engine.md#tapcraft-configuration) |
 | Understand how a rule decides | [Evaluation model](concepts/evaluation-model.md) |
 | Look up a column, an operator, a reaction or a term | [Rule schema](reference/rule-schema.md) · [Operators](reference/operators.md) · [Reactions](reference/reactions.md) · [Glossary](concepts/glossary.md) |
-| Give the rules data | [Data sources](reference/data-sources.md) |
+| Use a ready-made integration: weather, drug shortages, recalls, exchange rates, illness, exploited software | [The Tapcraft Sources](reference/data-sources.md#ready-to-tap-the-tapcraft-sources) → [try one on live data](getting-started/php.md#4-let-a-rule-read-the-real-world) |
+| Give the rules data of my own | [Data sources](reference/data-sources.md) |
 | Run it on the server, or over HTTP | [PHP engine](reference/php-engine.md) · [HTTP API](reference/http-api.md) |
 | Test my rules, or my rule store | [Testing rules](guides/testing-rules.md) |
 | Know what can go wrong before a rule goes live | [Be careful: this is real power](concepts/real-power.md) |
