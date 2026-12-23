@@ -13,7 +13,7 @@ use stdClass;
  * What a data source must be: JSON. null, true and false, a finite number, text that is valid
  * Unicode, a list, or an object (an array with keys, or a plain stdClass) of these, nested at most
  * MAX_DEPTH levels. Anything else (an object of a class, a resource, NAN or INF, text that is not
- * UTF-8) is refused, naming where it is, so both engines read the same data the same way. Mirrors
+ * UTF-8, a key that starts with NUL) is refused, naming where it is, so both engines read the same data the same way. Mirrors
  * jsonProblem() in the JS engine's engine/values.js: the same checks, the same messages.
  */
 final class JsonData
@@ -44,6 +44,9 @@ final class JsonData
             foreach ((array) $value as $key => $item) {
                 if (is_string($key) && preg_match('//u', $key) !== 1) {
                     return "$path has a key that is not valid Unicode";
+                }
+                if (is_string($key) && str_starts_with($key, "\0")) {
+                    return "$path has a key that starts with NUL";   // JSON allows it; PHP has no such property name
                 }
                 $problem = self::problem($item, "$path.$key", $depth + 1);
                 if ($problem !== null) {

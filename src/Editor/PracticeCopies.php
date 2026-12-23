@@ -237,6 +237,7 @@ final class PracticeCopies
     {
         $out = clone $kept;
         foreach (get_object_vars($given) as $name => $value) {
+            $name = (string) $name;   // a field named with a number ("0") is read back as an int
             if (!property_exists($out, $name)) {
                 $out->$name = $value;
                 $added += self::values($value);

@@ -10,6 +10,7 @@ declare(strict_types=1);
  * .github/workflows/pull-request.yml. A release reaches main in two hops: a release/<version> branch into
  * stage, then stage into main.
  *
+ *   into either:  from a branch of this repository, never a fork's, whatever that branch is called
  *   into main:   only from stage
  *   into stage:  release/<version> a beta or a release, never an alpha; CHANGELOG.md's newest version is it,
  *                                  nothing under [Unreleased], newer than the base's; coverage/TEST-SUMMARY.md says
@@ -17,9 +18,9 @@ declare(strict_types=1);
  *
  * The workflow gathers the facts git holds; this file reads them and decides, and reaches nothing else:
  *
- *   php .github/pull-request-check.php <into> <branch> <tags> <base-changelog>
+ *   php .github/pull-request-check.php <into> <branch> <from> <tags> <base-changelog>
  *
- * <tags> is a file of one name a line, <base-changelog> the base branch's CHANGELOG.md (an
+ * <from> is here (a branch of this repository) or fork, <tags> is a file of one name a line, <base-changelog> the base branch's CHANGELOG.md (an
  * empty file when it has none); CHANGELOG.md and coverage/TEST-SUMMARY.md are read from the working directory,
  * the pull request's tree. Exit 0 and one line when the pull request is in form, else exit 1 and each problem.
  * It installs nothing: the workflow's next job installs a release as an adopter would, and runs it.
@@ -33,12 +34,16 @@ final class PullRequestCheck
     private const string RELEASE_HEADING = '/^## \[(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\] - \d{4}-\d{2}-\d{2}$/m';
 
     /**
+     * @param bool $fork whether the branch is a fork's: it may carry any name, stage's or a release's too
      * @param list<string> $tags the repository's tags
      * @return list<string> why the pull request may not merge, each one line; empty when it may
      */
-    public static function problems(string $into, string $branch, array $tags, string $baseChangelog,
+    public static function problems(string $into, string $branch, bool $fork, array $tags, string $baseChangelog,
         ?string $changelog, ?string $summary): array
     {
+        if ($fork) {
+            return ["a pull request into {$into} comes from this repository's own branches, not from a fork: a change proposed from one is read, and never merged here"];
+        }
         if ($into === 'main') {
             return $branch === 'stage' ? [] : ["main takes a pull request from stage alone, not from {$branch}"];
         }
@@ -112,14 +117,14 @@ final class PullRequestCheck
     /** @param list<string> $argv @return int the exit code */
     public static function main(array $argv): int
     {
-        if (count($argv) !== 5) {
-            fwrite(STDERR, "usage: php .github/pull-request-check.php <into> <branch> <tags> <base-changelog>\n");
+        if (count($argv) !== 6 || !in_array($argv[3], ['here', 'fork'], true)) {
+            fwrite(STDERR, "usage: php .github/pull-request-check.php <into> <branch> <here | fork> <tags> <base-changelog>\n");
             return 2;
         }
-        [, $into, $branch, $tagsFile, $baseFile] = $argv;
+        [, $into, $branch, $from, $tagsFile, $baseFile] = $argv;
         $lines = static fn(string $file): array => array_values(array_filter(array_map('trim', file($file) ?: []), 'strlen'));
         $read = static fn(string $file): ?string => is_file($file) ? (string) file_get_contents($file) : null;
-        $problems = self::problems($into, $branch, $lines($tagsFile), (string) $read($baseFile),
+        $problems = self::problems($into, $branch, $from === 'fork', $lines($tagsFile), (string) $read($baseFile),
             $read('CHANGELOG.md'), $read('coverage/TEST-SUMMARY.md'));
         if ($problems === []) {
             echo "PULL REQUEST CHECK OK: {$branch} into {$into}\n";

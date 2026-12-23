@@ -210,6 +210,21 @@ final class PracticeControllerTest extends PracticeTestCase
     }
 
     #[Test]
+    public function anImportMergesAFieldNamedWithANumber(): void
+    {
+        $store = $this->store();
+        $import = fn (string $data): array => $this->controller($store)->handle('POST', 'import',
+            '{"rules":[' . json_encode(self::RULE) . '],"data":' . $data . '}', self::JSON);
+
+        self::assertSame(200, $import('{"order":{"items":{"0":{"sku":"A"}}}}')[0]);
+        [$status, $body] = $import('{"order":{"items":{"0":{"sku":"B","qty":2},"1":{"sku":"C"}}}}');
+
+        self::assertSame(200, $status, (string) json_encode($body));
+        self::assertSame(2, $body['added'], 'qty, and item 1');
+        self::assertSame('{"order":{"items":{"0":{"sku":"A","qty":2},"1":{"sku":"C"}}}}', json_encode($store->practiceData()->find(self::user())['data']), 'what was held is kept');
+    }
+
+    #[Test]
     public function evaluateAnswersWhatThePhpEngineLoggedAtTheLevelsAskedAsTheHostsLoggerGotIt(): void
     {
         $store = $this->store();

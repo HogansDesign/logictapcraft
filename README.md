@@ -1,8 +1,12 @@
 # Logic Tapcraft
 
-_Last updated: 2026-12-21 21:21:43 CST_
+_Last updated: 2026-12-23 14:19:00 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+
+> **If you stumbled in here, introduce yourself.** Take this, use it, build on it. All I ask is that you treat it as a
+> relay and not a race: if you get ahead, reach back and bring the rest of us along.
+> [Come say hello](https://github.com/HogansDesign/logictapcraft/discussions).
 
 **It comes as two packages:**
 
@@ -31,8 +35,8 @@ JavaScript.
 Each evaluation of a tap is one synchronous pass over one snapshot of data, with no chaining inside it and a fixed set
 of verdicts; how far it reaches is your data sources' and handlers'. It is not a workflow engine, feature
 flags, access control or a no-code platform: see [*When not to use Logic Tapcraft*](docs/concepts/when-not-to-use.md),
-and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/neighbours.md)
-for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/cost.md).
+and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/neighbours.md)
+for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/cost.md).
 
 ## Try it
 
@@ -72,9 +76,10 @@ In the Tapcraft documentation, which ships in the package's [`docs/`](docs/) (st
 
 A small core, maintained as PHP and JavaScript move on, and starter code given freely; no dependencies
 but the languages; a security issue reported privately, through the repository's **Security** tab or to
-security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, to support@hogansdesign.net; a contribution, as
+security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, in
+[Discussions](https://github.com/HogansDesign/logictapcraft/discussions) or to support@hogansdesign.net; a contribution, as
 `CONTRIBUTING.md` in the Tapcraft repository on GitHub says. See
-[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md), and which parts are
+[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md), and which parts are
 starter code, yours once copied, in [*Maintenance*](docs/concepts/maintenance.md).
 
 ## License

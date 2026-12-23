@@ -3,6 +3,9 @@
 
 blank_issues_enabled: false
 contact_links:
+  - name: A question, or just hello
+    url: https://github.com/HogansDesign/logictapcraft/discussions
+    about: Ask, or introduce yourself, in Tapcraft's Discussions.
   - name: A security issue
     url: https://github.com/HogansDesign/logictapcraft/security/advisories/new
     about: Please report it privately, or email security@hogansdesign.net.

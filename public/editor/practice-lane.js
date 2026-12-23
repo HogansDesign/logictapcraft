@@ -452,10 +452,10 @@ export class PracticeLane {
      * The saved data source, read from the store each time it is needed: {data, updated_by, …}, or null
      * when none is saved. A store that can't be read is thrown, in words.
      */
-    async loadData() {
+    async loadData(box = this.box) {
         // A sandbox's data is its own, kept by the host for this tab; Personal's is the student's data source.
-        const { ok, status, body } = this.box
-            ? await this.request('sandbox_data', { method: 'POST', body: JSON.stringify(this.sandboxOf(this.box.choice)) })
+        const { ok, status, body } = box
+            ? await this.request('sandbox_data', { method: 'POST', body: JSON.stringify(this.sandboxOf(box.choice)) })
             : await this.request('data');
         if (!ok) throw new Error(body?.error ?? `answered ${status}`);
         return body?.data ? body : null;
@@ -540,20 +540,26 @@ export class PracticeLane {
     /**
      * The Practice Lane DataSource: the saved data source, read as the button is clicked, in a modal with
      * its own Save; none saved yet, the modal opens empty. A store that can't be read is said in Run it.
+     * What it opened on, Personal or a sandbox, is what it saves to, whatever the lane shows by then; an answer
+     * that comes once the lane has moved on is left unshown.
      */
     async openData() {
+        const box = this.box;
+        const moved = () => this.box?.choice !== box?.choice;
         let saved;
         try {
-            saved = await this.loadData();
+            saved = await this.loadData(box);
         } catch (e) {
+            if (moved()) return null;
             this.run.say(`The Practice Lane DataSource could not be read: ${e.message}`);
             return null;
         }
+        if (moved()) return null;
         return openDataSource({
             data: saved?.data ?? {},
             docs: this.docs,
-            save: (data) => (this.box
-                ? this.request('sandbox_data', { method: 'POST', body: JSON.stringify({ ...this.sandboxOf(this.box.choice), data }) })
+            save: (data) => (box
+                ? this.request('sandbox_data', { method: 'POST', body: JSON.stringify({ ...this.sandboxOf(box.choice), data }) })
                 : this.request('data', { method: 'POST', body: JSON.stringify({ data }) })),
             onSaved: () => {},
         });

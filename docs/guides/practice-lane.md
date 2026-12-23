@@ -2,7 +2,7 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-21 21:33:59 CST_
+_Last updated: 2026-12-23 15:05:45 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
@@ -133,7 +133,8 @@ modal opens:
 author changes a value, adds their own with **+ Add a value** and takes any out with **×**; they never
 type JSON. Beside the rows (under them when the page is narrow), the **Practice Data Source** shows the
 data built from them, one record per source, exactly what Run it sends to both engines. **Save** writes it
-(`POST {practice}/data {data}`); while a row is wrong it waits, saying how many to fix.
+(`POST {practice}/data {data}`); while a row is wrong it waits, saying how many to fix. It saves to what it
+opened on, Personal or a sandbox, whatever the lane shows by then.
 
 | Type | Typed as | Read as | Refused |
 |---|---|---|---|

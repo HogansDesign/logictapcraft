@@ -39,8 +39,9 @@ namespace LogicTapcraft\Services;
  * fast, so that both reach the same verdict on the rest. A value is matched only up to VALUE_MAX characters.
  *
  * pcre() writes a shared pattern for PCRE so it means what it means in JavaScript: `.` leaves out
- * the four line ends JavaScript's does, `\s` / `\S` cover JavaScript's whitespace, and `\d`, `\w` and
- * `\b` stay ASCII (PHP's u modifier would make them Unicode; JavaScript's never are).
+ * the four line ends JavaScript's does, `\s` / `\S` cover JavaScript's whitespace, `\d`, `\w` and
+ * `\b` stay ASCII (PHP's u modifier would make them Unicode; JavaScript's never are), and a class that opens
+ * with `.`, `:` or `=` (`[.,.]`) stays its characters, never PCRE's POSIX class.
  */
 final class Pattern
 {
@@ -576,7 +577,8 @@ final class Pattern
                 $prev = null;
                 continue;
             } else {
-                $out .= $ch === '~' ? '\\~' : $ch;
+                // PCRE takes a [ right before . : or = for the start of a POSIX class ([:alpha:]): the character is escaped there.
+                $out .= $ch === '~' || ($out === '[' && str_contains('.:=', $ch)) ? '\\' . $ch : $ch;
                 $single = self::codePoint($ch);
             }
             if ($single !== null) {

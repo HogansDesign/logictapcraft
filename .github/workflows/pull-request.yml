@@ -28,12 +28,13 @@ jobs:
         env:
           INTO: ${{ github.event.pull_request.base.ref }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
+          FROM: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'here' || 'fork' }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch -q --tags origin
           git tag -l > "$RUNNER_TEMP/tags.txt"
           git show "$BASE:CHANGELOG.md" > "$RUNNER_TEMP/base.md" 2> /dev/null || : > "$RUNNER_TEMP/base.md"
-          php .github/pull-request-check.php "$INTO" "$BRANCH" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
+          php .github/pull-request-check.php "$INTO" "$BRANCH" "$FROM" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
 
   install:
     name: installs and runs
