@@ -2,7 +2,7 @@
 # Copyright 2026 James F. Hogan, Jr.
 
 name: An idea
-description: Something you'd like LogicTapcraft to do, or do differently.
+description: Something you'd like Tapcraft to do, or do differently.
 labels: [enhancement]
 body:
   - type: textarea

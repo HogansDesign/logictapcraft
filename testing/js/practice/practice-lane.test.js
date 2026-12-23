@@ -461,6 +461,37 @@ test('a sandbox that opens after the student picked Personal is never shown: the
     assert.equal(pick(root).value, PERSONAL_PICK(root));
 });
 
+test('the DataSource Editor saves to what it opened on: Personal\'s data never lands in a sandbox opened behind it', async () => {
+    const { root, state } = await openLane({ data: { order: { total: 1 } }, sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    const gate = held();
+    state.hold = { action: 'sandbox', until: gate.until };
+    change(pick(root), 'recalls');
+    click(button(root.querySelector('.ltc-lane-run'), 'DataSource Editor'));
+    await until(() => dialog(), 'the editor, on Personal');
+    gate.release();
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox, behind it');
+    state.data = null;
+    click(button(dialog(), 'Save'));
+    await until(() => document.querySelector('.ltc-data-status').textContent.startsWith('Saved'), 'the save');
+
+    assert.deepEqual(state.data, { order: { total: 1 } }, 'saved to Personal');
+    assert.deepEqual(Object.values(state.sandboxes)[0].data, { recalls: { is_stale: false }, trip: { car: 'Ford_F_150_2021' } }, 'the sandbox as it opened');
+});
+
+test('a sandbox\'s data that comes after the student went to Personal opens no editor there', async () => {
+    const { root, lane, state } = await openLane({ sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(pick(root), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    const gate = held();
+    state.hold = { action: 'sandbox_data', until: gate.until };
+    const opening = lane.openData();
+    change(pick(root), PERSONAL_PICK(root));
+    gate.release();
+
+    assert.equal(await opening, null);
+    assert.equal(dialog(), null, 'the late answer left unshown');
+});
+
 test('a pick that opens no sandbox puts the picker back on what the lane shows', async () => {
     const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
     state.sourceDown = true;

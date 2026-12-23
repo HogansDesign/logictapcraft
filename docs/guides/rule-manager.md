@@ -2,7 +2,7 @@
 <!-- summary: The Rule Editor as shipped: its features, deploying, export and import, sequences, validation on save -->
 # Rule Manager
 
-_Last updated: 2026-12-21 21:21:43 CST_
+_Last updated: 2026-12-23 15:05:45 CST_
 
 Rule Manager (the Rule Editor) is where rules are entered, changed, tried, switched on and retired.
 It ships in the package as starter code: an example to lift and shift into your own host (leave it in
@@ -107,7 +107,10 @@ list shows them in that order, which is the order they run.
 
 **Save** (or Enter) and a delete each send one request. A second press while
 it is on its way (a double-click, a second Enter) sends nothing, and the button reads **Saving…** until
-the server answers; refused or saved, it works again.
+the server answers; refused or saved, it works again. Until then the open rule is held as it was sent, and no
+other rule opens: the answer reaches the form it came from, and never closes another. Switches pressed in the
+list are saved one at a time, in the order pressed, so a quick second one keeps the first.
+A press straight from typing counts: the form redraws once the press is over, never under it.
 
 **One author at a time.** Two saves into one set at the same moment are taken in turn by the starter
 MySQL store (`RuleRepository` locks the set while it numbers it), so the set stays whole, 1 … n; the

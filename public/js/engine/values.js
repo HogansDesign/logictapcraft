@@ -180,7 +180,7 @@ const LONE_SURROGATE = /\p{Surrogate}/u;
 /**
  * What a data source must be: JSON. null, true and false, a finite number, text that is valid
  * Unicode, an array, or a plain object of these, nested at most JSON_MAX_DEPTH levels. Anything else
- * (undefined, a function, a Date or other class instance, NaN or Infinity, a bigint) is refused,
+ * (undefined, a function, a Date or other class instance, NaN or Infinity, a bigint, a key that starts with NUL) is refused,
  * naming where it is. Returns a copy built from JSON's values alone, so an evaluation reads the data
  * as it was when it started, whatever the page does to its own objects meanwhile. Mirrors
  * Services/JsonData in the PHP port: the same checks, the same messages.
@@ -210,6 +210,8 @@ export function jsonCopy(value, path, depth = 1) {
         const copy = {};
         for (const key of Object.keys(value)) {
             if (LONE_SURROGATE.test(key)) throw new LogicTapcraftError(`${path} has a key that is not valid Unicode`);
+            // JSON allows it, but the PHP port has no such property name: refused alike in both.
+            if (key.startsWith('\0')) throw new LogicTapcraftError(`${path} has a key that starts with NUL`);
             // Defined, not assigned: a "__proto__" key stays a key, as JSON.parse keeps it.
             Object.defineProperty(copy, key, { value: jsonCopy(value[key], `${path}.${key}`, depth + 1), enumerable: true, writable: true, configurable: true });
         }

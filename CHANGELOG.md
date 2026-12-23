@@ -7,6 +7,28 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.4] - 2026-12-23
+
+### Changed
+
+- **Questions have a place of their own:** Tapcraft's Discussions on GitHub, for both packages, or support@hogansdesign.net as before. The
+  README opens with a welcome that leads there, and an issue is for a bug, an operator you'd like or an idea.
+
+### Fixed
+
+- **A `regex` whose class opens with `.`, `:` or `=`, and closes with it too, decides in PHP as it does in the browser:** `[.,.]` or `[:;:]`
+  dropped its rule on the server, so a `RESTRICT` there blocked nothing.
+- **One key that starts with the NUL character no longer switches off every rule on the server.** Its data source alone is refused, in both
+  engines, `has a key that starts with NUL`; the rules that read it drop out, and the rest still apply.
+- **The data sources page says how the browser reads a source kept fresh by a timer:** load it with `{cache: false}`, or a page left open keeps its first answer.
+- **A slow save in the Rule Editor no longer closes another rule's form, its edits lost.** Until a save or a delete is answered, the open
+  rule is held as it was sent and no other opens.
+- **The first press of Save (or Enter) after typing a sequence in the Rule Editor saves.** The form was redrawn under the press, which did
+  nothing and said nothing.
+- **Two switches pressed quickly on one rule are both kept.** The second put the first back, and both said "switched on".
+- **The Practice Lane's DataSource Editor saves to what it opened on.** Personal data could be saved into a sandbox that opened behind it.
+- **An import into the Practice Lane takes a field named with a number** (`order.items.0`) its data source already holds: it answered `500`.
+
 ## [0.2.0-beta.3] - 2026-12-21
 
 ### Changed
@@ -232,7 +254,8 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.3...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.4...HEAD
+[0.2.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.4
 [0.2.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.3
 [0.2.0-beta.2]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.1
