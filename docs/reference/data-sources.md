@@ -2,7 +2,7 @@
 <!-- summary: The sources ready to tap, a source is JSON, one that can't be had, paths, kinds, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-21 21:25:26 CST_
+_Last updated: 2026-12-23 14:54:19 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -58,7 +58,7 @@ be: a source whose system answers in another form converts it to JSON in its `fe
 |---|---|
 | `null`, `true`, `false` | `undefined`, a function, a `bigint` or a symbol (JS): `is undefined, not a JSON value`, `is a function, ...` |
 | A finite number | `NaN`, `Infinity`, `-Infinity` (`NAN`, `INF` in PHP): `is NaN, not a finite number` |
-| Text that is valid Unicode | Text that is not UTF-8 (PHP: a latin1 database driver, a CSV saved by Excel) or holds half a character (JS): `is text that is not valid Unicode`; a key the same: `has a key that is not valid Unicode` |
+| Text that is valid Unicode | Text that is not UTF-8 (PHP: a latin1 database driver, a CSV saved by Excel) or holds half a character (JS): `is text that is not valid Unicode`; a key the same: `has a key that is not valid Unicode`. A key that starts with the NUL character (`"\u0000a"`): `has a key that starts with NUL` |
 | A list, and an object: a plain object (JS); an array with keys or a `stdClass` (PHP) | An object of any class (`Date`, `Map`, `DateTimeImmutable`, a closure): `is an object of class Date, not a JSON value` |
 | Lists and objects nested up to 100 levels, the source itself level 1 | Deeper, or a cycle (JS): `is nested deeper than 100 levels` |
 
@@ -159,7 +159,7 @@ logicTapcraft.setDataSources({
 | **Base** | The host, on every evaluation | — | `request`: the serialized form |
 | **Loader** | `logicTapcraft.load(name, key, {params})`, or `logicTapcraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `office_policy` (office + region → merged policy); `user_authorization` (current user → roles/groups/titles matrix) |
 | **Lazy** | The call site, only while an active rule in that area reads it | Usually not (`{cache: false}`) | `employee_documents` (a doctor's note on file); `payroll_entries` (`leave_paid`) |
-| **Shelved** | A timer, through a feed, into your own cache; the tap reads that copy | By its own tuning | `closure`: the days each office is closed, as the city publishes them ([below](#a-source-on-someone-elses-service)) |
+| **Shelved** | A timer, through a feed, into your own cache; the tap reads that copy | On the server, by its own tuning. In JS, load it with `{cache: false}`: the page would keep the first answer, its age hidden | `closure`: the days each office is closed, as the city publishes them ([below](#a-source-on-someone-elses-service)) |
 | **Alias** | The same loader registered under a second key | As the loader | `host_office_policy`: `office_policy` for the office the employee visits |
 | **Composite** | Built at the call site | — | `status_change = { from, to, scope }`, with `scope = "SICK:APPROVED"` |
 | **Derived keys** | Computed onto a base source, never saved | — | `employee.service_months`, `request.balance_after` |

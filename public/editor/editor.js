@@ -667,6 +667,13 @@ export class LogicTapcraftEditor {
             window.addEventListener('beforeunload', (e) => {
                 if (this.dirty) e.preventDefault();
             });
+            // A press in the form, from the mouse or Enter going down to its click or submit: a redraw asked for in between waits.
+            this.root.addEventListener('mousedown', (e) => {
+                this.pressing = Boolean(e.target.closest('.ltc-form')) && Boolean(e.target.closest('button, a, summary, label, input'));
+            }, true);
+            this.root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.ltc-form input')) this.pressing = true; }, true);
+            const released = () => { if (this.pressing) setTimeout(() => { this.pressing = false; this.settle(); }, 0); };
+            for (const up of ['mouseup', 'keyup']) window.addEventListener(up, released, true);
         }
         const loaded = await this.load();
         if (loaded.ok && this.startRule !== null) this.show(this.startRule);
@@ -1013,7 +1020,7 @@ export class LogicTapcraftEditor {
         const reserved = readOnly(this.reserved, rule);
         const waits = open && this.browsing();
         const locked = reserved || waits;
-        const row = el('li', { class: `ltc-rule${on ? '' : ' ltc-inactive'}${open ? ' ltc-open' : ''}${moved ? ' ltc-just-moved' : ''}`, dataset: { rule: String(rule.id) } },
+        const row = el('li', { class: `ltc-rule${on ? '' : ' ltc-inactive'}${open ? ' ltc-open' : ''}${moved ? ' ltc-just-moved' : ''}`, dataset: { rule: String(rule.id) }, inert: open && this.waiting() },
             // The whole row opens and closes the rule; its own controls (the switch, a tag, the summary) answer for themselves.
             el('div', { class: 'ltc-rule-row', title: open ? 'Close this rule' : 'Open this rule',
                 onclick: (e) => { if (!e.target.closest('button, label, input, select, a')) this.open(open ? null : rule.id); } },
@@ -1107,6 +1114,11 @@ export class LogicTapcraftEditor {
 
     /** Opens a rule's form: a saved rule by its id, 'new' for the new-rule form, null to close. */
     open(id) {
+        // A save or a delete still on its way closes the form it came from: no other rule opens under it.
+        if (this.waiting()) {
+            this.toast('One moment: the last save or delete has not been answered yet.', 'warning');
+            return;
+        }
         if (this.dirty && !window.confirm('Discard the unsaved changes to this rule?')) return;
         this.history = null;
         this.loaded = null;
@@ -1266,8 +1278,19 @@ export class LogicTapcraftEditor {
 
     /** Re-renders the open form in place (after a change that alters other fields' hints or requirements). */
     refreshForm() {
+        this.unsettled = false;
         const form = this.root.querySelector('.ltc-form');
         if (form) this.keepFocus(() => form.replaceWith(this.renderEditor()));
+    }
+
+    /**
+     * Redraws the form after a typed value is in (its change event). Pressing a button is what ends the typing:
+     * redrawn at once, the button would be replaced under the mouse and its click lost, so the redraw waits for
+     * the press to finish, and for a save that press sent.
+     */
+    settle(ask = this.unsettled) {
+        this.unsettled = ask;
+        if (ask && !this.pressing && !this.waiting()) this.refreshForm();
     }
 
     operatorSelect(value, onChange) {
@@ -1341,7 +1364,7 @@ export class LogicTapcraftEditor {
 
         const heading = uid();
         const deleteWhy = el('span', { class: 'ltc-visually-hidden', id: uid() }, 'Switch the rule off before deleting it.');
-        const form = el('form', { class: `ltc-form${locked ? ' ltc-read-only' : ''}${this.dirty && !browsing ? ' ltc-dirty' : ''}`, 'aria-labelledby': heading, novalidate: true, onsubmit: (e) => { e.preventDefault(); if (!locked) this.save(); } },
+        const form = el('form', { class: `ltc-form${locked ? ' ltc-read-only' : ''}${this.dirty && !browsing ? ' ltc-dirty' : ''}`, 'aria-labelledby': heading, novalidate: true, inert: this.waiting(), onsubmit: (e) => { e.preventDefault(); if (!locked) this.save(); } },
             // Export and Import in the head's upper right corner, out of the sections' way.
             el('div', { class: 'ltc-form-head' },
                 el(`h${Math.min(6, this.heading + (isNew ? 1 : 2))}`, { id: heading, tabindex: -1 }, isNew ? 'New rule' : `Rule ${d.id}`),
@@ -1369,7 +1392,7 @@ export class LogicTapcraftEditor {
                         onchange: () => {
                             const parent = wholeNumber(d.sequence);
                             if (parent !== null) this.change(() => { d.sub_rule = numberSubRules(d.sub_rule.map(s => (Rule.subPlace(s.sequence) === null ? s : Object.assign(s, { sequence: Rule.underParent(s.sequence, parent) }))), parent); });
-                            this.refreshForm();
+                            this.settle(true);
                         } }), 'Where it runs in the area, top to bottom: most critical first. Typing a number another rule uses moves that rule, and those after it, one place later.'),
                     el('div', { class: 'ltc-field' }, el('span', { class: 'ltc-label', 'aria-hidden': 'true' }, 'Active'),
                         el('label', { class: 'ltc-switch' },
@@ -1655,7 +1678,7 @@ export class LogicTapcraftEditor {
                     open ? null : el('span', { class: 'ltc-sentence' }, this.sentence({ target: sub.depends, operator_name: sub.operator_name, criteria: sub.criteria }))),
                 this.subSwitch(Boolean(Number(sub.active)), Boolean(Number(this.draft.active)), (on) => { this.change(() => { sub.active = on ? 1 : 0; }); this.refreshForm(); }, false, `Sub-rule ${this.shown(sub.sequence)} active`),
                 el('span', { class: `ltc-badge ltc-badge-${String(sub.on_fail).toLowerCase()}`, title: OUTCOME_HELP[sub.on_fail] }, sub.on_fail),
-                el('button', { class: 'ltc-link ltc-link-danger', type: 'button', 'aria-label': `Remove sub-rule ${this.shown(sub.sequence)}`, onclick: () => { this.change(() => { this.draft.sub_rule = removeSubRule(this.draft.sub_rule, i, this.draft.sequence); }); this.refreshForm(); } }, 'Remove')),
+                el('button', { class: 'ltc-link ltc-link-danger', type: 'button', 'aria-label': `Remove sub-rule ${this.shown(sub.sequence)}`, onclick: () => { this.change(() => { this.draft.sub_rule = removeSubRule(this.draft.sub_rule, this.draft.sub_rule.indexOf(sub), this.draft.sequence); }); this.refreshForm(); } }, 'Remove')),
             // Folded, its fields stay in the form, hidden, so every path and its error still has its field.
             el('div', { class: 'ltc-sub-body', hidden: !open },
             el('div', { class: 'ltc-grid ltc-grid-3' },
@@ -1663,12 +1686,13 @@ export class LogicTapcraftEditor {
                 this.withWas(sub, this.field('Sequence', `${prefix}sequence`, el('input', { class: 'ltc-input', type: 'text', inputmode: 'decimal', value: this.shown(sub.sequence),
                     onchange: (e) => {
                         const { to, error } = readSubSequence(e.target.value, this.draft.sequence);
+                        this.misread = Boolean(error);
                         if (error) this.errors[`${prefix}sequence`] = error;
                         else {
                             delete this.errors[`${prefix}sequence`];
                             this.change(() => { this.draft.sub_rule = placeSubRule(this.draft.sub_rule, i, to, this.draft.sequence); });
                         }
-                        this.refreshForm();
+                        this.settle(true);
                     } }), `Where it runs under this rule, top to bottom: most critical first. Type ${this.draft.sequence}.1 to put it first; one already there, and those after it, move one place later.`))),
             el('div', { class: 'ltc-grid ltc-grid-3' },
                 el('div', { class: 'ltc-field' }, el('span', { class: 'ltc-label', 'aria-hidden': 'true' }, 'Depends on'),
@@ -1907,6 +1931,16 @@ export class LogicTapcraftEditor {
         if (box) box.value = this.draft.sequence;
     }
 
+    /** Whether a save or a delete is on its way: the open rule is held as it was sent until the answer comes. */
+    waiting() {
+        return Boolean(this.inFlight?.has('save') || this.inFlight?.has('delete'));
+    }
+
+    /** The open rule, its row and its form, held (inert) while a save or a delete is on its way. */
+    hold() {
+        for (const node of this.root.querySelectorAll('.ltc-form, .ltc-rule.ltc-open')) node.toggleAttribute('inert', this.waiting());
+    }
+
     /**
      * One request at a time for an action: while one is on its way, another (a double-click, a second
      * Enter) is ignored and answers null, and the form's submit button says it is busy. A second press
@@ -1918,20 +1952,26 @@ export class LogicTapcraftEditor {
         this.inFlight.add(action);
         const submit = this.root.querySelector('.ltc-form button[type="submit"]');
         const label = submit?.textContent;
+        const focused = document.activeElement;
         if (submit && action === 'save') {
             submit.disabled = true;
             submit.setAttribute('aria-busy', 'true');
             submit.textContent = 'Saving…';
         }
+        this.hold();
         try {
             return await send();
         } finally {
             this.inFlight.delete(action);
+            this.hold();
             if (submit?.isConnected) {
                 submit.disabled = false;
                 submit.removeAttribute('aria-busy');
                 submit.textContent = label;
             }
+            // Holding the form took the keyboard's place with it: given back, when nothing else took it meanwhile.
+            if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true });
+            this.settle();
         }
     }
 
@@ -1948,6 +1988,13 @@ export class LogicTapcraftEditor {
 
     async save() {
         if (this.inFlight?.has('save')) return;
+        // The press that saves also ended the typing of a sub-rule's place that can't be read: said, never saved without it.
+        if (this.unsettled && this.misread) {
+            this.refreshForm();
+            this.toErrors();
+            this.toast('A sub-rule\'s place can\'t be read, so the rule was not saved.', 'danger');
+            return;
+        }
         const rule = this.payload();
         // Required, as the server and the store require it: refused at the field, nothing is sent.
         const typed = wholeNumber(rule.sequence);
@@ -2037,7 +2084,22 @@ export class LogicTapcraftEditor {
             `Rule ${rule.id}'s sub-rule ${showSub(sub.sequence, rule.sub_rule.length)}`, active);
     }
 
+    /**
+     * A switch in the list, saved at once. One at a time, in the order pressed: each sends the whole rule, so
+     * it starts from what the one before it saved, and never puts that one back.
+     */
     async saveSwitch(rule, flip, what, active) {
+        const before = this.switching;
+        const turn = (async () => {
+            await before;
+            await this.sendSwitch(this.rules.find(r => r.id === rule.id), flip, what, active);
+        })();
+        this.switching = turn.catch(() => {});
+        await turn;
+    }
+
+    async sendSwitch(rule, flip, what, active) {
+        if (!rule) return; // deleted while it waited
         const draft = clone(rule);
         flip(draft);
         for (const key of ['created_at', 'updated_at', 'updated_by']) delete draft[key];

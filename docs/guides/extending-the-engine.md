@@ -23,7 +23,7 @@ something else.
   where nobody reviewing the rule will see it.
 - **The operators are the package's own.** A host lists the catalog and never adds to it: the engine takes no
   operator from outside the package, and none is promised. If your rules need one, ask for it once Logic Tapcraft is
-  in beta ([what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
+  in beta ([what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
   rules read: a data source, or a derived key.
 
 ## Adding a data source

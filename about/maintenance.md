@@ -2,7 +2,7 @@
 <!-- summary: What Tapcraft's maintainer promises of the core, what is not planned, and the help on offer -->
 # What Is Promised
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-23 14:19:00 CST_
 
 Logic Tapcraft is a small core and a set of starter code, given freely under the Apache-2.0 licence. The core is the
 two engines and the rule contract they share; the starter code is the Rule Editor, the Practice Lane, the theme,
@@ -26,12 +26,12 @@ This page is what is promised of it, and what is not.
 - **Growing the package.** Tapcraft does one narrow job ([when not to use it](../docs/concepts/when-not-to-use.md)), and
   the core is meant to stay small: a well-isolated piece that sits inside your stack without crossing it.
 - **Operators of your own.** The operators are the package's: the engine takes none from outside it, and
-  none is promised. If your rules need one it lacks, ask for it once Tapcraft is in beta, as an issue in its
+  none is promised. If your rules need one it lacks, ask for it, as an issue in Tapcraft's
   repository on GitHub.
 
 ## Not left alone
 
 Tapcraft is given freely, and it is kept. Its maintainer is glad to help you put it to work: wiring it
 into your host, teaching your rule authors the craft of writing and trying rules, and finding how to state a check with
-the shipped operators and your own data sources. Ask at inquire@hogansdesign.net, or through the Tapcraft
-repository on GitHub.
+the shipped operators and your own data sources. Ask at inquire@hogansdesign.net, or in
+[Tapcraft's Discussions](https://github.com/HogansDesign/logictapcraft/discussions) on GitHub.

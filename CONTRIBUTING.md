@@ -1,12 +1,16 @@
 # Contributing
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-23 14:19:00 CST_
 
 Thank you for taking the time. Logic Tapcraft is kept by one person, so here is how things work, briefly.
 
+## Questions, and hello
+
+Ask in [Discussions](https://github.com/HogansDesign/logictapcraft/discussions), or just introduce yourself there.
+
 ## Issues
 
-Open an issue for a bug, a question, an operator you'd like, or an idea: pick whichever form fits. Rather
+Open an issue for a bug, an operator you'd like, or an idea: pick whichever form fits. Rather
 email? support@hogansdesign.net. For a security issue, please follow [`SECURITY.md`](SECURITY.md) instead, privately.
 
 ## Pull requests

@@ -2,7 +2,7 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-19 15:15:17 CST_
+_Last updated: 2026-12-23 14:46:34 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
@@ -286,7 +286,7 @@ on every evaluation. A number is matched as its text.
 | `\d` `\w` `\b` and `\D` `\W` `\B`: **ASCII** digits and letters only (`é` is not `\w`) | Any other escape: `\A`, `\z`, `\Z`, `\x41`, `é`, `\p{L}`, `\1`, `\~`, `\-` outside a class |
 | `\s` `\S`: whitespace, a no-break space and the line separators included | |
 | `\n` `\r` `\t`, and `\` before `^ $ \ . * + ? ( ) [ ] { } \| /` | |
-| Classes `[A-Z]`, `[^0-9]`, `[\w.-]`; `\d \w \s` and escaped symbols inside | `[]`, `[[:alpha:]]`, `[z-a]`, `[\d-z]`; `\D \W \S \b` inside a class |
+| Classes `[A-Z]`, `[^0-9]`, `[\w.-]`, `[:;]`; `\d \w \s` and escaped symbols inside | `[]`, `[[:alpha:]]`, `[z-a]`, `[\d-z]`; `\D \W \S \b` inside a class |
 | Groups `( )`, `(?: )`, lookaheads `(?= )`, `(?! )` | `(?<name> )`, lookbehinds `(?<= )` `(?<! )`, flags `(?i)` |
 | `*` `+` `?` `{3}` `{2,}` `{2,5}`, each optionally lazy (`+?`); a count at most 65535 | `a++`, `{,3}`, `{5,2}`, `{65536}` (PCRE's limit), a count on `^`, `$`, `\b` or a lookahead |
 | A repeated group with nothing variable inside: `(ab)+`, `(\d{3}-)+`; a variable group that does not repeat: `(\d+-)?` | A repeated group with a variable quantifier inside: `(a+)+`, `(a*)*`, `(\d+-)*`, `(.*a){20}` |

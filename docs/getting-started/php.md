@@ -173,7 +173,7 @@ your own against the same interface:
 | `src/Controllers/PracticeController.php` | Every route of [the Practice Lane](../guides/practice-lane.md#the-practice-store), over the practice store and its data source |
 
 **Starter code** ships as working examples to copy into your own app and change as you wish; it isn't
-the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.3/about/maintenance.md)):
+the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md)):
 
 | Starter | What it is |
 |---|---|
