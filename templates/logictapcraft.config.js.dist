@@ -46,7 +46,7 @@ export default Object.freeze({
     //   tapRules    the engine POSTs {"type": …, "area": …} here for each tap's rules it evaluates, answered
     //               by your TapRulesController from your rule cache or your store (the shipped httpTransport)
     //   editor      the Rule Editor's routes follow it: {editor}/rules, /operators, /save, /history,
-    //               /delete, /deploy and /redeploy
+    //               /delete, /deploy, /redeploy and /hits
     //   practice    the Practice Lane's: the editor's routes over the practice store ({practice}/rules,
     //               /operators, /save, /history, /delete), its data source (/data, /import), its
     //               Tapcraft Sources (/sources, /source), its sandbox (/sandbox, /sandbox_data,

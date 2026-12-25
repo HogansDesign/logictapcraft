@@ -15,7 +15,8 @@ namespace LogicTapcraft\Hits;
  *
  * Recording never changes a verdict. record() may throw (a database that is down or full); whoever calls it
  * keeps the evaluation's result and logs the failure as a WARNING, "Rule hits could not be recorded; the verdict
- * stands." (EvaluationController does, as the JS engine does in the browser).
+ * stands." (EvaluationController does, as the JS engine does in the browser). A PurgeFailedException is no lost run:
+ * the run is kept, and the caller logs that the old ones were not cleared.
  *
  * Shipped: RuleHitRepository (MySQL: the schema file's logictapcraft_rule_runs and logictapcraft_rule_hits) and
  * NoRuleHits (records nothing). A recorder of your own may implement it.
@@ -39,6 +40,7 @@ interface RuleHitsInterface
      *
      * @throws \InvalidArgumentException naming the rule, when a page's run has a hit naming a rule that is not of the
      *         run's type and area (or no rule at all): nothing is recorded
+     * @throws PurgeFailedException when the run was recorded and the purge after it failed
      */
     public function record(Run $run): void;
 }

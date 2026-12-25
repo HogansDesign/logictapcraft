@@ -2,7 +2,7 @@
 <!-- summary: The palette and its tokens: the look of every screen the package ships, and blending it into yours -->
 # Theming
 
-_Last updated: 2026-12-18 18:08:22 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 Every screen the package ships (the Rule Editor, the Practice Lane, the demo and its form) takes its
 colours from one file, the package's `public/css/logictapcraft-theme.css` (served at
@@ -24,7 +24,7 @@ to its own colours where it doesn't, as a form of yours would.
 
 Traffic safety's, softened: charcoal and concrete rather than black and white, the sign's yellow a
 little worn, the signals for what a rule decided, and quiet colours for where a value comes from. The
-full black-and-yellow stripe is kept for the loudest places; everywhere else the stripe is soft.
+shipped screens use the stripe in its soft form; the full black-and-yellow one is there for a page of yours (`.ltc-hazard`).
 
 | Where | What |
 |---|---|
@@ -32,7 +32,6 @@ full black-and-yellow stripe is kept for the loudest places; everywhere else the
 | Keyboard focus | a ring of the accent, edged in the text colour, so it shows on any background |
 | The demo's intro | a thin band of the soft stripe beneath it |
 | A modal | the soft stripe along its top edge |
-| **Save and replace?** (the Practice Lane's loudest caution) | red, its left edge the hazard stripe |
 | A verdict (Run it, the demo) | a signal lamp before it: green for passed, red for stopped, amber for a warning, off (grey) for nothing to say |
 | Passed, stopped, warned | the signals: `--ltc-go`, `--ltc-stop`, `--ltc-caution` |
 | Information, a link | the guide sign's blue, `--ltc-info` |
@@ -75,7 +74,7 @@ any size you add in `rem` too ([accessibility](accessibility.md)).
 
 | Accent token | What it does | Default |
 |---|---|---|
-| `--ltc-hazard-size` | how tall the full stripe is (the loudest caution, and a host's own `.ltc-hazard`); `0` takes it away | `6px` |
+| `--ltc-hazard-size` | how tall the full stripe is (a host's own `.ltc-hazard`: no shipped screen uses it); `0` takes it away | `6px` |
 | `--ltc-hazard-a` · `--ltc-hazard-b` | the full stripe's two colours | yellow · charcoal |
 | `--ltc-hazard` | the full stripe itself (any CSS image) | a 45° repeating gradient of a and b |
 | `--ltc-hazard-soft-size` | how tall the soft stripe is (under the demo's intro, a modal's top); `0` takes it away | `3px` |

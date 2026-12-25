@@ -2,7 +2,7 @@
 <!-- summary: Console runs, and scenarios kept as cases your CI runs end to end on the whole set, in both engines -->
 # Testing Rules
 
-_Last updated: 2026-12-21 17:07:21 CST_
+_Last updated: 2026-12-24 16:09:55 CST_
 
 Test a rule two ways: run it in the console against live rules with mock data (§1), and keep its
 scenarios (§2) as cases your CI runs on all of a tap's rules, in both engines. To check your own data
@@ -15,8 +15,10 @@ sources, rule store, wiring and backend, see
 
 `logicTapcraft.testEvaluation(type, area, datasets, { rules }?)` evaluates the area's **live** Tap Rules
 against mock data keyed by data source (by default `window.testApplication.datasets`), with every log
-level on, and resolves the result. `logicTapcraft` is the page's `createLogicTapcraft()` instance. With
-`{ rules }`, it runs those rules instead (below).
+level on, and resolves the result. With `{ rules }`, it runs those rules instead (below).
+
+**The console sees only what the page puts on `window`.** `logicTapcraft` here is the page's `createLogicTapcraft()` instance, so the page
+says `window.logicTapcraft = createLogicTapcraft(…)`, in a sandbox at least. `devLogger` you import there yourself ([Logging](#logging), below).
 
 ```javascript
 window.testApplication = {
@@ -30,7 +32,7 @@ window.testApplication = {
 logicTapcraft.testEvaluation("STATUS", "APPROVED");
 ```
 
-Inspect a tap's rules:
+Inspect a tap's rules (when the engine was given a `transport`; given `rules`, its `ruleManager` is `null`: call your own function):
 
 ```javascript
 logicTapcraft.ruleManager.getTapRules("STATUS", "APPROVED").then(r => console.log(JSON.stringify(r, null, 2)));
@@ -51,9 +53,10 @@ await logicTapcraft.testEvaluation("STATUS", "APPROVED", undefined, { rules: [dr
 To try a draft beside the live rules, pass both: `{ rules: [...live, draft] }` with `live` from
 `getTapRules()` above.
 
-Logging:
+### Logging
 
 ```javascript
+const { default: devLogger } = await import('/logictapcraft/js/DevLogger.js');
 devLogger.setLevel(1, 2, 3, 4, 5);   // everything
 devLogger.setLevel(999);             // focus() lines only
 devLogger.capture(true);             // record every line printed; devLogger.report() reads it
@@ -117,7 +120,7 @@ vendor/bin/logictapcraft-cases --record rules/    records each set's results, an
 ```
 
 It prints each check and the verdict (`RULE CASES OK (3 of 3 passed)`), and exits `0` when every check
-passes, `1` when one fails. Composer runs only your own project's scripts, so add it to your
+passes, `1` when one fails, `2` when it is asked wrongly (no folder, an option it doesn't know). Composer runs only your own project's scripts, so add it to your
 `composer.json` to run it as `composer rules:check` (and `composer rules:record`), here and in CI:
 
 ```json
@@ -148,8 +151,8 @@ final class RulesTest extends RuleCasesTestCase
 JS engine, holding every case to the same `expect` and the same recorded results (the call receipts
 are PHP's alone: the browser hands a call to no handler, so its record mode writes none; record a set
 whose rules make a call with PHP). Hand it the files, parsed; with `record: true`
-its report's `records` holds each set's results file to write. It runs in the browser's console or
-any test runner; in Node, saved as `check-rules.mjs` in your project's root and run with
+its report's `records` holds each set's results file to write. It runs in any test runner, or in
+the browser's console (`const { checkCases } = await import('/logictapcraft/testing/ruleCases.js')`); in Node, saved as `check-rules.mjs` in your project's root and run with
 `node check-rules.mjs` (it exits `1` when a check fails):
 
 <!-- checked: check-rules.mjs -->

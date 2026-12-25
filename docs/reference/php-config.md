@@ -2,7 +2,7 @@
 <!-- summary: The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache -->
 # PHP Configuration
 
-_Last updated: 2026-12-21 21:30:00 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 The PHP side's settings for one environment: where the rules are kept and where the data-source files
 are. What caches the data sources' answers is your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
 cache, handed to `dataSources()`. It is the counterpart of the JS engine's
@@ -60,7 +60,7 @@ of the wrong kind, or a store whose PHP extension isn't loaded (`mysql` needs `p
 with an `InvalidArgumentException` naming it. Nothing is defaulted.
 
 **A practice store is never the rules store.** The Practice Lane's store is a scratch space its authors change
-and empty freely, so `fromArray()` refuses a `practice` that is the `rules` store: `Invalid Logic Tapcraft config
+and empty freely, so `fromArray()` refuses a `practice` that is the `rules` store: `Invalid LogicTapcraft config
 practice: it is the rules store (…)`. One store is:
 
 | Store | The same when | Still apart |
@@ -117,6 +117,7 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | ERROR | `A call reaction handler failed; the verdict stands.` | `type`, `area`, `handler`, `sequence`, `exception` | Your handler threw |
 | ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft practice Tapcraft Source request failed`, `LogicTapcraft practice sandbox request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
 | ERROR | `LogicTapcraft practice could not put its rules back.` | `user`, `ids`, `exception` | An import or a Transfer a copy failed part-way, and putting its rules back failed too: the rules `ids` may be left in the practice store. Logged beside the failure answered |
+| ERROR | `A Tapcraft Source could not be read for the Practice Lane.` | `source`, `reason`, `exception` | A pick or an import of its worked rules: answered `503`, nothing opened or imported |
 | ERROR | `The rule hits could not be read for the report.` | `section`, `days`, `user`, `exception` | The Rule Hits report: your hits store failed; answered `503 HITS_FAILED` |
 | WARNING | `No handler is registered for a triggered call reaction; it did nothing.` | `type`, `area`, `handler`, `sequence` | A call names a handler you did not register |
 | WARNING | `Data source cache could not be read; the source is asked instead.` | `source`, `exception`, `debug` (`key`) | Your PSR-16 cache failed on read: one line, though its write may fail too |
@@ -128,8 +129,10 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | WARNING | `The rule cache could not be read; the Tap Rules are read from the store.` | `type`, `area`, `exception` | Your cache failed on read; the evaluation goes on |
 | WARNING | `The rule cache could not keep a tap's rules; the next evaluation reads the store again.` | `type`, `area`, `exception` | Your cache refused a write |
 | WARNING | `The rule cache held something unreadable for a tap's rules; they are read from the store again.` | `type`, `area` | Not a set Tapcraft kept; replaced |
+| WARNING | `Rule hits could not be recorded; the verdict stands.` | `type`, `area`, `exception`; `POST /evaluate` adds `message`, a page's run `port` | The recorder failed; the result is answered as it would have been |
+| WARNING | `Old rule hits could not be cleared; the run was recorded, and the next purge tries again.` | `type`, `area`, `exception`; a page's run adds `port` | The run is kept; only the clean-up failed |
 | WARNING | `LogicTapcraft editor change hook failed` | `section`, `event`, `id`, `exception` | Your change hook threw; the save stands |
-| INFO | `Tap Rules evaluated.` | `type`, `area`, `success`, `conclusion_by`, `rules`, `warnings`, `engine_error` | Every `POST /evaluate` |
+| INFO | `Tap Rules evaluated.` | `type`, `area`, `success`, `conclusion_by`, `rules`, `warnings`, `engine_error` | Every `POST /evaluate` whose Tap Rules could be read; one whose store failed writes the `UNCHECKED` line in its place |
 | INFO | `LogicTapcraft rule saved.`, `LogicTapcraft rule deleted.` | `section`, `id`, `type`, `area`, `sequence`, `user` | Every rule saved or deleted through the editor, the Practice Lane or the rule API |
 | INFO | `LogicTapcraft Tap Rules deployed.`, `LogicTapcraft Tap Rules all deployed.` | `section`, `user`; Deploy's `type`, `area` | Every Deploy and Re-Deploy |
 | DEBUG | `Tap Rules read from the rule cache.`, `Tap Rules read from the store and kept in the rule cache.` | `type`, `area`, `rules`; the second `ttl` | Each tap's rules read with the rule cache on |
@@ -197,14 +200,14 @@ in `levels` is refused when it is built, never read as a level. The template shi
 A refusal is `{error, error_code}`: `NO_USER` (`The host did not supply the current user (updated_by).`)
 when `user()` is `''`, `USER_TOO_LONG` (`The host supplied a user of 300 characters; at most 255 are kept (updated_by).`)
 when it is longer than 255 characters, `NOT_ALLOWED` (`The user "student@logictapcraft.pkg" may not use the rules section.`)
-otherwise. `LogicTapcraftConfig::accessSettings($array)` checks an `access` key alone, for a page that gates
+otherwise. `LogicTapcraftConfig::accessSettings($config['access'])` checks the `access` value alone, for a page that gates
 by the same settings without the rest of the config. `EvaluationController` asks nothing: where Tap Rules
 are evaluated is yours to choose.
 
 ## Reserved sets
 
-A rule whose type **or** area starts the reserved prefix is in one of Tapcraft's own sets of Tap Rules, the demo's
-(`LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`). Name your own sets without it. The Practice Lane's store names no
+A rule whose type **or** area starts the reserved prefix is in one of Tapcraft's own sets of Tap Rules: the demo's
+(`LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`), or a Tapcraft Source's worked rules (`LTC_NWS_ALERTS · APPROVAL`). Name your own sets without it. The Practice Lane's store names no
 reserved sets: a copy imported there (`LTC_DEMO_FORM_LOAD_COPY`) is the author's to change.
 
 | Setting | Kind | What it does |
@@ -213,7 +216,7 @@ reserved sets: a copy imported there (`LTC_DEMO_FORM_LOAD_COPY`) is the author's
 | `editable` | `true` or `false`; `false` as shipped | `false`: the Rule Editor and the rule API (the `rules` section) refuse to save a rule into a reserved set, change one or delete one (`error_code: RESERVED`), so a shipped demo is never changed or deleted by a slip. `true`: your authors may edit them like any other |
 
 Only those two controllers are held to it, through the `ReservedSets` you hand them (`$services->reserved()`;
-one built without it keeps `LTC_` closed). The Practice Lane writes its own set as before, and your own code
+one built without it keeps `LTC_` closed). The Practice Lane writes to its own store, and your own code
 that saves through a repository writes any rule.
 
 ```php
@@ -281,7 +284,7 @@ reads the same from the file as from MySQL ([rule schema](rule-schema.md)).
 | The file | Its folder must exist; the file is created by the first save. Reading writes nothing |
 | Placement | As `RuleRepository` in MySQL: a (type, area, sequence) used once, `place()` and `delete()` numbering a set 1 … n, `save()` refusing what would leave a gap, a moved rule's sub-rules renamed with it |
 | Writers | Each call holds a lock on `<file>.lock` (shared to read, exclusive to write; the operating system's `flock`, held only while the call runs and released when its process ends, however it ends, so a lock is never left stale and there is nothing to clear; the `.lock` file itself holds nothing, and deleting it is safe whenever no call is running) and reads the file whole, its history only for `history()` or a write (every other read answers from the rules alone); a call that writes replaces it whole (a new file renamed over the old), so a reader never sees half a write |
-| Memory | A store keeps what it last read or wrote, keyed by a hash of the file's bytes, and decodes the file again only when those bytes change (another store, another process, a hand edit): saving many rules in a row through one store decodes the file once. Each call hands out its own copy, so changing a rule you were given changes nothing the store keeps |
+| Memory | A store keeps what it last read or wrote, keyed by a hash of the file's bytes, and decodes the file again only when those bytes change (another store, another process, a hand edit): saving many rules in a row through one store decodes the file once. Each call hands out its own copy, so changing a rule you were given changes nothing the store keeps. Decoding takes more memory than the file: at its peak about 8 times the file's size to read it, and 12 to save (measured on PHP 8.5: 69 MB and 94 MB for 10,000 rules, 8 MB; 287 MB to save 500 rules with 50 revisions each, 23 MB). Past about 10 MB a save can need more than PHP's usual 128 MB `memory_limit`: raise it, or keep the rules in MySQL |
 | Failure | A call that throws writes nothing: a `place()` refused after it shifted the set keeps none of it. A file that is not a store, an id held twice or past `next_id`, or a row that is not what its column says is refused, naming it (a history entry by `history()` and a write, the calls that read it); nothing is repaired |
 | Ids | Never given out twice: `next_id` only grows |
 
@@ -313,7 +316,8 @@ cache](php-engine.md#the-rule-cache)). The cache must outlive a request and be s
 evaluates (Redis, Memcached, or on one machine a [`FileCache`](#a-cache-kept-as-files)); a `MemoryCache` is refused. Tap Rules are kept under `ltc_rules_`, a
 generation, the set's token and a hash of the type and area; Re-Deploy writes a new generation
 (`ltc_rules_generation`), and Deploy writes the set a new token (`ltc_rules_set_` and the hash), so nothing else you
-keep in the same cache is touched. Each is a few bytes, kept with no `ttl`.
+keep in the same cache is touched. Each is a few bytes: the generation is kept with no `ttl`, a set's token for the `ttl`, so a
+name asked for once leaves nothing behind.
 
 **Right after a Deploy or Re-Deploy** (or a `ttl` running out), each evaluation in flight that finds its set
 missing reads it from the store once and keeps it: one read of one set per evaluation, until one is kept. The
@@ -346,13 +350,22 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 // or your own call: the engine times, you record
 //     $engine = new LogicTapcraftService(…, where: ['type' => $type, 'area' => $area], timed: true);
 //     $result = $engine->runEvaluation();
-//     $services->phpHits()?->record(new Run($type, $area, 'php', $result, $elapsedUs, $engine->ruleElapsedUs()));
+//     if ($result['conclusion_by'] !== 'engine') {      // the engine could not evaluate the set: no run
+//         try {
+//             $services->phpHits()?->record(new Run($type, $area, 'php', $result, $elapsedUs, $engine->ruleElapsedUs()));
+//         } catch (Throwable $e) {                       // a record that fails never costs you the result
+//             $logger->warning('Rule hits could not be recorded; the verdict stands.', ['type' => $type, 'area' => $area, 'exception' => $e]);
+//         }
+//     }
 ```
+
+`EvaluationController` holds that guard and that `try` for you. In a call of your own they are yours: `record()` and `Run` throw.
 
 | Rule | Detail |
 |---|---|
 | MySQL only | Refused when `rules` is files (`the rules store is files`), and `practice` on unless the practice store is MySQL. A recorder of your own can implement `Hits\RuleHitsInterface` |
-| Never changes a verdict | A record that fails (the database down or full, the tables missing) is a `WARNING`, `Rule hits could not be recorded; the verdict stands.`, and the result is returned as it would have been |
+| Never changes a verdict | Through `EvaluationController`, a record that fails (the database down or full, the tables missing) is a `WARNING`, `Rule hits could not be recorded; the verdict stands.`, and the result is returned as it would have been |
+| A clean-up that fails | The run is kept, and a `WARNING` of its own says so: `Old rule hits could not be cleared; the run was recorded, and the next purge tries again.` |
 | Timed, never in the result | The run from before its data sources load (`EvaluationController` times it; your own call times it from then) and each parent rule with its sub-rules (`timed: true`, read back by `ruleElapsedUs()`), in microseconds. Off, nothing is timed. The engine records nothing itself: its caller records once the result is computed, before it answers (within the request's time). A set it could not evaluate at all is no run |
 | What is kept | A run's set, engine, verdict, deciding sequence and time, and a hit per parent rule: never the result, its data or its messages ([Rule Hits › what is kept](../guides/rule-hits.md#what-is-kept-and-for-how-long)) |
 | Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 1,000 at a time (`PURGE_BATCH`), their hits with them. The report's connection needs `DELETE` |

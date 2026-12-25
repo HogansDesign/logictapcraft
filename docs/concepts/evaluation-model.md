@@ -2,7 +2,7 @@
 <!-- summary: Tap Rules, parent and sub-rules and reactions, gates, missing and empty fields, what a rule can express -->
 # Evaluation Model
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 This page explains how a tap's rules reach a verdict. Both engine ports implement this model. Where a
 port differs, the difference is listed in [two engines › where the engines differ](two-engines.md#where-the-engines-differ).
@@ -120,8 +120,8 @@ not block. See [operators](../reference/operators.md#a-reference-that-resolves-t
 
 | Request | Rewrite as | Shape |
 |---|---|---|
-| Block when A **and** B | Pass when ¬A ∨ ¬B, i.e. "if A, require ¬B" | A `LOG` gate on A, with a sub-rule requiring ¬B |
-| Block when A **or** B | Pass when ¬A ∧ ¬B | Two requirements: two sub-rules under one gate, or two rules |
+| Block when A **and** B | "When A is true, B must not be" | A `LOG` gate on A, with a sub-rule requiring the opposite of B |
+| Block when A **or** B | "A must not be true", and "B must not be true" | Two requirements: two sub-rules under one gate, or two rules |
 | Require A **or** B | — | **Not expressible**, except as set membership on one field, or when A is "this field is filled in" (below) |
 | Require a field filled in **or** B | "If the field is empty, require B" | An `is_empty` `LOG` gate on the field, with a sub-rule requiring B |
 | Apply only when A **and** B | — | **Not expressible directly.** Have the host build a **composite key** and test it with one `in_set` |

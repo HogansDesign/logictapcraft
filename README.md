@@ -1,6 +1,6 @@
 # Logic Tapcraft
 
-_Last updated: 2026-12-23 14:19:00 CST_
+_Last updated: 2026-12-24 10:30:31 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
 
@@ -35,17 +35,28 @@ JavaScript.
 Each evaluation of a tap is one synchronous pass over one snapshot of data, with no chaining inside it and a fixed set
 of verdicts; how far it reaches is your data sources' and handlers'. It is not a workflow engine, feature
 flags, access control or a no-code platform: see [*When not to use Logic Tapcraft*](docs/concepts/when-not-to-use.md),
-and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/neighbours.md)
-for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/cost.md).
+and [*Logic Tapcraft and Its Neighbours*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/neighbours.md)
+for the tools you may be weighing. What a decision costs, measured, is [*What It Costs*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/cost.md).
 
 ## Try it
 
+Install it from Packagist (`@beta`, because it is a beta) and run the demo in your terminal:
+
 ```bash
-composer require "hogansdesign/logictapcraft:^0.2@beta"                            # from Packagist; a beta, so @beta
-composer require "hogansdesign/logictapcraft-sources:^0.2@beta"                    # the ready-made integrations, if you want them
-vendor/bin/logictapcraft-demo                                                     # in the terminal
-php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php       # in a browser:
-                                                                              # http://127.0.0.1:8787/logictapcraft/demo/
+composer require "hogansdesign/logictapcraft:^0.2@beta"
+vendor/bin/logictapcraft-demo
+```
+
+Or see it in a browser: start this, then open <http://127.0.0.1:8787/logictapcraft/demo/>.
+
+```bash
+php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php
+```
+
+The ready-made integrations, if you want them:
+
+```bash
+composer require "hogansdesign/logictapcraft-sources:^0.2@beta"
 ```
 
 PHP 8.4 or later and nothing else: no PHP extension (`pdo_mysql` only for the MySQL rule store), web server, database, Node or npm. Its dependencies are two interface-only standards, `psr/log` (PSR-3) and `psr/simple-cache` (PSR-16).
@@ -79,7 +90,7 @@ but the languages; a security issue reported privately, through the repository's
 security@hogansdesign.net ([`SECURITY.md`](SECURITY.md)); a question, in
 [Discussions](https://github.com/HogansDesign/logictapcraft/discussions) or to support@hogansdesign.net; a contribution, as
 `CONTRIBUTING.md` in the Tapcraft repository on GitHub says. See
-[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md), and which parts are
+[*What Is Promised*](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md), and which parts are
 starter code, yours once copied, in [*Maintenance*](docs/concepts/maintenance.md).
 
 ## License

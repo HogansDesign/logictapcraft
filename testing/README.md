@@ -26,5 +26,7 @@ Its suites are `logictapcraft` (the kit's worked examples), `demo` and `practice
 node --test vendor/hogansdesign/logictapcraft/testing/js/
 ```
 
+They are tested with PHPUnit 13.4, and with jsdom 31 on Node 26.
+
 **Your own tests** extend the kit's test cases in your own PHPUnit suite. The
 [testing guide](../docs/guides/testing-your-implementation.md) says how, check by check.

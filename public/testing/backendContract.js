@@ -26,6 +26,7 @@
 import Rule from '../js/Rule.js';
 import { LogicTapcraftError } from '../js/engine/errors.js';
 import { SOURCE_REASONS, createDataLoader } from '../js/browser/DataLoader.js';
+import { DEFAULT_TIMEOUT } from '../js/browser/timedTransport.js';
 
 /** The kit's rules, the same file the PHP kit's rule store check writes. */
 export const RULE_STORE_CHECK = new URL('./rule-store-check.json', import.meta.url);
@@ -233,9 +234,9 @@ const SOURCE_KEYS = ['name', 'answered', 'other', 'noRecord', 'refused'];
  *                                       none, and one it refuses (malformed, or not this caller's)
  * @param {boolean}  options.ruleStore   true: the kit's rules are in your store; false: your backend serves no Tap Rules
  * @param {function} [options.read]      () => the kit's rules file, parsed (default: fetched from beside this file)
- * @param {number}   [options.timeout]   milliseconds to wait for each answer (default 10000)
+ * @param {number}   [options.timeout]   milliseconds to wait for each answer (default 10000, the engine's own)
  */
-export async function checkBackend({ transport, source, ruleStore, read, timeout = 10000 } = {}) {
+export async function checkBackend({ transport, source, ruleStore, read, timeout = DEFAULT_TIMEOUT } = {}) {
     if (typeof transport !== 'function') throw new LogicTapcraftError('checkBackend: give transport, (payloadJson, onSuccess, onError), as createLogicTapcraft() takes it.');
     if (source === null || typeof source !== 'object') {
         throw new LogicTapcraftError('checkBackend: give source, {name, answered, other, noRecord, refused}: one of your data sources and the keys to ask it.');

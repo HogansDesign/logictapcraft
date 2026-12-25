@@ -2,7 +2,7 @@
 <!-- summary: Install, both demos, a first rule, a rule on live public data, wiring it in, ready-made and starter code -->
 # Getting Started: PHP
 
-_Last updated: 2026-12-21 18:52:06 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 Logic Tapcraft installs with Composer. The core package carries both engines (PHP and JavaScript), the
 demo, ready-made rule stores and controllers, and starter code you take and alter. It needs PHP 8.4 or later and
@@ -31,9 +31,9 @@ which you add in [step 4](#4-let-a-rule-read-the-real-world).
 | **Headless** | `vendor/bin/logictapcraft-demo` | Five time-off requests and what Tapcraft says about each: stopped, or through with warnings. `--json` prints the engine's full result for each |
 | **In a browser** | `php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php`, then open `http://127.0.0.1:8787/logictapcraft/demo/` | The same rules on a live form you fill in, with what each run processed |
 
-Both read the same files (`vendor/hogansdesign/logictapcraft/public/demo/`): the Tap Rules
-`LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`, and three outside sources (an HR system, office policies and a
-holiday schedule) as JSON files.
+Both read the same files, in `vendor/hogansdesign/logictapcraft/public/`: the Tap Rules `LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`
+(`modules/time-off-request/rules.json`), and three outside sources (an HR system, office policies and a holiday schedule) as JSON
+files (`demo/data/`).
 
 ## 3. Evaluate your first rule
 
@@ -133,6 +133,9 @@ Flu: 5% of emergency room visits, 3.4% in the country
 More flu here than in the country. Offer a mask.
 ```
 
+If the CDC can't be reached, `load()` throws a `DataSourceException` and the script stops there. In your app, `EvaluationController` catches it: the
+rules that read that source drop out, and the others still decide.
+
 Nothing about that rule is special: it names a path, as the first one did. Weather, drug shortages, car recalls, exchange rates and
 the software flaws attackers are using are ready the same way:
 [all of them, and what a rule reads in each](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources).
@@ -151,7 +154,7 @@ act on the answer.**
 | The whole flow behind an endpoint | `Controllers\EvaluationController` (`POST /evaluate`) | [HTTP API](../reference/http-api.md) |
 | Tap Rules for the JS engine in the browser | `Controllers\TapRulesController` (`POST /tap-rules`), over `$services->tapRules($cache, $logger)` | [HTTP API › data](../reference/http-api.md#data) |
 | The rule author deciding when a saved rule reaches production | The config's `ruleCache` on, your PSR-16 cache handed to `tapRules()` and `ruleCache()`: the Rule Editor's Deploy and Re-Deploy | [PHP configuration › the rule cache](../reference/php-config.md#the-rule-cache) |
-| Your code run when a rule says so | Host handlers for `call` reactions, by name, given to `EvaluationController` as its last argument (`LogicTapcraftService` takes them as `reactionHandlers`) | [Reactions › call](../reference/reactions.md#call-host-handlers) |
+| Your code run when a rule says so | Host handlers for `call` reactions, by name, given to `EvaluationController` as `reactionHandlers:`, its fifth argument (`LogicTapcraftService` takes them by the same name) | [Reactions › call](../reference/reactions.md#call-host-handlers) |
 | What to do with the answer | `RESTRICT` stops, `WARN` informs, `LOG` records | [Integrating a host](../guides/integrating-a-host.md) |
 | Your own code checked | The adopter kit, in your own PHPUnit suite: your data sources, rule store and wiring held to what the engine reads them by, and your rules' cases run in your CI | the package's `testing/README.md`; [testing your implementation](../guides/testing-your-implementation.md) |
 
@@ -173,7 +176,7 @@ your own against the same interface:
 | `src/Controllers/PracticeController.php` | Every route of [the Practice Lane](../guides/practice-lane.md#the-practice-store), over the practice store and its data source |
 
 **Starter code** ships as working examples to copy into your own app and change as you wish; it isn't
-the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md)):
+the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md)):
 
 | Starter | What it is |
 |---|---|
@@ -183,7 +186,7 @@ the stable API ([maintenance](../concepts/maintenance.md) says which is which; t
 | `examples/` | Worked rule folders, laid out as a rules folder: each set's cases and recorded results beside them |
 | `templates/` | A blank rule definition and its description, the PHP and JS configuration samples, and the HTTP API as an OpenAPI 3.1 spec (`openapi.json`: [HTTP API](../reference/http-api.md)) |
 | `public/demo/`, `public/modules/` | The demo and its page module, the Time Off Request form |
-| `testing/` | The shipped tests and the adopter kit: checks you run on your own code, and the tests of the demo and the Practice Lane ([testing rules](../guides/testing-your-implementation.md)) |
+| `testing/` | The shipped tests and the adopter kit: checks you run on your own code, and the tests of the demo and the Practice Lane ([testing your implementation](../guides/testing-your-implementation.md)) |
 
 Tapcraft has no login. Each section of the starter code (the Rule Editor, the Practice Lane, rule
 administration) asks an `AccessControlInterface` first: wire one to your own sign-in and ACL, or start

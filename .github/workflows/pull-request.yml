@@ -18,6 +18,8 @@ jobs:
   check:
     name: in form
     runs-on: ubuntu-latest
+    outputs:
+      installable: ${{ steps.packagist.outputs.installable }}
     steps:
       - name: check out the pull request
         uses: actions/checkout@v7
@@ -29,17 +31,25 @@ jobs:
           INTO: ${{ github.event.pull_request.base.ref }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
           FROM: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'here' || 'fork' }}
+          SEEN: ${{ github.event.repository.private && 'private' || 'public' }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch -q --tags origin
           git tag -l > "$RUNNER_TEMP/tags.txt"
           git show "$BASE:CHANGELOG.md" > "$RUNNER_TEMP/base.md" 2> /dev/null || : > "$RUNNER_TEMP/base.md"
-          php .github/pull-request-check.php "$INTO" "$BRANCH" "$FROM" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
+          php .github/pull-request-check.php "$INTO" "$BRANCH" "$FROM" "$SEEN" "$RUNNER_TEMP/tags.txt" "$RUNNER_TEMP/base.md"
+      # In a private repository a package may need a Tapcraft that is not public yet: the next job is then skipped, never passed.
+      - name: whether what it needs is on Packagist
+        id: packagist
+        if: ${{ github.event.repository.private }}
+        run: |
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/packagist.json" https://repo.packagist.org/p2/hogansdesign/logictapcraft.json
+          echo "installable=$(php .github/pull-request-check.php installable "$RUNNER_TEMP/packagist.json")" >> "$GITHUB_OUTPUT"
 
   install:
     name: installs and runs
     needs: check
-    if: ${{ github.event.pull_request.base.ref == 'stage' && startsWith(github.event.pull_request.head.ref, 'release/') }}
+    if: ${{ github.event.pull_request.base.ref == 'stage' && startsWith(github.event.pull_request.head.ref, 'release/') && needs.check.outputs.installable != 'no' }}
     runs-on: ubuntu-latest
     steps:
       - name: check out the pull request

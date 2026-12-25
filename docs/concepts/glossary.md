@@ -2,7 +2,7 @@
 <!-- summary: The terms, defined once -->
 # Glossary
 
-_Last updated: 2026-12-21 18:32:40 CST_
+_Last updated: 2026-12-23 22:36:23 CST_
 
 | Term | Meaning |
 |---|---|
@@ -25,7 +25,7 @@ _Last updated: 2026-12-21 18:32:40 CST_
 | **Nothing** | `null`, `""`, blank text, `[]`, or a list of only those. Most operators' rules drop out on it, naming the field ([a field holding nothing](../reference/operators.md#a-field-not-in-the-data-or-holding-nothing)) |
 | **Operator** | The comparison a rule makes, from a fixed catalog ([operators](../reference/operators.md)) |
 | **Range** | `[lower, upper]`, the lower limit first, both limits in the range, for `between`, `outside` and `date_tolerance` ([ranges](../reference/operators.md#ranges)) |
-| **Reserved set** | The rules of a tap whose type or area starts `LTC_`: one of Logic Tapcraft's own (the demo's, the Practice Lane's). The Rule Editor shows it but does not change it, unless your config opens them ([reserved sets](../reference/php-config.md#reserved-sets)) |
+| **Reserved set** | The rules of a tap whose type or area starts `LTC_`: one of Logic Tapcraft's own (the demo's, the Tapcraft Sources' worked rules). The Rule Editor shows it but does not change it, unless your config opens them ([reserved sets](../reference/php-config.md#reserved-sets)) |
 | **Reaction** | What a rule's outcome triggers: on the page `readonly`, `hide`, `remove` or `script`; on the server `call`, a handler of the host's by name ([reactions](../reference/reactions.md)) |
 | **Rule** | One rule, with any sub-rules: a row of `logictapcraft_rule`, or a `rule_definition.json` |
 | **Rule identity** | **Type · Area · Sequence · Target**, never the row id, which differs in every environment |

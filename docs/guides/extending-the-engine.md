@@ -2,7 +2,7 @@
 <!-- summary: Adding a data source or a derived key, and when not to extend -->
 # Extending the Engine
 
-_Last updated: 2026-12-20 23:02:00 CST_
+_Last updated: 2026-12-23 22:36:23 CST_
 
 The operator catalog and the data-source registry are the engine's contract. This page explains
 **how** to extend them. **Whether** to extend them is decided first, in a separate, vetted change,
@@ -22,8 +22,8 @@ something else.
 - **Growing the surface to satisfy one rule moves complexity out of the rule and into the engine**,
   where nobody reviewing the rule will see it.
 - **The operators are the package's own.** A host lists the catalog and never adds to it: the engine takes no
-  operator from outside the package, and none is promised. If your rules need one, ask for it once Logic Tapcraft is
-  in beta ([what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
+  operator from outside the package, and none is promised. If your rules need one, ask for it, as an issue in Tapcraft's
+  repository on GitHub ([what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md#what-is-not-planned)). What a host extends is the data the
   rules read: a data source, or a derived key.
 
 ## Adding a data source

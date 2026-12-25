@@ -18,7 +18,7 @@ use stdClass;
 
 /**
  * Every operator the engine runs, and the data paths they read. Mirrors the JS engine's
- * engine/operators.js and engine/paths.js (the reference), operator for operator, so both ports reach the
+ * engine/operators.js and engine/paths.js, operator for operator, so both ports reach the
  * same verdict. "Today" is the UTC calendar date; there is no timezone setting.
  */
 final class EvaluationMethod
@@ -241,9 +241,14 @@ final class EvaluationMethod
         if ($length > Pattern::VALUE_MAX) {
             throw new LogicTapcraftEngineError("the value is $length characters, too long to match (at most " . Pattern::VALUE_MAX . ')');
         }
-        $result = @preg_match('~^(?:' . Pattern::pcre($source) . ')$~Du', $value);
+        $pattern = '^(?:' . Pattern::pcre($source) . ')$~Du';
+        $result = @preg_match("~$pattern", $value);
+        if ($result === false && preg_last_error() === PREG_JIT_STACKLIMIT_ERROR) {
+            // The stack of PCRE's JIT, a small one of its own, ran out on a long value; matched without the JIT it isn't used.
+            $result = @preg_match("~(*NO_JIT)$pattern", $value);
+        }
         if ($result === false) {
-            // PCRE gave up (its backtrack limit, say): the check never ran, so the rule drops out
+            // PCRE gave up (its backtrack limit, or a pattern too large for it): the check never ran, so the rule drops out
             // rather than failing as if the value had not matched.
             throw new LogicTapcraftEngineError('the pattern could not be matched (' . preg_last_error_msg() . ')');
         }

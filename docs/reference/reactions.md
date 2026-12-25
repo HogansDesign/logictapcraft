@@ -2,7 +2,7 @@
 <!-- summary: `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits -->
 # Reactions
 
-_Last updated: 2026-12-21 00:37:31 CST_
+_Last updated: 2026-12-24 11:06:36 CST_
 
 A reaction is what a rule's outcome does beyond the verdict: attached to a parent rule or a sub-rule,
 triggered when the outcome its `on_condition` names happens. **A reaction never decides a verdict; it
@@ -78,7 +78,7 @@ logger, and the reaction does nothing there.
 | Field | Locked by |
 |---|---|
 | `textarea`; `input` of type `text`, `search`, `url`, `tel`, `email`, `password`, `number`, `date`, `month`, `week`, `time`, `datetime-local` | The browser's own `readOnly` |
-| `select`; `input` of type `checkbox`, `radio` | Blocking the mouse on it and every key but **Tab**: it still takes the focus, so a keyboard or a screen reader can reach it and read its value. A change that comes some other way (a tablet's own picker, a screen reader's adjust gesture, a script) is put back before your page's listeners hear of it: what it held when it was locked |
+| `select`; `input` of type `checkbox`, `radio` | Blocking the mouse on it and every key but **Tab**: it still takes the focus, so a keyboard or a screen reader can reach it and read its value. A change that comes some other way (a tablet's own picker, a screen reader's adjust gesture, a script) is put back before your page's listeners hear of it: what it held when it was locked. The locked radios of one group are put back together |
 | `input` of type `hidden` | Left alone: nobody types in it |
 | Any other (`file`, `range`, `color`, a button) | Nothing: a WARN names the field and its type |
 
@@ -186,6 +186,13 @@ for `.logictapcraft-readonly`, `public/css/logictapcraft.css` (served at `/logic
 light by default, dark when the browser prefers it (unless the page says `data-theme="light"`) and when
 the page says `data-theme="dark"` or `data-bs-theme="dark"`. Its colours are the variables
 `--logictapcraft-readonly-bg`, `-text` and `-border`. Link it, set the variables, or style the class yourself.
+
+## When a reaction fails
+
+The verdict is reached before any reaction runs, so none can take it back. An element `readonly`, `hide` or `remove`
+cannot act on (one your own code has replaced with something that throws) is logged as an error, `A page reaction
+failed; the verdict stands.` `{ action, id, err }`, and the elements and reactions after it still run. A script that
+throws is [logged the same way](#scripts), and a `call` whose handler throws is on the server's log.
 
 ## Scripts
 

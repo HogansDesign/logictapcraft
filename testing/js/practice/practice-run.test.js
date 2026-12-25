@@ -519,7 +519,9 @@ test('a server log line reads as the browser\'s: its level, its message, its con
 test('each card reads top to bottom: its verdict, the result in a card of its tone, the detail, then its log last', async () => {
     const { root } = mounted();
     await runIt(root);
-    for (const card of root.querySelectorAll('.ltc-run-card')) {
+    const cards = root.querySelectorAll('.ltc-run-card');
+    assert.equal(cards.length, 2, 'a card for each engine');
+    for (const card of cards) {
         const order = [...card.children].map(n => n.className || n.tagName);
         assert.deepEqual(order, ['H4', 'ltc-titled', 'ltc-run-why', 'ltc-run-result ltc-run-tone-fail', 'ltc-run-detail', 'ltc-log'], order.join());
         assert.match(card.querySelector('.ltc-run-why').textContent, /^Sub-rule 1\.1 checked order\.total num_<= \[500\], and read order\.total: /, 'why, under the verdict');

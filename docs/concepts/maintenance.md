@@ -6,13 +6,13 @@ _Last updated: 2026-12-23 14:19:00 CST_
 
 Logic Tapcraft is a small core and a set of starter code, given freely under the Apache-2.0 licence. This
 page says which is which, and where to report an issue. What is promised of the core, and what is not
-planned, is [What Is Promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md), in the Tapcraft repository on GitHub.
+planned, is [What Is Promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md), in the Tapcraft repository on GitHub.
 
 ## The core and the starter code
 
 | Part | What it is | Its place |
 |---|---|---|
-| **The core** | The PHP engine and its ready-made pieces (`src/`), the JavaScript engine (`public/js/`), and the rule contract they share | Maintained: [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md) |
+| **The core** | The PHP engine and its ready-made pieces (`src/`), the JavaScript engine (`public/js/`), and the rule contract they share | Maintained: [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md) |
 | **Starter code** | The Rule Editor and the Practice Lane (`public/editor/`), the theme (`public/css/`), the MySQL schema file (`database/mysql/`), the demo and its page module (`public/demo/`, `public/modules/`), the templates and the worked examples (`templates/`, `examples/`), and the shipped tests and the adopter kit (`testing/`) | Working samples, given freely. Take them, alter them, keep them: once copied, they are your code |
 
 A new release may change the starter code. Your copy changes only when you choose to take the new one. The

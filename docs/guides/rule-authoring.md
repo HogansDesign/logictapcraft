@@ -2,7 +2,7 @@
 <!-- summary: Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run -->
 # Rule Authoring
 
-_Last updated: 2026-12-20 10:30:01 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 This guide covers how to decide whether something belongs in a rule, how to state it as a
 rule in the rule's own syntax, and how to run it against data. Delivering the rule is covered in [delivering rules](delivering-rules.md). The engine's
@@ -44,15 +44,17 @@ Look for a rule with the same type and area, and the same target field or the sa
 
 ## 3. State it as what must be true
 
-Requests usually arrive as "block when…". Rewrite them with De Morgan's laws:
-¬(A ∧ B) = ¬A ∨ ¬B, and ¬(A ∨ B) = ¬A ∧ ¬B.
+A rule says one thing that must be true. Requests usually arrive the other way around, as "block when…", so turn each
+one over: say what a good request looks like.
 
-| The business asks | Rewritten | Shape |
+| The business asks | State it as | Shape |
 |---|---|---|
-| Block when A **and** B | "If A, require ¬B" | A `LOG` gate on A, with a sub-rule requiring ¬B |
-| Block when A **or** B | Require ¬A and require ¬B | Two sub-rules under one gate, or two rules |
-| Require A **or** B | — | Not expressible, except as `in_set` on one field |
-| Only when A **and** B | — | Ask the host for a **composite key** (see [evaluation model](../concepts/evaluation-model.md)) |
+| Block when this **or** that: *"over ten days, or no office named"* | Two things, each true on its own: *the request is ten days or less*; *an office is named* | Two rules, or two sub-rules under one gate |
+| Block when this **and** that: *"sick leave with no doctor's note"* | One thing, true in some cases: *when the leave is sick leave, a doctor's note is attached* | A `LOG` gate on the first (*is it sick leave?*), with a sub-rule requiring the opposite of the second (*a note is attached*) |
+| Require this **or** that: *"a doctor's note or a manager's approval"* | — | Not expressible across two fields. On one field, `in_set` lists the values allowed; [one more case](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express) has a gate |
+| Only when this **and** that: *"sick leave, in the Harbor office"* | — | Ask the host for a **composite key** (see [evaluation model](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express)) |
+
+If you know De Morgan's laws, this is them at work.
 
 If the request needs a shape the rules can't express, go back to step 1. The usual fix is
 **upstream**: store the value as a plain enum that an existing operator can compare, and don't teach
@@ -164,7 +166,7 @@ out, and `engine_error` says why). The two operators differ in the unknown, and 
 | `["v{{ d.major }}.0"]` | `a data reference is written alone in its entry` | Not expressible: compare the field itself |
 | `["{{ max }}"]` | `a data reference names a path, {{ source.field }}` | `["{{ policy.max }}"]` |
 | `[1]` on `exists` | `exists takes no criteria` | leave it empty |
-| `"[A-Z]{3}"` on `regex` | `one pattern: ["^[A-Z]{3}$"]` | `["[A-Z]{3}"]` |
+| `"[A-Z]{3}"` on `regex` | `one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ policy.code_pattern }}"]` | `["[A-Z]{3}"]` |
 | `["\\p{L}+"]` on `regex` | `outside the regex syntax both ports share: the escape \p` | `["[A-Za-z]+"]` |
 | `["policy.days"]` on `days_from_today_<=` | `a data reference is written "{{ policy.days }}", not "policy.days"` | `["{{ policy.days }}"]` |
 
@@ -228,7 +230,8 @@ without blocking.
 ## 6. Run it against data, and read the console
 
 The editor proves a rule is well formed; only a run proves it does what you meant. Run the area
-against data you write, in the browser console, and read what the engine logged:
+against data you write, in the browser console, and read what the engine logged. It needs a page whose developer has made the engine
+reachable there, as `window.logicTapcraft` ([how](testing-rules.md#1-console-live-rules-mock-data)):
 
 ```javascript
 await logicTapcraft.testEvaluation('STATUS', 'APPROVED', { request: { days: 12 }, policy: { max_days: 15 } });

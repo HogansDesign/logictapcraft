@@ -106,7 +106,7 @@
     /* 3. The accents */
     --ltc-hazard-a: var(--ltc-yellow);
     --ltc-hazard-b: var(--ltc-asphalt-900);
-    --ltc-hazard-size: 6px;                      /* the full stripe: the site's edges, the loudest caution */
+    --ltc-hazard-size: 6px;                      /* the full stripe, for a page of yours (.ltc-hazard)     */
     --ltc-hazard: repeating-linear-gradient(-45deg, var(--ltc-hazard-a) 0 10px, var(--ltc-hazard-b) 10px 20px);
     --ltc-hazard-soft-size: 3px;                 /* the soft stripe: under the demo's intro, a modal's top */
     --ltc-hazard-soft: repeating-linear-gradient(-45deg, var(--ltc-accent-soft) 0 8px, var(--ltc-border) 8px 16px);

@@ -74,8 +74,8 @@ engines share one rule contract. Start with the [overview](concepts/overview.md)
 
 | I want to… | Read |
 |---|---|
-| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/maintenance.md) |
-| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/neighbours.md) |
+| Decide whether Tapcraft fits | [When not to use Tapcraft](concepts/when-not-to-use.md) · [Two engines, one verdict](concepts/two-engines.md) · [What is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md) |
+| Compare it with a tool I am weighing (a PHP rules engine, JsonLogic, json-rules-engine, Drools…) | [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/neighbours.md) |
 | Run the same rules in the browser and on the server | [Two engines, one verdict](concepts/two-engines.md) → [Getting Started: JavaScript](getting-started/js.md) |
 | Install it and try it | [Getting Started: PHP](getting-started/php.md) · [JavaScript](getting-started/js.md) |
 | Say where the rules and the data files are | [PHP configuration](reference/php-config.md) · [JS configuration](reference/js-engine.md#tapcraft-configuration) |

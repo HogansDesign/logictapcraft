@@ -36,7 +36,8 @@ use stdClass;
  *
  * Nothing is repaired or guessed. A column that isn't what its type says (text that is not JSON, a
  * JSON scalar where a list belongs, a non-numeric id) throws, naming the rule and the column, so a
- * broken row stops its Tap Rules instead of quietly losing its sub-rules or reactions.
+ * broken row is never shown or saved with its sub-rules or reactions quietly lost. tapRules() alone hands
+ * such a row on as stored: the engine refuses it, that rule alone, and names it.
  *
  * A write that numbers a set (save(), place(), delete()) first locks every tap's rules it touches, in one
  * order (lockSets()), and reads what it numbers with locking reads (FOR UPDATE), which see what is
@@ -95,7 +96,23 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         );
         $stmt->execute(['type' => $type, 'area' => $area]);
 
-        return array_map(self::fromRow(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return array_map(self::forEngine(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * A row for an evaluation: as fromRow() reads it, or, one it refuses, as stored. Rule, in either port, refuses such a row
+     * too, in its own words, so it drops out alone, named in engine_error, and the rest of its tap's rules still apply.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function forEngine(array $row): array
+    {
+        try {
+            return self::fromRow($row);
+        } catch (RuntimeException) {
+            return $row;
+        }
     }
 
     public function find(int $id): ?array
@@ -233,6 +250,10 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
                 Numbering::refuseFullSet($type, $area, $this->highest($type, $area));
             }
             $samePlace = $previous !== null && $previous['type'] === $type && $previous['area'] === $area && (int) $previous['sequence'] === $typed;
+            if ($samePlace && max(array_column($before, 2)) === count($before)) {
+                // Saved where it stands in a set numbered 1 … n: no rule moves, so its row alone is written.
+                return ['rule' => $this->write(self::renamed($rule, $typed), $updatedBy), 'shifted' => [], 'placed' => null];
+            }
             // Kept in its place: its rank among the rest as they stand (1, 3, 7: the rule at 3 is second).
             $rank = $samePlace ? $this->rankOf($type, $area, $id, $typed) : null;
             if ($previous !== null) {
@@ -479,7 +500,7 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         try {
             $result = $this->asOneChange($work);
         } catch (\Throwable $e) {
-            $this->pdo->rollBack();
+            $this->abandon();
             if ($e instanceof PDOException && in_array((int) ($e->errorInfo[1] ?? 0), self::CONFLICTS, true)) {
                 throw new WriteConflictException('Another write reached these Tap Rules at the same moment; nothing was stored.', 0, $e);
             }
@@ -489,15 +510,24 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
             $this->pdo->commit();
         } catch (\Throwable $e) {
             // Its outcome unknown; whatever is still open is closed, and the commit's own error is what is thrown.
-            if ($this->pdo->inTransaction()) {
-                try {
-                    $this->pdo->rollBack();
-                } catch (\Throwable) {
-                }
-            }
+            $this->abandon();
             throw $e;
         }
         return $result;
+    }
+
+    /**
+     * Rolls back what is still open, so the error that ended the work is the one thrown, never the rollback's. A deadlock
+     * leaves nothing open: MySQL has rolled the whole transaction back itself, and PDO says so from the next statement on.
+     */
+    private function abandon(): void
+    {
+        if ($this->pdo->inTransaction()) {
+            try {
+                $this->pdo->rollBack();
+            } catch (\Throwable) {
+            }
+        }
     }
 
     /**

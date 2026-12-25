@@ -2,9 +2,9 @@
 <!-- summary: What the shipped screens do for a screen reader and a keyboard, the few settings that keep it so, and what stays yours -->
 # Accessibility
 
-_Last updated: 2026-12-21 21:33:59 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
-The screens the package ships (the Rule Editor, the Practice Lane, the demo and its form) are built and tested
+The screens the package ships (the Rule Editor, the Practice Lane, the Rule Hits report, the demo and its form) are built and tested
 against WCAG 2.2 AA: every control is named for a screen reader (ARIA where the HTML alone can't say it), the
 keyboard reaches everything and keeps its place when a screen redraws, what changes is said through live
 regions, focus shows, colours keep their contrast, text follows the reader's own size, and motion stops when the
@@ -16,7 +16,7 @@ system asks. Each screen's page says what it does in its own row or paragraph:
 
 | When you… | Keep |
 |---|---|
-| Mount the editor or the lane as your page's main content | `heading: 1`, so its title is the page's heading ([Rule Manager › Options](rule-manager.md#the-editor-as-shipped), [the Practice Lane](practice-lane.md#mounting-it)) |
+| Mount the editor, the lane or the [Rule Hits report](rule-hits.md#the-report) as your page's main content | `heading: 1`, so its title is the page's heading ([Rule Manager › Options](rule-manager.md#the-editor-as-shipped), [the Practice Lane](practice-lane.md#mounting-it)) |
 | Set the theme's tokens | text at 4.5:1 on its background, and `--ltc-field-edge` at 3:1 ([theming](theming.md)) |
 | Use reactions that show or hide part of your page | a live region that says what changed, in your words ([reactions](../reference/reactions.md#read-only)) |
 | Alter the starter code | every control's name, the live regions and the focus handling it already has |

@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Evaluates one tap's rules and returns the result. Mirrors the JS engine's engine/evaluate.js and
- * engine/conclusion.js (the reference): the same flow, the same conclusion, the same result shape
+ * engine/conclusion.js: the same flow, the same conclusion, the same result shape
  * (see docs/reference/results-and-failure-semantics.md).
  *
  * - Inactive rules never run. The rest are evaluated in sequence order: the parents by their
@@ -585,7 +585,7 @@ final class LogicTapcraftService
     private function checkedAndReferences(array $fields, string $operator, mixed $criteria): array
     {
         $checked = implode(', ', array_map(strval(...), $fields)) . " $operator"
-            . ($criteria === null ? '' : ' ' . json_encode($criteria, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+            . ($criteria === null ? '' : ' ' . Rule::jsonText($criteria));
         $read = array_values(array_filter(array_map(Values::reference(...), is_array($criteria) ? $criteria : []), static fn(?string $r): bool => $r !== null));
         if ($read === []) {
             return ['checked' => $checked];
@@ -620,11 +620,13 @@ final class LogicTapcraftService
         $this->refuseNothingToJudge($rule->operatorName, $rule->target);
         $this->evalMethods->scope(['id' => $rule->id, 'sequence' => $rule->sequence]);
         $passed = $this->evalMethods->run($rule->operatorName, $targetValue, $rule->criteria);
-        // The one DEBUG line per rule: what it read and what it decided (engine/evaluate.js's too).
-        $this->logger->debug('Rule evaluated:', ['rule' => ['id' => $rule->id, 'sequence' => $rule->sequence], 'operator' => $rule->operatorName,
-            'target' => $rule->target, 'read' => $targetValue, 'criteria' => $rule->criteria, 'passed' => $passed]
-            + $this->checkedAndReferences($rule->target, $rule->operatorName, $rule->criteria)
-            + self::outcomeMessage($passed ? $rule->onPass : $rule->onFail, $passed, $rule->pass, $rule->fail, $rule->warn));
+        // The one DEBUG line per rule: what it read and what it decided (engine/evaluate.js's too). Built with debug on alone.
+        if ($this->debug) {
+            $this->logger->debug('Rule evaluated:', ['rule' => ['id' => $rule->id, 'sequence' => $rule->sequence], 'operator' => $rule->operatorName,
+                'target' => $rule->target, 'read' => $targetValue, 'criteria' => $rule->criteria, 'passed' => $passed]
+                + $this->checkedAndReferences($rule->target, $rule->operatorName, $rule->criteria)
+                + self::outcomeMessage($passed ? $rule->onPass : $rule->onFail, $passed, $rule->pass, $rule->fail, $rule->warn));
+        }
 
         $subResults = [];
         if ($passed && $rule->subRule) {
@@ -641,12 +643,12 @@ final class LogicTapcraftService
                 if (!$sub->active) {
                     $this->logger->debug('sub_rule is inactive: presented as a pass, never evaluated.',
                         ['rule' => ['id' => $rule->id, 'sequence' => $sub->sequence]]);
-                    $subResults[] = [...get_object_vars($sub), 'passed' => true, 'inactive' => true];
+                    $subResults[] = array_replace(get_object_vars($sub), ['passed' => true, 'inactive' => true]);
                     continue;
                 }
                 try {
                     $this->evalMethods->scope(['id' => $rule->id, 'sequence' => $sub->sequence]);
-                    $subResults[] = [...$this->evaluateSubRule($sub, $rule->id), 'inactive' => false];
+                    $subResults[] = array_replace($this->evaluateSubRule($sub, $rule->id), ['inactive' => false]);
                 } catch (Throwable $e) {
                     $detail = self::failureDetail($e, 'the sub_rule could not be evaluated', $this->debug);
                     [$reason, $context] = self::classify($e);
@@ -676,11 +678,14 @@ final class LogicTapcraftService
 
         $this->refuseNothingToJudge($operator, is_array($sub->depends ?? null) ? $sub->depends : []);
         $passed = $this->evalMethods->run($operator, $values, $sub->criteria ?? null);
-        $this->logger->debug('sub_rule evaluated:', ['rule' => ['id' => $ruleId, 'sequence' => $sub->sequence], 'operator' => $operator,
-            'depends' => $sub->depends ?? null, 'read' => $values, 'criteria' => $sub->criteria ?? null, 'passed' => $passed]
-            + $this->checkedAndReferences(is_array($sub->depends ?? null) ? $sub->depends : [], $operator, $sub->criteria ?? null)
-            + self::outcomeMessage(($passed ? $sub->on_pass ?? null : $sub->on_fail ?? null), $passed, $sub->pass ?? null, $sub->fail ?? null, $sub->warn ?? null));
-        return [...get_object_vars($sub), 'passed' => $passed];
+        if ($this->debug) {
+            $this->logger->debug('sub_rule evaluated:', ['rule' => ['id' => $ruleId, 'sequence' => $sub->sequence], 'operator' => $operator,
+                'depends' => $sub->depends ?? null, 'read' => $values, 'criteria' => $sub->criteria ?? null, 'passed' => $passed]
+                + $this->checkedAndReferences(is_array($sub->depends ?? null) ? $sub->depends : [], $operator, $sub->criteria ?? null)
+                + self::outcomeMessage(($passed ? $sub->on_pass ?? null : $sub->on_fail ?? null), $passed, $sub->pass ?? null, $sub->fail ?? null, $sub->warn ?? null));
+        }
+        // array_replace(), never a spread: a key of the adopter's that is a number ("7") keeps its name.
+        return array_replace(get_object_vars($sub), ['passed' => $passed]);
     }
 
     /**
@@ -752,7 +757,7 @@ final class LogicTapcraftService
             $when = $passed ? 'on_pass' : 'on_fail';
             foreach ($reactions ?? [] as $reaction) {
                 if ($reaction->on_condition === $when) {
-                    $triggered[] = [...get_object_vars($reaction), 'sequence' => $sequence];
+                    $triggered[] = array_replace(get_object_vars($reaction), ['sequence' => $sequence]);
                 }
             }
         };

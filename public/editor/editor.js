@@ -402,7 +402,19 @@ export function readImport(text) {
     }
     if (rule.criteria !== undefined && rule.criteria !== null && typeof rule.criteria !== 'string') rule.criteria = JSON.stringify(rule.criteria);
     rule.active = 0;
-    return { rule: asLists(rule) };
+    const read = asLists(rule);
+    const problem = notObjects(read.sub_rule, 'sub_rule', 'sub-rule')
+        ?? notObjects(read.reaction, 'reaction', 'reaction')
+        ?? (read.sub_rule ?? []).map(s => notObjects(s.reaction, 'sub_rule', 'reaction', ' in a sub-rule\'s reaction')).find(Boolean);
+    return problem ? { error: problem } : { rule: read };
+}
+
+/** Why a rule's list can't be shown in the form, or null: it is a list of objects, or null for none. */
+function notObjects(list, key, what, where = '') {
+    if (list === undefined || list === null) return null;
+    if (!Array.isArray(list)) return `Its ${key} holds ${JSON.stringify(list)}${where}, which is not a list of ${what}s.`;
+    const wrong = list.find(v => v === null || typeof v !== 'object' || Array.isArray(v));
+    return wrong === undefined ? null : `Its ${key} holds ${JSON.stringify(wrong)}${where}, which is not a ${what}: each is one JSON object.`;
 }
 
 /** Sub-rules in the order they run: by their place (5.15 runs between 5.1 and 5.2), a tie in list order. */
@@ -575,9 +587,13 @@ export function importDialog({ title = 'Import a rule', help = 'One rule as JSON
         onchange: async (e) => {
             const chosen = e.target.files?.[0];
             if (!chosen) return;
-            area.value = await chosen.text();
-            name = chosen.name;
             problem.textContent = '';
+            try {
+                area.value = await chosen.text();
+                name = chosen.name;
+            } catch (e) {
+                problem.textContent = `${chosen.name} could not be read: ${e.message}`;
+            }
         } });
     modal(title, el('div', { class: 'ltc-modal-body' }, el('p', { class: 'ltc-help-text' }, help), file, area, problem), (close) => {
         const go = el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: async () => {
@@ -592,6 +608,9 @@ export function importDialog({ title = 'Import a rule', help = 'One rule as JSON
                 const done = await onRead(read.rule, name);
                 if (done === true) close();
                 else if (done?.error) problem.textContent = done.error;
+            } catch (e) {
+                // Whatever went wrong is said here: a press that does nothing and says nothing is never the answer.
+                problem.textContent = `This rule could not be imported: ${e.message}`;
             } finally {
                 go.disabled = false;
             }
@@ -638,6 +657,8 @@ export class LogicTapcraftEditor {
         this.kept = new Set(); // ids the author just saved: kept in view, whatever the filters, until they change
         this.searchTimer = null; // the redraw a keystroke in the search box has put off: see searchSoon()
         this.openId = null;     // id of the rule being edited, 'new', or null
+        this.switched = new Map(); // how many switches of each rule are still being saved, by its id
+        this.wanted = null;     // the rule to open once its switch is saved: see open()
         this.draft = null;      // working copy of the open rule
         this.errors = {};       // field path => message, from the server
         this.moved = new Map(); // rule id => "3 → 4": what the last save or delete moved, shown on its row
@@ -646,6 +667,8 @@ export class LogicTapcraftEditor {
         this.subWas = new Map(); // sub-rule (in the draft) => its sequence when the rule was opened
         this.subOpen = new Set(); // the open rule's sub-rules unfolded in the form (folded by default)
         this.aboutOpen = false; // the open rule's Description and tags section unfolded (folded by default)
+        this.tagTyped = '';     // what the tag box holds, not yet a tag: kept through a redraw, added by a save
+        this.tagRefused = null; // why it can't be added, once it was tried
         this.dirty = false;
     }
 
@@ -765,6 +788,7 @@ export class LogicTapcraftEditor {
         this.subOpen = new Set();
         this.moved = new Map();
         this.notice = null;
+        this.clearTag();
     }
 
     operator(name) {
@@ -1119,12 +1143,20 @@ export class LogicTapcraftEditor {
             this.toast('One moment: the last save or delete has not been answered yet.', 'warning');
             return;
         }
+        // Its switch in the list is still being saved: the form would hold the rule as it was before, and its Save
+        // put the switch back. It opens once the answer is in (saveSwitch()).
+        this.wanted = this.switched.has(id) ? id : null;
+        if (this.wanted !== null) {
+            this.toast(`Rule ${id} opens as soon as its switch is saved.`);
+            return;
+        }
         if (this.dirty && !window.confirm('Discard the unsaved changes to this rule?')) return;
         this.history = null;
         this.loaded = null;
         this.subWas = new Map();
         this.subOpen = new Set();
         this.aboutOpen = false;
+        this.clearTag();
         this.errors = {};
         this.dirty = false;
         this.openId = id;
@@ -1187,13 +1219,10 @@ export class LogicTapcraftEditor {
      */
     renderAbout(d, description, counter, locked) {
         const erred = Object.keys(this.errors).some(k => k === 'description' || k === 'tags' || k.startsWith('tags.'));
-        const first = String(d.description || '').trim().split('\n')[0];
-        const tags = tagsOf(d).length;
-        const glimpse = [first || 'No description yet', tags ? `${tags} tag${tags === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
         const section = el('details', { class: 'ltc-fieldset ltc-section ltc-about', open: this.aboutOpen || erred },
             el('summary', { class: 'ltc-section-head' },
                 el('span', { class: 'ltc-section-title' }, 'Description and tags'),
-                el('span', { class: 'ltc-section-glimpse' }, glimpse)),
+                el('span', { class: 'ltc-section-glimpse' }, this.aboutGlimpse(d))),
             this.field('In plain words', 'description', description),
             el('div', { class: 'ltc-row-between' }, counter,
                 el('button', { class: 'ltc-link', type: 'button', onclick: () => this.descriptionModal() }, 'Open a larger editor')),
@@ -1202,50 +1231,98 @@ export class LogicTapcraftEditor {
         return section;
     }
 
+    /** The folded section's glimpse: the description's first line, then the tag count. */
+    aboutGlimpse(d) {
+        const first = String(d.description || '').trim().split('\n')[0];
+        const tags = tagsOf(d).length;
+        return [first || 'No description yet', tags ? `${tags} tag${tags === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
+    }
+
+    /** The tag box emptied: with the changes it was typed among, or once its tag is on the rule. */
+    clearTag() {
+        this.tagTyped = '';
+        this.tagRefused = null;
+    }
+
     /**
-     * The rule's tags: a chip for each, removed by its ×, and a box that adds one on Enter or a comma. A tag
-     * the rule would refuse (Rule.tagsProblem()) is not added: it says why, in the save's words.
+     * Puts what the tag box holds on the rule. False when the rule would refuse it (Rule.tagsProblem()): it stays
+     * in the box, tagRefused saying why in the save's words. An empty box has nothing to add.
+     */
+    takeTag() {
+        const tag = this.tagTyped.trim();
+        const tags = tagsOf(this.draft);
+        const problem = tag === '' ? null : Rule.tagsProblem([...tags, tag]);
+        if (problem !== null) {
+            this.tagRefused = TAG_ERRORS[problem[1]];
+            return false;
+        }
+        this.clearTag();
+        if (tag !== '') this.change((d) => { d.tags = [...tags, tag]; });
+        return true;
+    }
+
+    /**
+     * The rule's tags: a chip for each, removed by its ×, and a box that adds one on Enter, a comma or leaving it. A
+     * tag the rule would refuse is not added: it stays in the box, and says why.
      */
     tagsField(d, locked) {
-        const tags = tagsOf(d);
-        const said = el('span', { class: 'ltc-error', role: 'alert', hidden: true, id: uid() });
+        const typed = locked ? '' : this.tagTyped;
+        const refused = locked ? null : this.tagRefused;
+        const errors = Object.keys(this.errors).filter(k => k === 'tags' || k.startsWith('tags.'));
+        // Drawn with its reason already in it, it is read with the box, never said again as an alert.
+        const said = el('span', { class: 'ltc-error', role: refused === null ? 'alert' : null, hidden: refused === null, id: uid() }, refused);
         const helpId = uid();
+        const mark = () => {
+            const invalid = errors.length > 0 || this.tagRefused !== null;
+            entry.classList.toggle('ltc-invalid', invalid);
+            if (invalid) entry.setAttribute('aria-invalid', 'true'); else entry.removeAttribute('aria-invalid');
+        };
+        const chip = (tag, i) => el('span', { class: `ltc-rule-tag${this.errors[`tags.${i}`] ? ' ltc-invalid' : ''}` }, tag,
+            locked ? null : el('button', { class: 'ltc-tag-remove', type: 'button', 'aria-label': `Remove the tag ${tag}`,
+                onclick: () => {
+                    this.tagRefused = null;
+                    this.change(() => { d.tags = tagsOf(d).filter((_, j) => j !== i); });
+                    this.refreshForm();
+                } }, '×'));
+        // The tag is drawn in place, the form never redrawn: the press that left the box still finds its button.
+        const add = () => {
+            const before = tagsOf(d).length;
+            if (!this.takeTag()) {
+                said.textContent = this.tagRefused;
+                said.hidden = false;
+            } else {
+                entry.value = '';
+                tagsOf(d).slice(before).forEach((tag, i) => entry.before(chip(tag, before + i)));
+                if (tagsOf(d).length > 0) entry.placeholder = 'Add another';
+                this.root.querySelector('.ltc-about .ltc-section-glimpse').textContent = this.aboutGlimpse(d);
+            }
+            mark();
+        };
         const entry = el('input', {
-            class: 'ltc-input ltc-tag-entry', type: 'text', 'aria-label': 'Add a tag', disabled: locked,
+            class: 'ltc-input ltc-tag-entry', type: 'text', value: typed, 'aria-label': 'Add a tag', disabled: locked,
             'aria-describedby': `${said.id} ${helpId}`,
-            placeholder: tags.length ? 'Add another' : 'Add a tag, then Enter',
-            oninput: () => { said.hidden = true; },
+            placeholder: tagsOf(d).length ? 'Add another' : 'Add a tag, then Enter',
+            oninput: () => {
+                this.change(() => { this.tagTyped = entry.value; });
+                this.tagRefused = null;
+                said.hidden = true;
+                said.setAttribute('role', 'alert');
+                mark();
+            },
             onkeydown: (e) => {
                 if (e.key !== 'Enter' && e.key !== ',') return;
                 e.preventDefault();
-                const tag = entry.value.trim();
-                if (tag === '') return;
-                const problem = Rule.tagsProblem([...tags, tag]);
-                if (problem !== null) {
-                    said.textContent = TAG_ERRORS[problem[1]];
-                    said.hidden = false;
-                    return;
-                }
-                this.change(() => { d.tags = [...tags, tag]; });
-                this.refreshForm();
-                this.root.querySelector('.ltc-tag-entry')?.focus();
+                add();
             },
+            onchange: add,
         });
-        const errors = Object.keys(this.errors).filter(k => k === 'tags' || k.startsWith('tags.'));
-        if (errors.length) {
-            entry.classList.add('ltc-invalid');
-            entry.setAttribute('aria-invalid', 'true');
-        }
+        mark();
         return el('div', { class: 'ltc-field', dataset: { path: 'tags' } },
             el('span', { class: 'ltc-label' }, 'Tags'),
-            el('div', { class: 'ltc-tag-box', role: 'group', 'aria-label': 'Tags' },
-                tags.map((tag, i) => el('span', { class: `ltc-rule-tag${this.errors[`tags.${i}`] ? ' ltc-invalid' : ''}` }, tag,
-                    locked ? null : el('button', { class: 'ltc-tag-remove', type: 'button', 'aria-label': `Remove the tag ${tag}`,
-                        onclick: () => { this.change(() => { d.tags = tags.filter((_, j) => j !== i); }); this.refreshForm(); } }, '×'))),
-                entry),
+            el('div', { class: 'ltc-tag-box', role: 'group', 'aria-label': 'Tags' }, tagsOf(d).map(chip), entry),
             el('span', { class: 'ltc-help-text', id: helpId }, `Words or short phrases to find the rule by (Payroll, time off): up to ${Rule.MOST_TAGS}, each up to ${Rule.TAG_MAX} characters. In the list, a tag shows every rule that has it.`),
             said,
-            errors.map(k => el('span', { class: 'ltc-error' }, k === 'tags' ? this.errors[k] : `${tags[Number(k.slice(5))] ?? ''}: ${this.errors[k]}`)));
+            errors.map(k => el('span', { class: 'ltc-error' }, k === 'tags' ? this.errors[k] : `${tagsOf(d)[Number(k.slice(5))] ?? ''}: ${this.errors[k]}`)));
     }
 
     /** A labelled field bound to a draft value. path is the server's error key ("sub_rule.0.fail"). */
@@ -1270,6 +1347,12 @@ export class LogicTapcraftEditor {
 
     text(value, onInput, attrs = {}) {
         return el('input', { class: 'ltc-input', type: 'text', value: value ?? '', ...attrs, oninput: (e) => this.change(() => onInput(e.target.value)) });
+    }
+
+    /** A message's box: one line, where Enter saves; a message that holds a line break, which one line would drop, has a taller one. */
+    message(value, onInput, attrs) {
+        if (!/[\r\n]/.test(value ?? '')) return this.text(value, onInput, attrs);
+        return el('textarea', { class: 'ltc-input ltc-textarea', rows: 2, ...attrs, oninput: (e) => this.change(() => onInput(e.target.value)) }, value);
     }
 
     select(values, value, onChange, labels) {
@@ -1337,9 +1420,9 @@ export class LogicTapcraftEditor {
         return el('div', { class: 'ltc-grid ltc-grid-2' },
             this.field('When the check fails', `${prefix}on_fail`, this.select(ON_FAIL, target.on_fail, v => { target.on_fail = v; }), OUTCOME_HELP[target.on_fail]),
             this.field('When the check passes', `${prefix}on_pass`, this.select(ON_PASS, target.on_pass || 'CONTINUE', v => { target.on_pass = v; }), OUTCOME_HELP[target.on_pass || 'CONTINUE']),
-            this.field('Fail message (required)', `${prefix}fail`, this.text(target.fail, v => { target.fail = v; }, { placeholder: 'What the user sees when this check fails' })),
-            this.field(warnNeeded ? 'Warn message (required)' : 'Warn message', `${prefix}warn`, this.text(target.warn, v => { target.warn = v; }, { placeholder: warnNeeded ? 'Required for a WARN outcome' : 'Used by a WARN outcome' })),
-            this.field('Pass message (required)', `${prefix}pass`, this.text(target.pass, v => { target.pass = v; }, { placeholder: 'What the user sees when this check passes' })));
+            this.field('Fail message (required)', `${prefix}fail`, this.message(target.fail, v => { target.fail = v; }, { placeholder: 'What the user sees when this check fails' })),
+            this.field(warnNeeded ? 'Warn message (required)' : 'Warn message', `${prefix}warn`, this.message(target.warn, v => { target.warn = v; }, { placeholder: warnNeeded ? 'Required for a WARN outcome' : 'Used by a WARN outcome' })),
+            this.field('Pass message (required)', `${prefix}pass`, this.message(target.pass, v => { target.pass = v; }, { placeholder: 'What the user sees when this check passes' })));
     }
 
     renderEditor() {
@@ -1571,6 +1654,7 @@ export class LogicTapcraftEditor {
         for (const key of ['id', 'created_at', 'updated_at', 'updated_by']) version[key] = current[key];
         this.loaded = { version: h.at + 1 };
         this.history = null;
+        this.clearTag();
         this.dirty = true;
         this.render();
         this.root.querySelector('.ltc-loaded-note')?.scrollIntoView({ behavior: motion(), block: 'nearest' });
@@ -1656,6 +1740,7 @@ export class LogicTapcraftEditor {
         if (rule.sequence !== undefined) this.sequenceTyped = true;
         this.loaded = { imported: name };
         this.history = null;
+        this.clearTag();
         this.subWas = new Map();
         this.subOpen = new Set();
         this.errors = {};
@@ -1995,6 +2080,14 @@ export class LogicTapcraftEditor {
             this.toast('A sub-rule\'s place can\'t be read, so the rule was not saved.', 'danger');
             return;
         }
+        // A tag still in its box goes with the rule; one the rule would refuse is said, never dropped.
+        if (!this.takeTag()) {
+            this.aboutOpen = true;
+            this.refreshForm();
+            this.root.querySelector('.ltc-tag-entry').focus();
+            this.toast('The tag in its box can\'t be added, so the rule was not saved.', 'danger');
+            return;
+        }
         const rule = this.payload();
         // Required, as the server and the store require it: refused at the field, nothing is sent.
         const typed = wholeNumber(rule.sequence);
@@ -2090,12 +2183,22 @@ export class LogicTapcraftEditor {
      */
     async saveSwitch(rule, flip, what, active) {
         const before = this.switching;
+        this.switched.set(rule.id, (this.switched.get(rule.id) ?? 0) + 1);
         const turn = (async () => {
             await before;
             await this.sendSwitch(this.rules.find(r => r.id === rule.id), flip, what, active);
         })();
         this.switching = turn.catch(() => {});
-        await turn;
+        try {
+            await turn;
+        } finally {
+            const left = this.switched.get(rule.id) - 1;
+            if (left > 0) this.switched.set(rule.id, left); else this.switched.delete(rule.id);
+            if (left === 0 && this.wanted === rule.id) {
+                this.wanted = null;
+                if (this.rules.some(r => r.id === rule.id)) this.open(rule.id);
+            }
+        }
     }
 
     async sendSwitch(rule, flip, what, active) {
