@@ -12,7 +12,7 @@
  *   tapRules    where the engine fetches a tap's rules: a POST of {"type": …, "area": …}, answered by the
  *               backend's TapRulesController (from its rule cache or its store: the browser never knows which)
  *   editor      where the Rule Editor's routes are: {editor}/rules, /operators, /save, /history, /delete,
- *               /deploy and /redeploy
+ *               /deploy, /redeploy and /hits
  *   practice    where the Practice Lane's routes are: the editor's over the practice store
  *               ({practice}/rules, /operators, /save, /history, /delete), its data source (/data, /import),
  *               its Tapcraft Sources (/sources, /source), its sandbox (/sandbox, /sandbox_data,

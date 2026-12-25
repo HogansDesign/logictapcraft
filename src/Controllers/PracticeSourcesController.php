@@ -10,6 +10,7 @@ namespace LogicTapcraft\Controllers;
 use LogicTapcraft\Access\AccessControlInterface;
 use LogicTapcraft\Access\Gate;
 use LogicTapcraft\Cases\RuleCases;
+use LogicTapcraft\DataSources\Common\ShelvedSource;
 use LogicTapcraft\DataSources\TapcraftSourceInterface;
 use LogicTapcraft\Editor\PracticeCopies;
 use LogicTapcraft\Exceptions\DataSourceException;
@@ -29,7 +30,7 @@ use Throwable;
  *                 of them is one), and whether the lane keeps sandboxes (PracticeSandboxController) or imports copies
  *   POST source   {"source": "recalls"}: asks the source for its sampleKey() as a tap would, then imports its worked
  *                 rules as copies (each switched on) with its answer and its sample() as the data, as the lane's import
- *                 does (Editor\PracticeCopies, all or nothing). A source that can't answer just now imports nothing: 503, its reason
+ *                 does (Editor\PracticeCopies, all or nothing). A source that can't answer just now imports nothing: 503, its reason (unread())
  *
  * The access control is asked once, before anything is read. offered() and opened() are how a Tapcraft Source is found
  * and opened, here and in PracticeSandboxController alike.
@@ -106,8 +107,7 @@ final class PracticeSourcesController
         try {
             ['rules' => $rules, 'data' => $data] = self::opened($this->sources, $offered);
         } catch (DataSourceException $e) {
-            return [503, ['error' => $offered->provider() . ' could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.',
-                'reason' => $e->reason, 'source' => $offered->getName(), 'provider' => $offered->provider()]];
+            return self::unread($this->logger, $offered, $e, 'nothing was imported', 'import again');
         }
         [$status, $done] = (new PracticeCopies($this->rules, $this->data, $this->logger))->import($user, $rules, $data);
         return [$status, $status === 200 ? $done + ['source' => self::shown($offered)] : $done];
@@ -117,6 +117,26 @@ final class PracticeSourcesController
     public static function offered(?DataSourceService $sources, string $name): ?TapcraftSourceInterface
     {
         return array_find($sources?->tapcraftSources() ?? [], static fn(TapcraftSourceInterface $s): bool => $s->getName() === $name);
+    }
+
+    /**
+     * The answer when a Tapcraft Source can't be opened just now, logged with its cause: 503. `refreshable` is whether a
+     * refresh can help: a source that answers from the Shelf (ShelvedSource) and has no copy there it can read. Any other
+     * asks for itself, so its own words say what went wrong (DataSourceException's, safe to show), and no refresh is named.
+     *
+     * @param string $so what did not happen: "nothing was imported"
+     * @param string $then what to do once it is refreshed: "import again"
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    public static function unread(LoggerInterface $logger, TapcraftSourceInterface $offered, DataSourceException $e, string $so, string $then): array
+    {
+        $logger->error('A Tapcraft Source could not be read for the Practice Lane.', ['source' => $offered->getName(), 'reason' => $e->reason, 'exception' => $e]);
+        $refreshable = $offered instanceof ShelvedSource && $e->reason === 'fetch_failed';
+        return [503, [
+            'error' => $refreshable
+                ? "{$offered->provider()} could not be read: no copy of it is kept, or the one kept could not be read, so $so. Refresh it, then $then."
+                : $e->getMessage() . ' ' . ucfirst($so) . '.',
+            'reason' => $e->reason, 'source' => $offered->getName(), 'provider' => $offered->provider(), 'refreshable' => $refreshable]];
     }
 
     /**

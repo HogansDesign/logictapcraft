@@ -2,7 +2,7 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-23 14:46:34 CST_
+_Last updated: 2026-12-24 11:06:36 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
@@ -283,7 +283,7 @@ on every evaluation. A number is matched as its text.
 |---|---|
 | Any character as itself, `~` and `/` included | A lone `]`, `{` or `}`: write `\]`, `\{`, `\}` |
 | `.`: any character but a line end (`\n`, `\r`, U+2028, U+2029) | |
-| `\d` `\w` `\b` and `\D` `\W` `\B`: **ASCII** digits and letters only (`é` is not `\w`) | Any other escape: `\A`, `\z`, `\Z`, `\x41`, `é`, `\p{L}`, `\1`, `\~`, `\-` outside a class |
+| `\d` `\w` `\b` and `\D` `\W` `\B`: **ASCII** digits and letters only (`é` is not `\w`) | Any other escape: `\A`, `\z`, `\Z`, `\x41`, `\u00e9`, `\p{L}`, `\1`, `\~`, `\-` outside a class |
 | `\s` `\S`: whitespace, a no-break space and the line separators included | |
 | `\n` `\r` `\t`, and `\` before `^ $ \ . * + ? ( ) [ ] { } \| /` | |
 | Classes `[A-Z]`, `[^0-9]`, `[\w.-]`, `[:;]`; `\d \w \s` and escaped symbols inside | `[]`, `[[:alpha:]]`, `[z-a]`, `[\d-z]`; `\D \W \S \b` inside a class |
@@ -325,9 +325,11 @@ The match never runs, so it can never run long.
 
 A match the engine **cannot finish** drops its rule (or sub-rule) out of the set as
 `evaluation_failed`, naming the engine's own error: `the pattern could not be matched (Backtrack limit
-exhausted)` when PCRE reaches its backtrack limit (`pcre.backtrack_limit`). It never fails the rule as
-if the value had not matched. JavaScript has no such limit, so on the same text the browser keeps
-matching, slowly, to a verdict: a known difference between the ports, `regex-backtrack`.
+exhausted)` when PCRE reaches its backtrack limit (`pcre.backtrack_limit`), and `(Internal error)` when the
+pattern is too large for PCRE. PCRE writes a counted group out once for each count, so a large count of a group
+(`(\d-){2000}`) can be too large; a count of 1000 of so short a group is not. It never fails the rule as
+if the value had not matched. JavaScript has neither limit, so in the browser the same rule reaches a
+verdict, slowly on some texts: a known difference between the ports, `regex-limits`.
 
 Characters are counted, not bytes: `.{4}` matches `José` and four emoji alike.
 

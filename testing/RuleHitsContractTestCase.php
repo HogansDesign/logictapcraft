@@ -22,7 +22,7 @@ use LogicTapcraft\Services\LogicTapcraftService;
  * The rule hits check, for a recorder of your own (RuleHitsInterface) and the report it answers
  * (RuleHitsReportInterface), over the rules of your store: real evaluations of a small set, recorded as the engine
  * records them, then read back through the report. Each run counts; each parent rule's hit says whether it passed,
- * failed or decided the set, and the sub-rule that missed; an active rule no evaluation reached is never met and an
+ * failed, dropped out or decided the set, and the sub-rule that missed; an active rule no evaluation reached is never met and an
  * inactive one is not listed; a page's run (the browser engine's, port js) of its own set's rules is recorded as the
  * server's is, and one naming a rule outside its own set is refused, nothing of it recorded; a run older
  * than the days your recorder keeps (90 here) is gone by the next report, a younger one kept; a deleted rule takes its
@@ -95,9 +95,10 @@ abstract class RuleHitsContractTestCase extends TestCase
 
     /**
      * One evaluation of HITS_CHECK · ORDER on $order, timed by the engine and recorded through your recorder, as
-     * EvaluationController records it; with $port js, as a page's run comes to HitsController.
+     * EvaluationController records it; with $port js, as a page's run comes to HitsController. The engine logs each rule
+     * and sub-rule that drops out, $drops of them here, and nothing else goes wrong.
      */
-    private function evaluate(array $order, string $port = 'php'): void
+    private function evaluate(array $order, string $port = 'php', int $drops = 0): void
     {
         [$store, $hits] = $this->made;
         $logger = new class ($this->loud) extends AbstractLogger {
@@ -117,7 +118,9 @@ abstract class RuleHitsContractTestCase extends TestCase
             where: ['type' => 'HITS_CHECK', 'area' => 'ORDER'], timed: true);
         $result = $engine->runEvaluation();
         $hits->record(new Run('HITS_CHECK', 'ORDER', $port, $result, 1, $engine->ruleElapsedUs()));
-        self::assertSame([], $this->loud, 'The run was evaluated: nothing went wrong.');
+        $dropped = array_filter($this->loud, static fn(string $line): bool => str_contains($line, 'could not be evaluated and was SKIPPED'));
+        self::assertSame([], array_values(array_diff_key($this->loud, $dropped)), 'The run was evaluated: nothing went wrong.');
+        self::assertCount($drops, $dropped, 'Each rule and sub-rule that drops out is logged by the engine, once.');
     }
 
     /** A view's rows of the check's set, each as [rule id, then the fields named]. */
@@ -154,6 +157,26 @@ abstract class RuleHitsContractTestCase extends TestCase
         foreach ($report['slowest'] as $row) {
             self::assertTrue(is_int($row['avg_us']) && is_int($row['max_us']) && $row['avg_us'] >= 0 && $row['max_us'] >= $row['avg_us'], 'A time is whole microseconds, the slowest at least the average.');
         }
+    }
+
+    #[Test]
+    final public function aRuleOrASubRuleThatDropsOutIsCountedAsDroppedNeverAsFailed(): void
+    {
+        [$store, $hits, $ids] = $this->made();
+        // The order has no weight: rule 3 reads it and drops out; rule 4 passes, and its sub-rule 4.1, which reads it, drops out.
+        $three = $store->save(['sequence' => 3, 'target' => ['order.weight'], 'operator_name' => 'num_<=', 'criteria' => [50]] + self::rule(), $this->author());
+        $four = $store->save(['sequence' => 4, 'sub_rule' => [['active' => 1, 'sequence' => 4.1, 'depends' => ['order.weight'], 'operator_name' => 'num_<=',
+            'criteria' => [50], 'on_fail' => 'WARN', 'on_pass' => 'CONTINUE', 'fail' => 'Over 50.', 'warn' => 'Over 50.', 'pass' => 'Within 50.']]] + self::rule(), $this->author());
+        $this->evaluate(['total' => 10, 'coupon' => 'C'], drops: 2);
+
+        $report = $hits->report(7);
+
+        self::assertSame([1, 4], [$report['runs'], $report['hits']], 'A rule that dropped out was met: it has its hit.');
+        self::assertSame([[$ids[1], 1, 1, 0, 0], [$ids[2], 1, 1, 0, 0], [(int) $three['id'], 1, 0, 0, 1], [(int) $four['id'], 1, 1, 0, 0]],
+            self::rows($report['met_hardest'], ['hits', 'passed', 'failed', 'dropped']), 'Rule 3 dropped out: neither passed nor failed.');
+        self::assertSame([], self::rows($report['blocking_most'], ['blocked']), 'A rule that dropped out decides nothing.');
+        self::assertSame([[(int) $four['id'], 4.1, 'DROPPED', 1, 1, 1]], self::rows($report['failing_sub_rules'], ['sub_rule', 'sub_outcome', 'count', 'passed', 'sub_failures']),
+            'Under rule 4, sub-rule 4.1 dropped out, said as DROPPED.');
     }
 
     #[Test]

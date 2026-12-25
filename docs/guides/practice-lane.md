@@ -2,7 +2,7 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-23 15:05:45 CST_
+_Last updated: 2026-12-23 22:36:23 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
@@ -47,7 +47,8 @@ the rules ─┬─ each a copy: type and area end _COPY  ─► STATUS · APPRO
            ├─ each at the end of its set, in order  ─► never replacing a rule; its sub-rules numbered under it
            │                                           (switched on or off as it came)
            ├─ refused: 422, nothing saved, the rule named by its place, the reason said in the dialog
-           └─ failed (a store down): 500, nothing saved, every rule it had saved taken back out
+           └─ failed (a store down): 500, nothing saved, every rule it had saved taken back out, your data
+                                       source as it was (one made for this import is left, empty)
 the data ──┬─ a row for each value the rules read   ─► the guesses below
            └─ added to your data source             ─► every value already there kept as it is
 then        the editor lists their set, Run it picks it, and says how many values were added
@@ -78,7 +79,7 @@ Give `PracticeController` your `DataSourceService`, and the lane offers each one
 |---|---|
 | `GET {practice}/sources` | `{"sources": [{"source": "recalls", "provider": "NHTSA", "sets": ["LTC_NHTSA_RECALLS · CHECK_OUT"]}], "sandbox": true}`: each one you registered, in that order (`[]` with none), and whether the lane keeps [sandboxes](#the-sandbox) |
 | `POST {practice}/source {"source": "recalls"}` | With no sandbox: the source asked for its `sampleKey()`, as a tap asks it; then its worked rules imported as above, each switched on, with its answer and its `sample()` as the data. It answers what the import answers, and `source`, the one imported |
-| The source can't be read (no copy of it is kept, or the one kept can't be read) | `503`, its reason, `source` (its name, to refresh it by) and `provider`, and nothing imported. With a `refresh` address given, the lane offers **Refresh** for it |
+| The source can't be read | `503`: its `error` and `reason`, `source` (its name), `provider`, and `refreshable`; nothing imported, and the cause in your log, an ERROR. `refreshable` is `true` for a source that answers from a kept copy (`ShelvedSource`) and has none it can read: with a `refresh` address given, the lane offers **Refresh** for it. A source that asks its provider itself has no copy to refresh: `false`, and no button |
 | No Tapcraft Source by that name | `404`, `unknown_source` |
 
 Opt-in: a source that does not implement it is never offered, and with none registered the lane offers the demo's worked rules alone.
@@ -110,7 +111,7 @@ Rules from ▾    Personal: the lane's rules, your own data  ← the practice st
 
 | Request (each a POST of `{key, choice}`, `choice` a Tapcraft Source's name or `demo`) | Answers |
 |---|---|
-| `{practice}/sandbox` | Opens it fresh: `{choice, label, sets, rules, data}`. For `demo`, the lane sends the demo's `rules` and a guess for each value they read as `data`; each rule is checked as a save is (`422`). A source that can't be read opens none: `503`, its reason, `source` and `provider`, and the lane's **Refresh** when it has a `refresh` address |
+| `{practice}/sandbox` | Opens it fresh: `{choice, label, sets, rules, data}`. For `demo`, the lane sends the demo's `rules` and a guess for each value they read as `data`; each rule is checked as a save is (`422`). A source that can't be read opens none: `503`, as [an import](#a-tapcraft-source) answers it, and the lane's **Refresh** when it is `refreshable` and the lane has a `refresh` address |
 | `{practice}/sandbox_data` | The sandbox, `{choice, label, sets, rules, data}`; with `data`, its data saved first |
 | `{practice}/sandbox_evaluate` | Its rules of `{type, area}` run in the PHP engine on `data_sources`, as [Run it](#run-it) asks |
 | `{practice}/sandbox_transfer` | Transfer a copy, all or nothing: `{rules, replaced, data, source}`. Each rule is numbered by its place in its set and replaces the copy already at that place, whoever transferred it (the practice store's rules are shared), then is attached to the student's data source. The data is checked first: a data source it would make too large is `422`, nothing written. A rule refused (`422`, with `index`) or a failure puts every rule and the data back as they were |
@@ -257,7 +258,7 @@ user it answers is who each save records.
 | `demo` | where **Rules from** reads the demo's rules, its first choice: by default the package's own, `public/modules/time-off-request/rules.json` beside the lane (`DEMO_RULES`); `false` for no such choice. Any other value is refused, naming it |
 | `demoLabel` | what that choice is called: `The demo: Time Off Request` by default |
 | `tabStorage` | where this tab keeps its sandbox key: the browser's `sessionStorage` by default |
-| `refresh` | where your host refreshes a Tapcraft Source, its name in a `{name}` slot (`'/data-source/{name}/refresh'`, a `POST` of `{}` answered `200` once the source's provider has been asked again). Given, a source with no copy to read gets a **Refresh** button beside the picker: pressed, it asks your host, then opens the sandbox (or imports) again. Left out, no button: the message says to refresh it where your host does. An address with no `{name}`, or two, is refused |
+| `refresh` | where your host refreshes a Tapcraft Source, its name in a `{name}` slot (`'/data-source/{name}/refresh'`, a `POST` of `{}` answered `200` once the source's provider has been asked again). Given, a source whose kept copy can't be read gets a **Refresh** button beside the picker: pressed, it asks your host, then opens the sandbox (or imports) again. Left out, no button: the message says to refresh it where your host does. An address with no `{name}`, or two, is refused |
 
 The code is `public/editor/practice-lane.js`: `PracticeLane` (the page) and `setsOf()` (the sets Run it
 offers); `public/editor/editor.js`'s `importDialog()` (the Import dialog, the Rule Editor's too); and
@@ -268,7 +269,7 @@ saved data source as rows), `buildData()`, `readValue()` and `checkKey()` (value
 `tone()` (a result's colour), `logLine()`, `serverLine()` and `logText()`; and `public/editor/dom.js`'s `docsAt()`, `docsLink()` and
 `titled()` (the docs links, beside their headings).
 The server side is the package's `Controllers/PracticeController`, which hands each route to
-`EditorController`, `PracticeDataController` or `EvaluationController`, and the repositories
+`EditorController`, `PracticeDataController`, `PracticeSourcesController`, `PracticeSandboxController` or `EvaluationController`, and the repositories
 (`PracticeDataRepositoryInterface`; `PracticeDataRepository` on MySQL, `JsonFilePracticeDataRepository`
 in a file).
 

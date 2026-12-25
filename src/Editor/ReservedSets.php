@@ -11,9 +11,9 @@ use InvalidArgumentException;
 
 /**
  * The reserved Tap Rules: every rule whose type or area starts the reserved prefix (LTC_, unless the config's
- * `reserved` names another) is one of LogicTapcraft's own sets, such as the demo's and the Practice Lane's. The
+ * `reserved` names another) is one of LogicTapcraft's own sets, such as the demo's and the Tapcraft Sources' worked rules. The
  * Rule Editor and the rule API (the rules section) refuse to save a rule into one, change one or delete one,
- * unless the config opens them (`editable`). Nothing else is held back: the Practice Lane writes its own set,
+ * unless the config opens them (`editable`). Nothing else is held back: the Practice Lane writes to its own store,
  * and a host's code that saves through a repository writes any. Type and area are matched exactly, as a tap
  * asks for them: `ltc_demo` does not start `LTC_`.
  */

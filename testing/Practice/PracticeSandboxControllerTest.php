@@ -373,8 +373,9 @@ final class PracticeSandboxControllerTest extends PracticeTestCase
         $this->kg = null;
         [$status, $body] = $this->ask('sandbox');
 
-        self::assertSame([503, 'fetch_failed', 'limits', 'Depot'], [$status, $body['reason'], $body['source'], $body['provider']], 'the source named, to refresh it by');
-        self::assertSame('Depot could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.', $body['error']);
+        self::assertSame([503, 'fetch_failed', 'limits', 'Depot'], [$status, $body['reason'], $body['source'], $body['provider']], 'the source named');
+        self::assertSame('The data source "limits" could not be read; the cause is in the server log. No sandbox was opened.', $body['error']);
+        self::assertSame(['A Tapcraft Source could not be read for the Practice Lane.'], $this->logger->messages('error'), 'and the cause is in the log');
         self::assertFalse($this->cache->has(PracticeSandboxController::cacheKey(self::user(), self::TAB, 'limits')));
     }
 

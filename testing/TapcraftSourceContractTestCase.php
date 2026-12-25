@@ -94,8 +94,8 @@ abstract class TapcraftSourceContractTestCase extends TestCase
             };
             [$type, $area] = explode(' · ', $set, 2);
             $result = (new EvaluationController($read, new DataSourceService(new NullLogger()), new NullLogger()))->evaluate($type, $area, $given);
-            $dropped = array_map(static fn(array $d): string => ($d['sequence'] ?? '?') . ' ' . ($d['reason'] ?? '') . ' ' . ($d['field'] ?? ''), $result['engine_error']['dropped'] ?? []);
-            self::assertSame([], $dropped, "$set: on the source's answer and its sample, every worked rule can be checked: none drops out for want of data");
+            $dropped = array_map(static fn(array $d): string => "rule {$d['rule']['sequence']} ({$d['reason']}): {$d['message']}", $result['engine_error']['dropped'] ?? []);
+            self::assertSame([], $dropped, "$set: on the source's answer and its sample, every worked rule can be checked: none drops out for want of data. " . implode(' ', $dropped));
             // A run reaches only what its gates let through: every path a rule reads is held to the data too, a sub-rule's
             // behind a parent that did not pass on the sample included.
             $data = json_decode((string) json_encode($given), true);

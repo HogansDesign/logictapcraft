@@ -380,6 +380,12 @@ class Rule {
         return false;
     }
 
+    /** Whether a parsed value has a key that starts with NUL, at any depth: PHP's parser refuses one. */
+    static holdsNulKey(v) {
+        if (v !== null && typeof v === 'object') return Object.entries(v).some(([k, x]) => k.startsWith('\0') || Rule.holdsNulKey(x));
+        return false;
+    }
+
     /**
      * A JSON column as a value; nothing (null, '', 'null') is null. criteria text is always JSON
      * ('[180]', '["policy.max_days"]'); the other columns' text is decoded when it starts like JSON
@@ -408,7 +414,8 @@ class Rule {
                     throw new LogicTapcraftError(Rule.invalid(field, input, 'not valid JSON'), { cause: err });
                 }
                 // JSON.parse takes a lone surrogate (\ud800), which PHP's parser refuses: refused here too.
-                if (Rule.holdsLoneSurrogate(input)) throw new LogicTapcraftError(Rule.invalid(field, text, 'not valid JSON'));
+                // So is a key that starts with NUL, which no PHP object can hold.
+                if (Rule.holdsLoneSurrogate(input) || Rule.holdsNulKey(input)) throw new LogicTapcraftError(Rule.invalid(field, text, 'not valid JSON'));
             }
         } else if (typeof input === 'object') {
             Rule.refuseDeep(field, input);
@@ -416,6 +423,7 @@ class Rule {
         // A number too large to be one (1e400 reads as Infinity), wherever it sits: refused with no value in
         // the message (JSON.stringify writes it null), as the PHP port refuses it.
         if (Rule.holdsNonFinite(input)) throw new LogicTapcraftError(`Invalid ${field} value: it holds a number too large to read (not valid JSON)`);
+        if (Rule.holdsNulKey(input)) throw new LogicTapcraftError(`Invalid ${field} value: it has a key that starts with NUL (not valid JSON)`);
 
         switch (field) {
             case 'target': {

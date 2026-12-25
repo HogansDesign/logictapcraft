@@ -80,6 +80,19 @@ abstract class RuleHistoryContractTestCase extends TestCase
     }
 
     #[Test]
+    final public function aNumberRewrittenAsAnotherTypeIsARevision(): void
+    {
+        $store = $this->store();
+        $rule = self::rule(1, 'first');
+        $saved = $store->save($rule, $this->author());
+
+        $rule['sub_rule'][0]['criteria'] = [500.0];
+        $store->place(['id' => $saved['id']] + $rule, $this->author(), true);
+
+        self::assertSame(['origin', 'revision'], array_column($store->history((int) $saved['id']), 'kind'), '500 made 500.0 is a change: every type is kept.');
+    }
+
+    #[Test]
     final public function aMoveAddsOneRevisionToEachRuleItMoves(): void
     {
         $store = $this->store();

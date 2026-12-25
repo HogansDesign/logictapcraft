@@ -2,7 +2,7 @@
 <!-- summary: Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor -->
 # Getting Started: JavaScript
 
-_Last updated: 2026-12-21 18:44:04 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 The JavaScript engine runs rules in the browser, with no round trip, and fires the rules'
 **reactions** on the page (hide, remove, make read-only, run a script). It ships inside the Composer
@@ -19,8 +19,8 @@ engine at work: what it shows is on its own screen.
 
 ## 2. Serve the package's `public/` folder
 
-Everything a browser loads is in `vendor/hogansdesign/logictapcraft/public/`. Serve it at `/logictapcraft/`
-with an alias or a copy step:
+Everything a browser loads is in `vendor/hogansdesign/logictapcraft/public/`. Serve it at `/logictapcraft/`,
+as shown below the table:
 
 | Path | What it is |
 |---|---|
@@ -31,12 +31,23 @@ with an alias or a copy step:
 | `/logictapcraft/testing/` | The adopter kit's checks: `checkBackend()` ([testing your implementation › Your backend](../guides/testing-your-implementation.md#your-backend-javascript)) and `checkCases()`, `ruleCases.js` ([testing rules › cases](../guides/testing-rules.md#cases-your-scenarios-run-end-to-end)) |
 | `/logictapcraft/demo/`, `/logictapcraft/modules/` | The demo, and its Time Off Request form as a page module |
 
-An Apache alias, for example:
+**To try it now, with PHP alone,** link the folder into a web folder of yours and serve that, from your project's root:
+
+```bash
+mkdir -p web
+ln -s ../vendor/hogansdesign/logictapcraft/public web/logictapcraft
+php -S 127.0.0.1:8080 -t web
+```
+
+Where a link won't do (Windows, or a deploy that drops them), copy the folder, and again after every update.
+
+**In production,** an Apache alias, for example:
 `Alias /logictapcraft/ /var/www/my-app/vendor/hogansdesign/logictapcraft/public/`
 
 ## 3. Evaluate a rule in the page
 
-One module, one call. The host adapter says where rules come from; nothing is read from `window`.
+One module, one call. The host adapter says where rules come from; nothing is read from `window`. Save this as `web/page.html` and open
+`http://127.0.0.1:8080/page.html`:
 
 <!-- checked: page.html -->
 ```html
@@ -64,7 +75,7 @@ One module, one call. The host adapter says where rules come from; nothing is re
 </script>
 ```
 
-It logs:
+In the browser's console (F12, then Console) it logs:
 
 <!-- checked: output -->
 ```text

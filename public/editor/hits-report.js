@@ -205,9 +205,8 @@ export class LogicTapcraftHitsReport {
         }
         this.report = body.hits;
         this.draw();
-        const line = `${count(this.report.runs)} ${this.report.runs === 1 ? 'run' : 'runs'} and ${count(this.report.hits)} ${this.report.hits === 1 ? 'hit' : 'hits'} in ${days === 1 ? 'the last day' : `the last ${days} days`}.`;
-        this.status.textContent = line;
-        announce(line);
+        // The status line is a live region: writing it says it, once.
+        this.status.textContent = `${count(this.report.runs)} ${this.report.runs === 1 ? 'run' : 'runs'} and ${count(this.report.hits)} ${this.report.hits === 1 ? 'hit' : 'hits'} in ${days === 1 ? 'the last day' : `the last ${days} days`}.`;
     }
 
     async request(days) {

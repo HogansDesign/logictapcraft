@@ -16,7 +16,7 @@ use stdClass;
 
 /**
  * A rule: the row's structure and types, its JSON columns normalized (stored text or
- * values), its sub-rules and reactions validated. Mirrors Rule.js (the reference): the same defaults,
+ * values), its sub-rules and reactions validated. Mirrors Rule.js: the same defaults,
  * the same enums, the same refusals.
  *
  * JSON values decode the way they do in JavaScript: an object becomes a stdClass, a list a PHP list.
@@ -616,7 +616,12 @@ final class Rule
                 }
                 throw $e;
             }
-            $input = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+            try {
+                $input = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                // What the encoder wrote is JSON: only a key PHP can't give an object, one that starts with NUL, fails here.
+                throw new InvalidRule("Invalid $field value: it has a key that starts with NUL (not valid JSON)");
+            }
         }
 
         switch ($field) {
@@ -997,14 +1002,15 @@ final class Rule
                 if (!$ok) {
                     return self::criteriaShape($criteria, $entryProblem, '[lower, upper], each a number or data reference');
                 }
-                return $isNumber($criteria[0]) && $isNumber($criteria[1]) && $criteria[0] > $criteria[1] ? 'the lower limit comes first: [lower, upper]' : null;
+                // As floats, the numbers every port compares: past 2^53, two whole numbers a float can't tell apart are equal.
+                return $isNumber($criteria[0]) && $isNumber($criteria[1]) && (float) $criteria[0] > (float) $criteria[1] ? 'the lower limit comes first: [lower, upper]' : null;
             case 'date_tolerance':
                 $ok = is_array($criteria) && array_is_list($criteria) && in_array(count($criteria), [1, 2], true)
                     && array_filter($criteria, static fn($e) => !$isNumber($e) && !$isRef($e)) === [];
                 if (!$ok) {
                     return self::criteriaShape($criteria, $entryProblem, '[min] or [lower, upper] days, each a number or data reference');
                 }
-                return count($criteria) === 2 && $isNumber($criteria[0]) && $isNumber($criteria[1]) && $criteria[0] > $criteria[1] ? 'the lower limit comes first: [lower, upper] days' : null;
+                return count($criteria) === 2 && $isNumber($criteria[0]) && $isNumber($criteria[1]) && (float) $criteria[0] > (float) $criteria[1] ? 'the lower limit comes first: [lower, upper] days' : null;
             default:
                 return null;
         }

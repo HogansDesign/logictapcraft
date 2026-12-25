@@ -2,7 +2,7 @@
 <!-- summary: The sources ready to tap, a source is JSON, one that can't be had, paths, kinds, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-23 14:54:19 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
@@ -85,7 +85,7 @@ nothing.
 - **Or register its parts as sources of their own** (`weather_central`, `weather_coast`), each read by its own path.
 
 More parts ask more care of the rules: each rule names the part it reads, and a part that can't be had drops only the rules that
-read it. The Practice Lane keeps at most 64 KB of a sandbox's data, as JSON: a source bigger than that opens no sandbox there.
+read it. The Practice Lane keeps at most 65,535 bytes of a sandbox's data, as JSON: a source bigger than that opens no sandbox there.
 
 <!-- audience: adopter -->
 ## A source that can't be had
@@ -262,7 +262,8 @@ $dataSources->register($source);
 - **Run the timer on one machine,** more often than `freshFor`. Two at once only download twice.
 - **The provider's terms are yours to read,** and so is what its data is fit for.
 
-The whole source is the package's `testing/Examples/OfficeClosureSource.php`: copy it to start, and hold yours to the
+The whole source is the package's `testing/Examples/OfficeClosureSource.php`. It implements `ShelvedSource` itself, so that every part shows:
+copy it to see how one works, or extend `ShelvedSourceBase` and write less. Hold yours to the
 [adopter kit](../guides/testing-your-implementation.md#your-data-sources).
 
 <!-- /audience -->

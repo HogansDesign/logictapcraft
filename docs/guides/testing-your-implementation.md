@@ -2,7 +2,7 @@
 <!-- summary: The adopter kit: your data sources, rule store, wiring, backend and rules held to what the engine reads -->
 # Testing Your Implementation
 
-_Last updated: 2026-12-21 00:30:07 CST_
+_Last updated: 2026-12-24 16:09:55 CST_
 
 The package ships checks you run on your own code, in your own PHPUnit suite: the **adopter kit**, in
 its `testing/` folder (`LogicTapcraft\Testing\`), which holds everything test-related and which nothing else
@@ -23,6 +23,8 @@ incomplete test, and a test that prints; give your own suite its attributes for 
 | PHP and PHPUnit (`composer require --dev phpunit/phpunit`) | Every check below, in your own suite; and the shipped tests, in place: `testing/phpunit.xml.dist`'s suites `logictapcraft` (the kit's worked examples), `demo` and `practice`; run one with `--testsuite` |
 | Node and jsdom (`npm install --save-dev jsdom`) | `checkCases()`, `checkBackend()`, and the demo's and the Practice Lane's own JS tests: `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
 
+The checks are tested with PHPUnit 13.4, and with jsdom 31 on Node 26. An older PHPUnit may not know a setting `testing/phpunit.xml.dist` uses.
+
 | Check | Holds your… | Extend |
 |---|---|---|
 | [Your data sources](#your-data-sources) | `DataSourceInterface` sources to the contract the engine reads them by | `DataSourceContractTestCase`; for a Tapcraft Source, `TapcraftSourceContractTestCase` beside it; for a source that checks its caller, `CallerTrustContractTestCase`; for one that answers from the Shelf, `ShelvedSourceContractTestCase` |
@@ -42,9 +44,9 @@ whatever today is; the lane's on stores and pages of their own, never yours.
 
 | Tests | Where | Run |
 |---|---|---|
-| The headless demo, its file server, its data source (PHP) | the package's `testing/Demo/` (`LogicTapcraft\Testing\Demo\`, over `DemoTestCase`) | `vendor/bin/phpunit --testsuite demo` |
+| The headless demo, its file server, its data source (PHP) | the package's `testing/Demo/` (`LogicTapcraft\Testing\Demo\`, over `DemoTestCase`) | `vendor/bin/phpunit -c vendor/hogansdesign/logictapcraft/testing/phpunit.xml.dist --testsuite demo` |
 | The demo and its page module on a page (JavaScript, jsdom) | the package's `testing/js/demo/` (`testing/js/support.js`: a recording logger and `until()`) | `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
-| The Practice Lane's controllers, its data source and their stores (PHP) | the package's `testing/Practice/` (`LogicTapcraft\Testing\Practice\`, over `PracticeTestCase`: users and access of its own) | `vendor/bin/phpunit --testsuite practice` |
+| The Practice Lane's controllers, its data source and their stores (PHP) | the package's `testing/Practice/` (`LogicTapcraft\Testing\Practice\`, over `PracticeTestCase`: users and access of its own) | `vendor/bin/phpunit -c vendor/hogansdesign/logictapcraft/testing/phpunit.xml.dist --testsuite practice` |
 | The Practice Lane's steps, its blanks, its data source and a run, then the lane mounted (JavaScript, jsdom) | the package's `testing/js/practice/`, on `testing/js/editor-page.js` (the editor's page: jsdom, a stub server) | `node --test vendor/hogansdesign/logictapcraft/testing/js/` |
 
 Both PHP bases share `LogicTapcraft\Testing\Support\`: `TestHelpers` (a scratch folder, the refusal a piece of code
@@ -151,7 +153,8 @@ final class RuleStoreTest extends RuleRepositoryContractTestCase
 
 A store rules are only read from (a `RuleSourceInterface` your own loader fills) extends
 `RuleStoreContractTestCase`, giving its `store()` and `write()`, writing the rows as your host writes
-rules: every check below but the update, which it has no means to make.
+rules: every check below but those marked `RuleRepositoryContractTestCase` only, which ask for what it has no
+means to do.
 
 Its rules are the package's `public/testing/rule-store-check.json` (served at `/logictapcraft/testing/`): twelve rows in stored form, type
 `KIT`, area `STORE`, each the text or shape a store must keep exactly.
@@ -173,8 +176,9 @@ Its rules are the package's `public/testing/rule-store-check.json` (served at `/
 | Check | It checks |
 |---|---|
 | `everyRuleReadsBackAsWritten` | Every rule reads back once, none lost and none extra, and equals its row as written, field by field and type by type, as `Rule::fromArray()` reads both |
-| `aTapsRulesAreItsSwitchedOnRules` | `tapRules('KIT', 'STORE')` answers the switched-on rules: in sequence order and no other, from a `RuleRepositoryInterface` |
+| `aTapsRulesAreItsSwitchedOnRules` | `tapRules('KIT', 'STORE')` answers every switched-on rule of the set, and no rule of another. A switched-off rule among them, or another order, passes: the engine drops the one and sorts the other |
 | `aTapsRulesAreMatchedExactly` | (type, area) is matched byte for byte: `kit`, `store`, `KIT `, `STORE `, `KÍT` and `STÖRE` match nothing. A case- or accent-insensitive comparison, a database's default collation among them, fails it |
+| `aTapsRulesComeInOrderNoneSwitchedOff` | `RuleRepositoryContractTestCase` only: `tapRules('KIT', 'STORE')` answers the switched-on rules in sequence order, and no other |
 | `anUpdateChangesTheRuleInPlace` | `RuleRepositoryContractTestCase` only: saving a rule again by its id changes it in place, no second row, its new text exact and every other field as it was |
 | `aDeleteClosesUpItsSetAllAtOnce` | `RuleRepositoryContractTestCase` only: `delete()` removes the rule and numbers its set 1 … n again, every rule after it one place down in its order, its sub-rules renamed with it (7.1 under rule 7 is 6.1); it answers each rule moved, and `null` for a rule that is not there |
 | `aDeleteAsksItsCheckOfTheRuleAsStoredAndARefusalWritesNothing` | `RuleRepositoryContractTestCase` only: `delete($id, $updatedBy, $refuse)` asks `$refuse` once, with the rule as your store holds it; what it throws, `delete()` throws as it came (never wrapped), writing nothing; when it returns, the delete goes on; for a rule that is not there it is not asked. Ask it inside the unit that deletes, once nothing else can change the rule (in a database: after the row is read `FOR UPDATE`): the Rule Editor's checks (switched off, not in a reserved set) are made there |
@@ -218,6 +222,7 @@ Each check writes rules of one set, `HISTORY_CHECK · ONE_SET`, each with a sub-
 | `aNewRulesHistoryIsItsOriginAlone` | A rule just saved has one entry, its origin: the rule as saved |
 | `anEditAddsOneRevisionTheRuleAsItNowStands` | An edit adds exactly one revision, however many steps the store takes to place it; the origin is untouched, and the newest entry is the rule as it stands |
 | `aSaveThatChangesNothingAddsNothing` | The same rule saved again, by another user, adds nothing: who changed it and when are not a change |
+| `aNumberRewrittenAsAnotherTypeIsARevision` | A sub-rule's `500` saved as `500.0` is a revision: a store compares versions with every type kept |
 | `aMoveAddsOneRevisionToEachRuleItMoves` | Moving a rule adds one revision to it, at its new place (never a place it was parked at on the way), and one to each rule it moved along, sub-rules renamed with them; a rule left where it was has none |
 | `aDeleteTakesTheRulesHistoryWithIt` | A deleted rule has no history, and the rule its set closed up gets one revision at its new place |
 | `aRuleKeepsItsOriginAndItsLastRevisions` | After `RuleHistoryInterface::MOST_REVISIONS` (50) edits and ten more, the origin is still there, unchanged, followed by the 50 newest revisions, oldest first |
@@ -265,6 +270,7 @@ your recorder, as `EvaluationController` does:
 | Check | It checks |
 |---|---|
 | `eachRunAndEachRulesHitIsWhatTheReportSays` | Two runs, four hits; `recording_since` the time of the oldest run kept (within two days of now, for your server's time zone); each rule's hits, passes, failures and drops; the rule that decided its set; the sub-rule that missed under it, in the run its rule passed; each rule's time, whole microseconds. Recording logs nothing at WARNING or above |
+| `aRuleOrASubRuleThatDropsOutIsCountedAsDroppedNeverAsFailed` | Two rules more, reading a field the order hasn't: the one that drops out has its hit, counted as dropped, neither passed nor failed, and decides nothing; the sub-rule that drops out under a rule that passed is said as `DROPPED` |
 | `withNoRunNothingIsCountedAndNoRecordingIsSaid` | With no run kept: no runs, no hits, `recording_since` `null`, and every active rule never met |
 | `aPagesRunOfItsOwnSetsRulesIsRecorded` | A page's run (the browser engine's, port `js`, as `HitsController` hands it on) that names only its own set's rules is recorded as the server's is, each rule's hit with it: never refused |
 | `anActiveRuleNoRunReachedIsNeverMetAndASwitchedOffOneIsNotListed` | The active rule no run reached is never met, with its description; the switched-off one is not listed |
@@ -377,8 +383,9 @@ a `FileDataSource`, and the shipped `ConfiguredAccessControl`, its users read fr
 
 The JS engine reaches your backend through your transport. `checkBackend()`, in the package's
 `public/testing/backendContract.js` (served at `/logictapcraft/testing/`), holds what your backend answers
-there to what the engine reads. It is a plain module: run it in the browser's console, on a page that
-reaches your backend, or from any test runner. Nothing else is needed.
+there to what the engine reads. It is a plain module: run it in a script of a page that reaches your backend, or from any test runner.
+In the browser's console, which takes no `import … from`, write the first line as
+`const { checkBackend, formatReport } = await import('/logictapcraft/testing/backendContract.js')`, with `transport` one the console can see.
 
 ```js
 import { checkBackend, formatReport } from '/logictapcraft/testing/backendContract.js';

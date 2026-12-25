@@ -143,8 +143,7 @@ final class PracticeSandboxController
         try {
             ['rules' => $rules, 'data' => $data] = PracticeSourcesController::opened($this->sources, $offered);
         } catch (DataSourceException $e) {
-            return [503, ['error' => $offered->provider() . ' could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.',
-                'reason' => $e->reason, 'source' => $offered->getName(), 'provider' => $offered->provider()]];
+            return PracticeSourcesController::unread($this->logger, $offered, $e, 'no sandbox was opened', 'pick it again');
         }
         // A sandbox no transfer could keep is refused now, never after the student has worked in it.
         $problem = PracticeData::problem($data);

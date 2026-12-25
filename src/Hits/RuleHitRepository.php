@@ -10,6 +10,7 @@ namespace LogicTapcraft\Hits;
 use InvalidArgumentException;
 use PDO;
 use LogicTapcraft\Config\LogicTapcraftConfig;
+use LogicTapcraft\Repositories\RuleRepository;
 use Throwable;
 
 /**
@@ -90,7 +91,11 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
 
         // The purge, outside the run's transaction, on one run in PURGE_EVERY: a slow purge never holds the run's rows.
         if ($runId % self::PURGE_EVERY === 0) {
-            $this->purge();
+            try {
+                $this->purge();
+            } catch (Throwable $e) {
+                throw new PurgeFailedException('The run was recorded; the runs past keepDays could not be cleared', 0, $e);
+            }
         }
     }
 
@@ -165,9 +170,9 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
             $firstMisses[$id]['sub_failures'] += (int) $row['n'];
         }
 
-        $place = static fn(array $r): array => [$r['type'], $r['area'], $r['sequence']];
-        $top = static function (array $rows, callable $key) use ($place): array {
-            usort($rows, static fn(array $a, array $b): int => [$key($b), ...$place($a)] <=> [$key($a), ...$place($b)]);
+        $top = static function (array $rows, callable $key): array {
+            usort($rows, static fn(array $a, array $b): int => $key($b) <=> $key($a)
+                ?: RuleRepository::inSetOrder($a['type'], $a['area'], $a['sequence'], $b['type'], $b['area'], $b['sequence']));
             return array_slice($rows, 0, self::MOST_ROWS);
         };
         $pick = static fn(array $r, array $keys): array => array_intersect_key($r, array_flip(['rule_id', 'type', 'area', 'sequence', ...$keys]));

@@ -286,6 +286,18 @@ final class PracticeDataControllerTest extends PracticeTestCase
         self::assertSame(['LogicTapcraft practice data request failed'], $this->logger->messages('error'), 'the failure answered, and logged once');
     }
 
+    /** A first import that fails part way leaves none of its values: the data source made for it is left empty, as no store deletes one. */
+    #[Test]
+    public function aFirstImportThatFailsLeavesNoneOfItsValues(): void
+    {
+        $controller = new PracticeDataController($this->rules, $this->dataFailingAt('attachRule'), $this->access(), $this->logger);
+        [$status] = $controller->handle('POST', 'import', json_encode(['rules' => [self::exported()], 'data' => ['order' => ['total' => 9]]]), self::JSON);
+
+        self::assertSame(500, $status);
+        self::assertSame([], $this->rules->all(), 'no rule');
+        self::assertSame('{}', json_encode($this->data->find(self::user())['data'] ?? null), 'and no value');
+    }
+
     #[Test]
     public function aRuleThatCannotBeTakenBackIsLoggedBesideTheFailureAnswered(): void
     {

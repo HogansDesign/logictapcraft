@@ -91,6 +91,9 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_rule` (
   KEY `practice_data_id` (`practice_data_id`),
   CONSTRAINT `logictapcraft_sequence_positive` CHECK (`sequence` >= 1),
   CONSTRAINT `logictapcraft_tags_list` CHECK (JSON_TYPE(`tags`) = 'ARRAY'),
+  -- A list, or one bare object (read as a list of one), or nothing: never a number, text or true.
+  CONSTRAINT `logictapcraft_sub_rule_list` CHECK (`sub_rule` IS NULL OR JSON_TYPE(`sub_rule`) IN ('ARRAY', 'OBJECT', 'NULL')),
+  CONSTRAINT `logictapcraft_reaction_list` CHECK (`reaction` IS NULL OR JSON_TYPE(`reaction`) IN ('ARRAY', 'OBJECT', 'NULL')),
   -- Required with no default. NOT NULL would not do it: MySQL gives a NOT NULL enum its first value
   -- when an INSERT leaves it out. Left out, these are NULL, and the CHECK refuses the row.
   CONSTRAINT `logictapcraft_on_fail_required` CHECK (`on_fail` IS NOT NULL),
@@ -592,7 +595,7 @@ BEGIN
     SELECT c.id FROM `logictapcraft_rule_history` c
       JOIN `logictapcraft_rule_history` b ON b.rule_id = c.rule_id
         AND b.id = (SELECT MAX(e.id) FROM `logictapcraft_rule_history` e WHERE e.rule_id = c.rule_id AND e.id < c.id)
-     WHERE c.change_id = p_change AND c.kind = 'revision' AND c.active <=> b.active AND c.type <=> b.type AND c.area <=> b.area AND c.sequence <=> b.sequence AND c.target <=> b.target AND c.operator_id <=> b.operator_id AND c.criteria <=> b.criteria AND c.sub_rule <=> b.sub_rule AND c.on_fail <=> b.on_fail AND c.on_pass <=> b.on_pass AND c.reaction <=> b.reaction AND c.pass <=> b.pass AND c.fail <=> b.fail AND c.warn <=> b.warn AND c.description <=> b.description AND c.tags <=> b.tags) AS unchanged);
+     WHERE c.change_id = p_change AND c.kind = 'revision' AND c.active <=> b.active AND c.type <=> b.type AND c.area <=> b.area AND c.sequence <=> b.sequence AND c.target <=> b.target AND c.operator_id <=> b.operator_id AND c.criteria <=> b.criteria AND CAST(c.sub_rule AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(b.sub_rule AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin AND c.on_fail <=> b.on_fail AND c.on_pass <=> b.on_pass AND CAST(c.reaction AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(b.reaction AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin AND c.pass <=> b.pass AND c.fail <=> b.fail AND c.warn <=> b.warn AND c.description <=> b.description AND CAST(c.tags AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(b.tags AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin) AS unchanged);
   OPEN rules;
   trim_each: LOOP
     FETCH rules INTO touched;
@@ -637,7 +640,7 @@ END$$
 -- this save has written it no row yet; once it has, every later step of the save updates that row.
 CREATE TRIGGER `logictapcraft_history_revision` AFTER UPDATE ON `logictapcraft_rule` FOR EACH ROW
 BEGIN
-  IF NOT (OLD.active <=> NEW.active AND OLD.type <=> NEW.type AND OLD.area <=> NEW.area AND OLD.sequence <=> NEW.sequence AND OLD.target <=> NEW.target AND OLD.operator_id <=> NEW.operator_id AND OLD.criteria <=> NEW.criteria AND OLD.sub_rule <=> NEW.sub_rule AND OLD.on_fail <=> NEW.on_fail AND OLD.on_pass <=> NEW.on_pass AND OLD.reaction <=> NEW.reaction AND OLD.pass <=> NEW.pass AND OLD.fail <=> NEW.fail AND OLD.warn <=> NEW.warn AND OLD.description <=> NEW.description AND OLD.tags <=> NEW.tags)
+  IF NOT (OLD.active <=> NEW.active AND OLD.type <=> NEW.type AND OLD.area <=> NEW.area AND OLD.sequence <=> NEW.sequence AND OLD.target <=> NEW.target AND OLD.operator_id <=> NEW.operator_id AND OLD.criteria <=> NEW.criteria AND CAST(OLD.sub_rule AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(NEW.sub_rule AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin AND OLD.on_fail <=> NEW.on_fail AND OLD.on_pass <=> NEW.on_pass AND CAST(OLD.reaction AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(NEW.reaction AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin AND OLD.pass <=> NEW.pass AND OLD.fail <=> NEW.fail AND OLD.warn <=> NEW.warn AND OLD.description <=> NEW.description AND CAST(OLD.tags AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin <=> CAST(NEW.tags AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_bin)
      OR (@logictapcraft_change IS NOT NULL AND EXISTS (SELECT 1 FROM `logictapcraft_rule_history` WHERE rule_id = NEW.id AND change_id = @logictapcraft_change)) THEN
     CALL logictapcraft_history_keep(NEW.id, 'revision', NEW.active, NEW.type, NEW.area, NEW.sequence, NEW.target, NEW.operator_id, NEW.criteria, NEW.sub_rule, NEW.on_fail, NEW.on_pass, NEW.reaction, NEW.pass, NEW.fail, NEW.warn, NEW.description, NEW.tags, NEW.updated_by, NEW.updated_at, NEW.created_at);
   END IF;

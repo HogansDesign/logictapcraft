@@ -103,7 +103,7 @@ return [
 
     /*
      * The reserved Tap Rules: a rule whose type or area starts the prefix is one of LogicTapcraft's own (the
-     * demo's, the Practice Lane's). The Rule Editor and the rule API refuse to save a rule into one, change one
+     * demo's, the Tapcraft Sources' worked rules). The Rule Editor and the rule API refuse to save a rule into one, change one
      * or delete one; set editable to true to let your authors edit them after all. Left out, these values.
      */
     'reserved' => [

@@ -158,6 +158,7 @@ export class PracticeLane {
         this.demoLabel = String(demoLabel);
         this.tabStorage = tabStorage;
         this.box = null;
+        this.resetting = false;   // a Reset sandbox is out, holding the sandbox's buttons
         this.picking = 0;   // each sandbox pick a turn: a late answer to an earlier one is left unshown
         this.mine = [];
         // Run it's browser engine logs as the configuration's debug says: off, no DEBUG line.
@@ -294,7 +295,10 @@ export class PracticeLane {
         const turn = ++this.picking;
         const stale = () => turn !== this.picking;
         const asked = this.sandboxOf(choice);
+        // A reset this pick overtakes never comes back to release the buttons it held: they are released here.
+        if (this.resetting) this.busy(null);
         if (again) this.busy('Starting fresh…');
+        this.resetting = again;
         if (choice === 'demo') {
             const rules = await this.demoRules();
             if (stale()) return { ok: false };
@@ -340,6 +344,7 @@ export class PracticeLane {
     /** The sandbox's buttons held while a request is out, and what they did said beside them. */
     busy(working, said = working ?? '') {
         this.resetButton.disabled = this.transferButton.disabled = working !== null;
+        if (working === null) this.resetting = false;
         this.stripSaid.replaceChildren(said);
     }
 
@@ -382,9 +387,18 @@ export class PracticeLane {
         return { ok: true };
     }
 
-    /** Import them: the worked rules picked, the demo's (importDemo()) or a Tapcraft Source's (importSource()). */
-    importWorked() {
-        return this.pick.value === '' ? this.importDemo() : this.importSource(this.pick.value);
+    /**
+     * Import them: the worked rules picked, the demo's (importDemo()) or a Tapcraft Source's (importSource()). The button waits
+     * for the answer, so a double press imports them once.
+     */
+    async importWorked() {
+        if (this.importButton.disabled) return { ok: false };
+        this.importButton.disabled = true;
+        try {
+            return await (this.pick.value === '' ? this.importDemo() : this.importSource(this.pick.value));
+        } finally {
+            this.importButton.disabled = false;
+        }
     }
 
     /**
@@ -405,11 +419,12 @@ export class PracticeLane {
     }
 
     /**
-     * The Refresh button, offered when a Tapcraft Source had no copy to read (its answer names it, `fetch_failed`) and the host
-     * said where to refresh it; hidden otherwise. Pressed, it tries `retry` again once the source is refreshed.
+     * The Refresh button, offered when a Tapcraft Source had no copy to read (its answer names it, `refreshable`: one that
+     * asks its provider itself has nothing to refresh) and the host said where to refresh it; hidden otherwise. Pressed,
+     * it tries `retry` again once the source is refreshed.
      */
     offerRefresh(answer, retry = null) {
-        const can = this.refreshAt !== undefined && answer?.reason === 'fetch_failed' && typeof answer?.source === 'string';
+        const can = this.refreshAt !== undefined && answer?.refreshable === true && typeof answer?.source === 'string';
         this.again = can ? { source: answer.source, provider: String(answer.provider ?? answer.source), retry } : null;
         this.refreshButton.hidden = !can;
         this.refreshButton.disabled = false;

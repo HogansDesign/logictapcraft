@@ -2,7 +2,7 @@
 <!-- summary: The result shape, `engine_error`, what fails open or closed and why, and what a caller must do -->
 # Results and Failure Semantics
 
-_Last updated: 2026-12-20 10:47:51 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 ---
 
@@ -95,11 +95,11 @@ engine_error: {
 | `field_missing` (a set's reference) | A `{{ }}` reference in an `in_set` or `not_in_set` criteria is not in the data ([operators](operators.md#sets)) | `fields`: the reference's path |
 | `blank_reference` | A `{{ }}` reference resolved to nothing ([operators](operators.md#a-reference-that-resolves-to-nothing)); not a set's | `path` |
 | `unsupported_operator` | The operator is not in the engine | `operator` |
-| `target_not_array` | (JS) its target is not a list | `target` |
+| `target_not_array` | The JS engine's alone: its target is not a list | `target` |
 | `evaluation_failed` | Anything else it threw, a `regex` match the engine could not finish among them ([operators](operators.md#regex-patterns)) | — |
 
 An entry's `message` is the engine's own words; `context` is `{}` when there is nothing more to say.
-The two ports build the same entries.
+The two ports build the same entries, `target_not_array` apart.
 
 **Your own words for a dropped rule.** The engine names a field by its data path (`"policy.max_days" is
 blank`), the same in every host. To show your users your own words, key them on `reason` and the path in
@@ -128,7 +128,9 @@ a network's, a transport's that could not fetch the Tap Rules), the message is a
 evaluated`, `the sub_rule could not be evaluated`, `the Tap Rules could not be evaluated`), and the error's own
 text goes in it only with the config's `debug` on, in either port. Tap Rules that could not be loaded
 is named in both: `Tap Rules <type> · <area> could not be loaded`; PHP adds `; the cause is in the server
-log.`, where it logs the error whole, which the browser never does.
+log.`, where it logs the error whole, which the browser never does. A [rule file](js-engine.md#rules-from-a-file) that is JSON but not a
+rule file is Logic Tapcraft's own refusal, so both say what is wrong with it: `A rule file is a JSON object whose
+"rules" is a list of rules.`
 
 ## Fail open
 
@@ -141,7 +143,8 @@ log.`, where it logs the error whole, which the browser never does.
 - **A rule that cannot be evaluated drops out of the set, and nothing else goes with it.** The rules
   around it still restrict, still warn, and still trigger their reactions; the dropped rule triggers none.
 - **Only Tap Rules that can't be fetched are all-or-nothing:** there is nothing to salvage. A stored
-  row is read through `Rule` as the engine reaches it, so one row it refuses drops out alone. A data
+  row is read through `Rule` as the engine reaches it, so one row it refuses drops out alone. (The rules kept in one
+  JSON file, `JsonFileRuleRepository`, are read whole as the file is opened: a row broken by hand there stops them all.) A data
   source is a dependency of the rules that read it, never of the run: one that can't be had (no
   record, down, not JSON) takes out only those rules, a `RESTRICT` among them, and every other rule
   still applies.
@@ -201,7 +204,7 @@ or a reference without its braces still goes through ([silent mistakes](../guide
 An area nobody has configured must not gate the workflow. An empty set therefore carries no
 `engine_error`, raises no toast and writes no note: it is a steady state of the configuration, not an
 event on the record in front of the user. The engine says so **in its log, at ERROR, on every
-evaluation**, in both ports (`Tapcraft Tap Rules are EMPTY: nothing was enforced. The area has no
+evaluation**, in both ports (`LogicTapcraft Tap Rules are EMPTY: nothing was enforced. The area has no
 rules, or all are inactive.`), because otherwise nothing distinguishes it from a checklist that ran
 and found nothing. Use the health checks in [diagnostics](../guides/diagnostics.md) to find areas
 whose rules have all been switched off.

@@ -9,6 +9,8 @@ namespace LogicTapcraft\Testing\Practice;
 
 use DateTimeImmutable;
 use LogicTapcraft\Controllers\PracticeSourcesController;
+use LogicTapcraft\DataSources\Common\ShelvedSource;
+use LogicTapcraft\DataSources\Common\Tuning;
 use LogicTapcraft\DataSources\DataSourceInterface;
 use LogicTapcraft\DataSources\FileDataSource;
 use LogicTapcraft\DataSources\TapcraftSourceInterface;
@@ -110,6 +112,71 @@ final class PracticeSourcesControllerTest extends PracticeTestCase
         };
     }
 
+    /** A Tapcraft Source that answers from the Shelf (ShelvedSource), and fails as $e says. */
+    private function shelved(DataSourceException $e): TapcraftSourceInterface
+    {
+        return new class ($e, $this->folder()) implements TapcraftSourceInterface, ShelvedSource {
+            public function __construct(private readonly DataSourceException $e, private readonly string $folder)
+            {
+            }
+
+            public function getName(): string
+            {
+                return 'limits';
+            }
+
+            public function keys(): array
+            {
+                return ['north'];
+            }
+
+            public function tuning(): Tuning
+            {
+                return new Tuning(freshFor: 60, keepFor: 600, timeout: 1, breakAfter: 1, breakFor: 60);
+            }
+
+            public function fetch(array $criteria = []): array
+            {
+                throw $this->e;
+            }
+
+            public function getCacheKey(array $criteria): string
+            {
+                return '';
+            }
+
+            public function getCacheTTL(): int
+            {
+                return 0;
+            }
+
+            public function validate(array $criteria): array
+            {
+                return [];
+            }
+
+            public function provider(): string
+            {
+                return 'Depot';
+            }
+
+            public function workedRules(): string
+            {
+                return $this->folder;
+            }
+
+            public function sampleKey(): string
+            {
+                return 'north';
+            }
+
+            public function sample(array $answer): array
+            {
+                return [];
+            }
+        };
+    }
+
     private function controller(?DataSourceService $sources, ?string $user = null): PracticeSourcesController
     {
         return new PracticeSourcesController($this->rules, $this->data, $this->access($user), $this->logger, $sources);
@@ -156,10 +223,32 @@ final class PracticeSourcesControllerTest extends PracticeTestCase
     {
         [$status, $body] = $this->controller($this->sources($this->depot(null)))->handle('POST', 'source', '{"source": "limits"}', self::JSON);
 
-        self::assertSame([503, 'fetch_failed', 'limits', 'Depot'], [$status, $body['reason'], $body['source'], $body['provider']], 'the source named, to refresh it by');
-        self::assertSame('Depot could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.', $body['error']);
+        self::assertSame([503, 'fetch_failed', 'limits', 'Depot'], [$status, $body['reason'], $body['source'], $body['provider']], 'the source named');
+        self::assertSame('The data source "limits" could not be read; the cause is in the server log. Nothing was imported.', $body['error']);
+        self::assertFalse($body['refreshable'], 'it asks its provider itself: there is no copy to refresh');
+        self::assertSame(['A Tapcraft Source could not be read for the Practice Lane.'], $this->logger->messages('error'), 'and the cause is in the log, as the answer says');
+        $logged = $this->logger->records[array_key_last($this->logger->records)]['context'];
+        self::assertSame(['limits', 'fetch_failed'], [$logged['source'], $logged['reason']]);
         self::assertSame([], $this->rules->tapRules('CRATE_COPY', 'LOAD_COPY'), 'no rule saved');
         self::assertNull($this->data->find(self::user()), 'no data source made');
+    }
+
+    /** A source that answers from the Shelf, with no copy there, is one a refresh can help: the answer says so. Any other failure of it is not. */
+    #[Test]
+    public function onlyASourceWithACopyToRefreshIsSaidToBeRefreshable(): void
+    {
+        $failing = function (DataSourceException $e): array {
+            $shelved = $this->shelved($e);
+            return $this->controller($this->sources($shelved))->handle('POST', 'source', '{"source": "limits"}', self::JSON);
+        };
+
+        [$status, $body] = $failing(DataSourceException::fetchFailed('limits', new RuntimeException('no copy')));
+        self::assertSame([503, true], [$status, $body['refreshable']]);
+        self::assertSame('Depot could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.', $body['error']);
+
+        [$status, $body] = $failing(DataSourceException::noRecord('limits', 'no such depot.'));
+        self::assertSame([503, false], [$status, $body['refreshable']], 'a refresh brings no record it does not have');
+        self::assertSame('The data source "limits" has nothing for this request: no such depot. Nothing was imported.', $body['error']);
     }
 
     #[Test]

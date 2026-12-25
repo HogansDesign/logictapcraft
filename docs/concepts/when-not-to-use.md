@@ -47,7 +47,7 @@ which conditions a rule can express is in [the evaluation model](evaluation-mode
 | Pricing, tax tables, calculations | Code, or a lookup table | No rule computes a value |
 | Business users building applications | A no-code platform | Authors change bounded rules at areas IT has wired; IT writes the data sources and the handlers |
 
-The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.4/about/neighbours.md).
+The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/neighbours.md).
 
 ## Without a deploy, not without review
 

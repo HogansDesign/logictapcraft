@@ -14,7 +14,7 @@ use stdClass;
  * Unicode, a list, or an object (an array with keys, or a plain stdClass) of these, nested at most
  * MAX_DEPTH levels. Anything else (an object of a class, a resource, NAN or INF, text that is not
  * UTF-8, a key that starts with NUL) is refused, naming where it is, so both engines read the same data the same way. Mirrors
- * jsonProblem() in the JS engine's engine/values.js: the same checks, the same messages.
+ * jsonCopy() in the JS engine's engine/values.js: the same checks, the same messages.
  */
 final class JsonData
 {

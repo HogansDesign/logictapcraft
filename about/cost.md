@@ -2,7 +2,7 @@
 <!-- summary: What a decision costs, measured: both engines on sets of 1 to 999 rules, each store, and your own runtime -->
 # What It Costs
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 What Logic Tapcraft costs to run, measured on one laptop with the package's own benchmark. These are our numbers on our
 machine: yours will differ, and the package lets you measure them on yours, on demand and in your own runtime, every
@@ -32,7 +32,7 @@ compiled or native engine can take a microsecond. Each Tapcraft decision does mo
 
 The rules and the data already in hand, no I/O: the engine built over the Tap Rules and their data, then the
 evaluation, as one request makes it. The sets are copies of one rule with a sub-rule (a gate and a limit), every copy
-run in full. The test cases are the engine's own 979 regression cases, from one operator to sets of dozens of rules.
+run in full. The test cases are the engine's own regression cases, 979 on the day measured, from one operator to sets of dozens of rules.
 
 | What is decided | PHP median | PHP p95 | JavaScript median | JavaScript p95 |
 |---|--:|--:|--:|--:|

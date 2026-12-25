@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-21 18:44:04 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -57,8 +57,8 @@ stores are [below](#the-rule-stores); the Rule Editor's server side is
 ```text
 src/
 ├── Controllers/                EvaluationController (evaluate), DataSourceController (data-source),
-│                               TapRulesController (tap-rules), EditorController (rules, operators, save, history, delete,
-│                               deploy, redeploy),
+│                               TapRulesController (tap-rules), HitsController (hits: a page's run recorded),
+│                               EditorController (rules, operators, save, history, delete, deploy, redeploy, hits),
 │                               RuleApiController (rules, rule, operators, health), PracticeController (the
 │                               Practice Lane's routes), PracticeDataController (its data source: data, import),
 │                               PracticeSourcesController (the Tapcraft Sources: sources, source),
@@ -69,19 +69,20 @@ src/
 │   ├── EvaluationMethod        the operators, resolveBound(), paths
 │   ├── DataSourceService       registry of DataSourceInterface implementations + caching
 │   ├── Pattern, Values         the shared regex syntax; the value rules (mirror engine/pattern.js, engine/values.js)
-│   └── JsonData                what a data source must be in engine/values.js)
+│   └── JsonData                what a data source must be: JSON (mirrors jsonCopy() in engine/values.js)
 ├── Models/Rule                 enums, the row read and refused
 ├── Repositories/               RuleSourceInterface (a tap's rules, for evaluation), FileRuleSource (one rule file, read-only: the demo's),
 │                               TapRulesCache (the rule cache, on the host's PSR-16 cache),
 │                               RuleRepositoryInterface (where an editor's rules are kept), RuleRepository (MySQL over PDO),
 │                               JsonFileRuleRepository (one JSON file), ArrayRuleRepository (their placement rules);
+│                               WriteConflictException (a write another one met: the one failure to try again);
 │                               RuleHistoryInterface (each rule's origin and last 50 revisions: both stores keep it);
 │                               PracticeDataRepositoryInterface, PracticeDataRepository (MySQL), JsonFilePracticeDataRepository,
 │                               PracticeData (the Practice Lane's data source)
 ├── Config/                     LogicTapcraftConfig (the PHP configuration), Services (what it names, built)
 ├── Hits/                       RuleHitsInterface (where each run is recorded), Run (one evaluation as recorded: its verdict,
 │                               its times, a Hit per parent rule read once from the result, which it never keeps), Hit, RuleHitRepository (MySQL),
-│                               NoRuleHits (records nothing); RuleHitsReportInterface (what the hits say over the last days:
+│                               NoRuleHits (records nothing); PurgeFailedException (the run kept, the old ones not cleared); RuleHitsReportInterface (what the hits say over the last days:
 │                               the Rule Editor's report), RuleHitRepository its MySQL answer
 ├── Access/                     AccessControlInterface (the host's ACL plugs in here), ConfiguredAccessControl (starter), Gate
 ├── Editor/                     RuleSaver (a rule saved or deleted as the Rule Editor does it: every controller that writes
@@ -90,6 +91,9 @@ src/
 │                               PracticeCopies (the Practice Lane's import and Transfer a copy, each all or nothing)
 ├── Logging/DebugGate           the config's debug in front of the host's logger (Services::logger())
 ├── Logging/LogSigns            each log level's road sign (the theme's, the DevLogger's)
+├── Logging/RunLog              what one run logged, kept to be answered with it (the Practice Lane's Run it)
+├── Cases/                      RuleCases, RuleCasesCommand (bin/logictapcraft-cases)
+├── Benchmark/                  what Tapcraft costs on your machine (bin/logictapcraft-benchmark)
 ├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache, FileCache
 │   └── Common/                 ShelvedSource, Feed (you implement); ShelvedSourceBase (you extend); Refresher, Shelf, Breaker, Tuning
 ├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/logictapcraft-demo; sources()) and
@@ -338,7 +342,7 @@ with its worked Tap Rules. Opt-in: it adds four methods to `DataSourceInterface`
 |---|---|
 | `provider()` | Who publishes it, as an author picks one: `NHTSA` |
 | `workedRules()` | Its worked rules: a rules folder, each rule a folder with its cases and results, as the rule-cases check reads one (`Cases/RuleCases`) |
-| `sampleKey()` | What to ask it for, to make a sample: a request it accepts (`foreign_key`), one key or several |
+| `sampleKey()` | What to ask it for, to make a sample: a request it accepts (`foreign_key`), one key or several. It throws a `DataSourceException` when it can't say just now (its key is read from a file that can't be read) |
 | `sample($answer)` | Beside its answer, the other data its rules read, made from that answer: `{trip: {…}, recall: {…}}` |
 
 `DataSourceService::tapcraftSources()` lists the ones registered, in that order.

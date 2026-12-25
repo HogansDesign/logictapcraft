@@ -126,6 +126,7 @@ function inactive(row) {
  *                                        had; every rule or sub-rule that reads it drops out
  * @param {function(): Date}   context.now      the current moment ("today" is its UTC date)
  * @param {object}             context.log      a devLogger-shaped logger
+ * @param {boolean}  [context.debug]  the config's debug: each rule's DEBUG line is built, and an error's own text may show
  * @param {function(object[]): void} [context.react]  runs the reactions a rule's outcome triggers
  * @param {object} [context.timings]  when given, filled as each parent rule is done: its sequence => its time with its
  *                                    sub-rules, in whole microseconds (a rule whose sequence can't be read is not
@@ -151,7 +152,7 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
      * references only when the criteria hold one. The same words as the PHP port's, and the Practice Lane's Run it.
      */
     const checkedAndReferences = (fields, operator, criteria) => {
-        const checked = `${fields.join(', ')} ${operator}${criteria === null || criteria === undefined ? '' : ` ${JSON.stringify(criteria)}`}`;
+        const checked = `${fields.join(', ')} ${operator}${criteria === null || criteria === undefined ? '' : ` ${Rule.jsonText(criteria)}`}`;
         const read = (Array.isArray(criteria) ? criteria : []).map(referencePath).filter(r => r !== null);
         return read.length ? { checked, references: Object.fromEntries(read.map(r => [r, paths.get([r])[0]])) } : { checked };
     };
@@ -407,9 +408,11 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
         // rule out, its sub-rules never running.
         refuseNothingToJudge(operator_name, target);
         passed = operators[operator_name](targetValue, criteria);
-        // The one DEBUG line per rule: what it read and what it decided (LogicTapcraftService.php's too).
-        log.debug('Rule evaluated:', { rule: { id: rule.id, sequence: rule.sequence }, operator: operator_name, target, read: targetValue, criteria, passed,
-            ...checkedAndReferences(target, operator_name, criteria), ...outcomeMessage(rule, passed) });
+        // The one DEBUG line per rule: what it read and what it decided (LogicTapcraftService.php's too). Built with debug on alone.
+        if (debug) {
+            log.debug('Rule evaluated:', { rule: { id: rule.id, sequence: rule.sequence }, operator: operator_name, target, read: targetValue, criteria, passed,
+                ...checkedAndReferences(target, operator_name, criteria), ...outcomeMessage(rule, passed) });
+        }
 
         const subResults = [];
         if (passed && sub_rule) {
@@ -476,8 +479,10 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
 
         const passed = operators[operator_name](values, criteria);
 
-        log.debug('sub_rule evaluated:', { rule: { ...at }, operator: operator_name, depends, read: values, criteria, passed,
-            ...checkedAndReferences(depends, operator_name, criteria), ...outcomeMessage(subRule, passed) });
+        if (debug) {
+            log.debug('sub_rule evaluated:', { rule: { ...at }, operator: operator_name, depends, read: values, criteria, passed,
+                ...checkedAndReferences(depends, operator_name, criteria), ...outcomeMessage(subRule, passed) });
+        }
         // A copy: subRule is the tap's own object, and the outcome belongs to this run.
         return {...subRule, passed};
     }

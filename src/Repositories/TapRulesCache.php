@@ -32,7 +32,9 @@ use Throwable;
  * | Re-Deploy (the editor's, at its top)    | redeploy(): every set forgotten                                |
  * | The ttl runs out                        | the set is read from the store again                           |
  *
- * Every set's key holds the cache's generation and the set's own token (each a key of its own, kept with no ttl):
+ * Every set's key holds the cache's generation (a key of its own, kept with no ttl) and the set's own token (another,
+ * kept for the ttl, so a name asked for once leaves nothing behind; one that runs out is replaced by a new one, never
+ * by one used before, so the set is read from the store again):
  * redeploy() writes a new generation, so every set kept before it is never read again and runs out by its ttl;
  * deploy() writes the set a new token, so the set kept before it is never read again. An evaluation reads both
  * before it reads the store, so one that read the store before a Deploy keeps what it read under the old token,
@@ -147,7 +149,7 @@ final class TapRulesCache implements RuleSourceInterface
      */
     public function deploy(string $type, string $area): void
     {
-        if (!$this->cache->set(self::tokenKey($type, $area), self::newToken(), null)) {
+        if (!$this->cache->set(self::tokenKey($type, $area), self::newToken(), $this->ttl)) {
             throw new RuntimeException('The rule cache did not forget the Tap Rules: the cache answered false');
         }
     }
@@ -176,7 +178,7 @@ final class TapRulesCache implements RuleSourceInterface
             return $value;
         }
         $token = self::newToken();
-        $this->cache->set($key, $token, null);
+        $this->cache->set($key, $token, $key === self::GENERATION ? null : $this->ttl);
         $kept = $this->cache->get($key);
         return self::isToken($kept) ? $kept : $token;
     }

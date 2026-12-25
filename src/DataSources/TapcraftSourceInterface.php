@@ -24,7 +24,11 @@ interface TapcraftSourceInterface extends DataSourceInterface
     /** Its worked rules: a rules folder (each rule a folder, with cases and results), as the rule-cases check reads one. */
     public function workedRules(): string;
 
-    /** What to ask it for, to make a sample: a request it accepts (foreign_key), one key or several. */
+    /**
+     * What to ask it for, to make a sample: a request it accepts (foreign_key), one key or several.
+     *
+     * @throws \LogicTapcraft\Exceptions\DataSourceException when it can't say just now (it reads the key from a file of yours, say)
+     */
     public function sampleKey(): string;
 
     /**
