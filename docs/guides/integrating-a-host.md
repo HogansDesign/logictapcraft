@@ -2,7 +2,7 @@
 <!-- summary: Wired areas, building the context, calling the engine, acting on and reporting the result -->
 # Integrating a Host
 
-_Last updated: 2026-12-20 23:44:24 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 This guide covers how a host application calls Logic Tapcraft at a checkpoint, and what it owes in return.
 
@@ -14,7 +14,7 @@ This guide covers how a host application calls Logic Tapcraft at a checkpoint, a
 ask for the Tap Rules that apply at a moment, `evaluate(type, area)`. Pick few, and pick them on
 purpose, e.g. `STATUS · APPROVED` for a status change, `FORM_LOAD · TIME_OFF_REQUEST` for a form.
 
-Keep one table of every place you evaluate. Show the same table in Rule Manager's help panel. A rule
+Keep one table of every place you evaluate. Give it to your rule authors too. A rule
 in any area that is not on it never runs.
 
 *Example:*
@@ -171,7 +171,7 @@ can change rules and author page scripts. Wire it to your own sign-in and ACL. L
 and `call` reactions ([who writes reactions](../reference/reactions.md#who-writes-reactions)). Give it
 `heading: 1` where it is the page's main content ([accessibility](accessibility.md)).
 
-**Server side.** Route five requests to the package's `EditorController`, from any framework. It reads
+**Server side.** Route eight requests to the package's `EditorController`, from any framework. It reads
 and writes through any `RuleRepositoryInterface`; the package's `RuleRepository` is the MySQL one.
 
 ```php
@@ -184,11 +184,14 @@ $controller = new EditorController(
                                                      // (starter: $services->access(fn(): string => $currentUser->email))
     $services->logger($psrLogger),                   // every save and delete, and failed requests, behind the
                                                      // config's debug (a NullLogger to log nothing)
-    fn(string $event, array $rule, ?array $previous) => $cache->clearTapRules($rule, $previous), // optional
     reserved: $services->reserved(),                 // the LTC_ sets closed to authors, or as your config says
+    ruleCache: $services->ruleCache($cache, $psrLogger),   // your PSR-16 cache, for Deploy and Re-Deploy; null when
+                                                     // your config's ruleCache is off, and the editor offers neither
+    hitsReport: $services->ruleHitsReport(),         // for the Rule Hits report; null when your config has no hits
 );
 
 // GET  {prefix}/rules    GET  {prefix}/operators    POST {prefix}/save    POST {prefix}/history    POST {prefix}/delete
+// POST {prefix}/deploy   POST {prefix}/redeploy    POST {prefix}/hits
 // history reads a rule's saved versions for the editor's History, where your store keeps them (RuleHistoryInterface).
 // A user your access control does not let use the rules section is answered 403, before anything else.
 // A save into a reserved set (a type or area that starts LTC_), or of a rule in one, is 422, its delete

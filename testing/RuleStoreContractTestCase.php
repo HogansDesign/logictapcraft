@@ -37,10 +37,10 @@ use Throwable;
  * type by type. A RuleRepositoryInterface store is written through save(), as the Rule Editor saves; for
  * a store written another way (a loader of your own beside a RuleSourceInterface), give write().
  *
- * What it checks: every rule reads back as written, none lost and none extra; a tap's rules are its
- * switched-on rules; (type, area) is matched exactly, so "kit" or "KIT " is never "KIT". Every check
- * runs. A store the Rule Editor writes to (a RuleRepositoryInterface) extends RuleRepositoryContractTestCase
- * instead, which adds that an update changes the rule in place.
+ * What it checks: every rule reads back as written, none lost and none extra; a tap is given every
+ * switched-on rule of its set, and no rule of another; (type, area) is matched exactly, so "kit" or "KIT "
+ * is never "KIT". Every check runs. A store the Rule Editor writes to (a RuleRepositoryInterface) extends
+ * RuleRepositoryContractTestCase instead, which adds what the editor needs of it.
  */
 abstract class RuleStoreContractTestCase extends TestCase
 {
@@ -107,11 +107,6 @@ abstract class RuleStoreContractTestCase extends TestCase
         $active = array_values(array_map(self::sequence(...), array_filter($written, static fn(array $row): bool => (int) $row['active'] === 1)));
         $set = array_map(self::sequence(...), $store->tapRules(self::TYPE, self::AREA));
 
-        if ($store instanceof RuleRepositoryInterface) {
-            self::assertSame($active, $set, 'tapRules() answers the switched-on rules of the set, in sequence order, and no other.');
-            return;
-        }
-        sort($set);
         self::assertSame([], array_values(array_diff($active, $set)), 'tapRules() answers every switched-on rule of the set.');
         self::assertSame([], array_values(array_diff($set, array_map(self::sequence(...), $written))), 'tapRules() answers no rule of another set.');
     }
@@ -187,7 +182,7 @@ abstract class RuleStoreContractTestCase extends TestCase
      *
      * @param array<string, mixed> $row
      */
-    private static function sequence(array $row): int
+    protected static function sequence(array $row): int
     {
         return is_numeric($row['sequence'] ?? null) ? (int) round(+$row['sequence']) : 0;
     }

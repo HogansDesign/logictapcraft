@@ -2,7 +2,7 @@
 <!-- summary: The stored row, the operator catalog, the triggers, the rule hits tables, the schema file, `rule_definition.json` -->
 # Rule Schema
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 A rule is kept in two shapes, which this page defines: the **stored row**, in the `logictapcraft_rule`
 table, and the **delivered file**, `rule_definition.json`. The `Rule` class in each port reads either by
 the same rules, with the same refusals.
@@ -20,9 +20,9 @@ the same rules, with the same refusals.
 | `sequence` | `smallint unsigned` `NOT NULL`, no default (a rule without one is refused), `CHECK (sequence >= 1)` | Evaluation order within the Tap Rules: both engines evaluate a set's active rules by `sequence`, whatever order they are handed over in. A whole number from 1 to 999: a tap has at most 999 rules, as a rule holds at most 999 sub-rules (whose sequences are in `sub_rule`, below, never this column); the column's room above 999 is the stores' own, to lift a rule out while its set closes up. Required, **unique per (type, area)** (`UNIQUE KEY type_area_sequence`), not across the table, and kept 1 … n with no gap where rules are written (`RuleRepositoryInterface::place()` and `delete()` keep it so; `save()` refuses, before writing, a rule that would leave a gap, and both refuse a rule that would join a set already holding 999). Both `Rule` classes refuse anything else (left out, null, 0, past 999, a fraction, a boolean, other text); a digit string is read as its number, and so is a decimal column's `"3.000"` (an adopter's own table may keep one) |
 | `target` | varchar(1000): a JSON array of data paths | Stored as text. Example: `["request.start"]`. **Required**: a non-empty array of dotted paths, none with surrounding whitespace, as many as the operator reads: two for `date_tolerance`, one otherwise |
 | `operator_id` | FK → `logictapcraft_operator.id` | Rule Manager saves by **operator name** and looks up the id. Read as `id` is |
-| `criteria` | TEXT, nullable | **JSON, as text**: `'[180]'`, `'["{{ policy.max_days }}"]'`, `'["SICK","VACATION"]'`, held to its operator's notation ([operators › criteria notation](operators.md#criteria-notation)). MySQL returns it as text and both `Rule` classes decode it; text that isn't JSON (`5`, `SICK`, `[A-Z]{3}`, `['policy.max']`) is refused. `NULL`, `''` and `'null'` are no criteria. A sub-rule's criteria is the JSON value itself |
-| `sub_rule` | JSON, nullable | An array of sub-rule objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager). See below |
-| `reaction` | JSON, nullable | An array of reaction objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager; a sub-rule's `reaction` too). See below |
+| `criteria` | TEXT, nullable | **JSON, as text**: `'[180]'`, `'["{{ policy.max_days }}"]'`, `'["SICK","VACATION"]'`, held to its operator's notation ([operators › criteria notation](operators.md#criteria-notation)). MySQL returns it as text and both `Rule` classes decode it; text that isn't JSON (`SICK`, `[A-Z]{3}`, `['policy.max']`) is refused, and so is JSON that isn't a list (`5`). `NULL`, `''` and `'null'` are no criteria. A sub-rule's criteria is the JSON value itself |
+| `sub_rule` | JSON, nullable; `CHECK` that it is a list, one object or null | An array of sub-rule objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager). See below |
+| `reaction` | JSON, nullable; `CHECK` that it is a list, one object or null | An array of reaction objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager; a sub-rule's `reaction` too). See below |
 | `on_fail` | enum `RESTRICT`, `WARN`, `LOG`; `CHECK (on_fail IS NOT NULL)` | **Required, no default.** Both `Rule` classes refuse a missing, null or other value. A CHECK, not `NOT NULL`: MySQL gives a `NOT NULL` enum its first value when an INSERT leaves it out |
 | `on_pass` | enum `CONTINUE`, `WARN`; `CHECK (on_pass IS NOT NULL)` | **Required, no default.** Both `Rule` classes refuse a missing, null or other value. A CHECK, not `NOT NULL`: MySQL gives a `NOT NULL` enum its first value when an INSERT leaves it out |
 | `pass`, `fail`, `warn` | varchar(255) | Messages: what a person sees for each outcome. `pass` and `fail` are **required on every rule**, and `warn` whenever `on_fail` or `on_pass` is `WARN`; a rule missing one (null, blank or `'null'`) is refused. Text or null only (a number or a list is refused, never turned into text); trimmed; blank and `'null'` (any case) read as null, so `warn` is null on a rule that cannot WARN and leaves it blank |
@@ -31,7 +31,7 @@ the same rules, with the same refusals.
 | `updated_by`, `updated_at`, `created_at` | | Audit fields. Excluded from fingerprints. `updated_by` is text (whatever the host's access control names its user: an address, a login, an id), read as text; it has no default, so every write names its user; `updated_at` and `created_at` are text as the store writes it (`2026-11-19 20:55:22`) or null, kept as they are; anything else is refused |
 | `practice_data_id` | bigint, nullable; FK → `logictapcraft_practice_data.id` `ON DELETE CASCADE` | **Not part of the rule.** The Practice Lane's data source that owns the rule: deleting the data source deletes it. `NULL` for every other rule, and always in a store that is not the practice store. `RuleRepository` never reads or writes it, so a rule reads the same with it or without it |
 
-**Text is stored exactly.** All four tables (`logictapcraft_rule`, `logictapcraft_rule_history`, `logictapcraft_operator`, `logictapcraft_practice_data`) are `utf8mb4` with the `utf8mb4_0900_bin` collation: (type,
+**Text is stored exactly.** All six tables (`logictapcraft_rule`, `logictapcraft_rule_history`, `logictapcraft_rule_runs`, `logictapcraft_rule_hits`, `logictapcraft_operator`, `logictapcraft_practice_data`) are `utf8mb4` with the `utf8mb4_0900_bin` collation: (type,
 area) is matched byte for byte, as both engines compare, so `test`, `TEST ` and `TÉST` are never
 `TEST` (the server default collation would say they are). Apostrophes, quotes, backslashes, accents,
 emoji and newlines arrive in PHP and in JavaScript as they were stored.
@@ -47,7 +47,7 @@ own holds a rule's criteria in 64 KB and its sub-rules in more.
 same messages (`Invalid area value: " A" (…)`);
 the shipped `RuleRepository` (and `JsonFileRuleRepository`, which keeps the same rows in one JSON file) reads and writes the columns through its `fromRow()` and `toRow()`, which
 refuses a broken row (text that isn't JSON, a JSON scalar where a list belongs) instead of repairing
-it, and, writing, a value it would have to change to store (a target that is not a list of paths, an
+it (an evaluation from MySQL goes on without that one rule, named in `engine_error` as `row_refused`), and, writing, a value it would have to change to store (a target that is not a list of paths, an
 `active` that is not 1 or 0, a boolean criteria) instead of converting it.
 
 ### Operator catalog: `logictapcraft_operator`
@@ -74,7 +74,7 @@ most one.
 |---|---|---|
 | `id` | bigint, auto-increment | What a rule's `practice_data_id` points at |
 | `student_email` | varchar(255), `UNIQUE`, `CHECK (TRIM(student_email) <> '')` | The student whose data source it is: the user acting (the access control's user), any text but blank, never checked for a form. A store finds, saves and owns through the acting user's row alone |
-| `data` | JSON, `CHECK (JSON_TYPE(data) = 'OBJECT')` | An object of records, one per source, each record an object (`{"order": {"total": 420}}`), at most 64 KiB as JSON (`Repositories\PracticeData::problem()`, which every store and route holds it to). Read with its objects kept (`{}` stays `{}`) |
+| `data` | JSON, `CHECK (JSON_TYPE(data) = 'OBJECT')` | An object of records, one per source, each record an object (`{"order": {"total": 420}}`), at most 65,535 bytes as JSON (`Repositories\PracticeData::problem()`, which every store and route holds it to). Read with its objects kept (`{}` stays `{}`) |
 | `updated_by`, `updated_at`, `created_at` | | Who saved it and when; `created_at` is kept so old ones can be cleared out |
 
 A data source owns the rules that point at it: deleting it deletes them (`ON DELETE CASCADE`); deleting
@@ -108,7 +108,7 @@ What each rule did at runtime, written by `Hits\RuleHitRepository` when the conf
 **run**; each parent rule in it a **hit**, its fields computed from the run's result as it is written; the result itself
 is never kept. A page's run names only rules of its own set: one naming any other is refused, nothing of it written.
 Runs older than the config's `keepDays` are cleared on one record in 100 (by run id) and before each report, a batch of at most
-5,000 at a time, so the tables keep about that many days.
+1,000 at a time, so the tables keep about that many days.
 
 `logictapcraft_rule_runs`, one row per evaluation:
 

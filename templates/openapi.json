@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Logic Tapcraft HTTP API",
-    "version": "0.2.0-beta.4",
+    "version": "0.2.0-beta.6",
     "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
     "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {
@@ -54,7 +54,7 @@
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "type": "object", "description": "The criteria", "examples": [{ "office": "harbor" }] } } }
+          "content": { "application/json": { "schema": { "type": "object", "description": "The criteria, as the source reads them; the JS engine sends `foreign_key` and any more the page gives", "examples": [{ "foreign_key": "harbor" }] } } }
         },
         "responses": {
           "200": {
@@ -204,7 +204,7 @@
           "404": { "$ref": "#/components/responses/EditorRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
           "500": { "$ref": "#/components/responses/EditorFailed" },
-          "503": { "$ref": "#/components/responses/EditorRefused" }
+          "503": { "$ref": "#/components/responses/EditorFailed" }
         }
       }
     },
@@ -268,6 +268,7 @@
             "description": "Every set deployed",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Redeployed" } } }
           },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
           "403": { "$ref": "#/components/responses/EditorRefused" },
           "404": { "$ref": "#/components/responses/EditorRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
@@ -293,7 +294,7 @@
           "403": { "$ref": "#/components/responses/EditorRefused" },
           "405": { "$ref": "#/components/responses/PracticeRefused" },
           "415": { "$ref": "#/components/responses/PracticeRefused" },
-          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/PracticeEvaluationRefused" },
           "500": { "$ref": "#/components/responses/EditorFailed" }
         }
       }
@@ -318,6 +319,7 @@
           "405": { "$ref": "#/components/responses/PracticeRefused" },
           "415": { "$ref": "#/components/responses/EnvelopeRefused" },
           "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" },
           "503": { "$ref": "#/components/responses/EnvelopeRefused" }
         }
       }
@@ -488,7 +490,7 @@
           "404": { "$ref": "#/components/responses/PracticeRefused" },
           "405": { "$ref": "#/components/responses/PracticeRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
-          "422": { "$ref": "#/components/responses/EnvelopeRefused" },
+          "422": { "$ref": "#/components/responses/PracticeEvaluationRefused" },
           "500": { "$ref": "#/components/responses/EditorFailed" }
         }
       }
@@ -611,7 +613,7 @@
           "404": { "$ref": "#/components/responses/EditorRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
           "500": { "$ref": "#/components/responses/EditorFailed" },
-          "503": { "$ref": "#/components/responses/EditorRefused" }
+          "503": { "$ref": "#/components/responses/EditorFailed" }
         }
       }
     },
@@ -648,6 +650,7 @@
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TapName" } } }
         },
         "responses": {
+          "400": { "$ref": "#/components/responses/EditorRefused" },
           "403": { "$ref": "#/components/responses/EditorRefused" },
           "404": { "$ref": "#/components/responses/EditorRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
@@ -665,6 +668,7 @@
           "content": { "application/json": { "schema": { "type": "object", "maxProperties": 0 } } }
         },
         "responses": {
+          "400": { "$ref": "#/components/responses/EditorRefused" },
           "403": { "$ref": "#/components/responses/EditorRefused" },
           "404": { "$ref": "#/components/responses/EditorRefused" },
           "415": { "$ref": "#/components/responses/EditorRefused" },
@@ -789,6 +793,10 @@
         "description": "Refused, in the envelope: `error` says why, `error_code` names it",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRefused" } } }
       },
+      "PracticeEvaluationRefused": {
+        "description": "Refused, in the envelope; refused by the evaluation itself, with what it logged (`log`) and `debug`, as its `200` has them",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeEvaluationRefused" } } }
+      },
       "DataSourceRefused": {
         "description": "The data source refused or could not answer: `error_code` is its reason",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DataSourceRefused" } } }
@@ -859,6 +867,19 @@
           },
           "error": { "type": "string" },
           "error_code": { "$ref": "#/components/schemas/ErrorCode" }
+        }
+      },
+      "PracticeEvaluationRefused": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "data", "error", "error_code"],
+        "properties": {
+          "success": { "const": false },
+          "data": { "type": "null" },
+          "error": { "type": "string" },
+          "error_code": { "$ref": "#/components/schemas/ErrorCode" },
+          "log": { "type": "array", "items": { "$ref": "#/components/schemas/LogLine" }, "description": "Not there when `log_levels` is what was refused" },
+          "debug": { "type": "boolean", "description": "Whether the config's debug is on; there when `log` is" }
         }
       },
       "DataSourceRefused": {
@@ -1070,7 +1091,7 @@
       "HitsReportRequest": {
         "type": "object",
         "required": ["days"],
-        "properties": { "days": { "type": "integer", "minimum": 1, "description": "Whole days, at most 3650" } }
+        "properties": { "days": { "type": "integer", "minimum": 1, "maximum": 3650, "description": "Whole days" } }
       },
       "HitRule": {
         "description": "A rule as a report names it: as it stands now",
@@ -1118,11 +1139,12 @@
           "type": { "type": "string", "minLength": 1, "maxLength": 64 },
           "area": { "type": "string", "minLength": 1, "maxLength": 128 },
           "result": { "$ref": "#/components/schemas/Result" },
-          "elapsed_us": { "type": "integer", "minimum": 0, "description": "The whole run, from evaluate(): at most 4294967295" },
+          "elapsed_us": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "The whole run, from evaluate()" },
           "rule_elapsed_us": {
             "description": "Each parent rule's sequence => its time with its sub-rules",
             "type": "object",
-            "additionalProperties": { "type": "integer", "minimum": 0 }
+            "propertyNames": { "pattern": "^[1-9][0-9]{0,2}$" },
+            "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
           }
         }
       },
@@ -1142,7 +1164,7 @@
             "description": "A whole number of 1 or more, or its digits as text",
             "oneOf": [
               { "type": "integer", "minimum": 1 },
-              { "type": "string", "pattern": "^[1-9][0-9]*$" }
+              { "type": "string", "pattern": "^[1-9][0-9]{0,17}$" }
             ]
           }
         }
@@ -1151,12 +1173,11 @@
         "type": "object",
         "required": ["type", "area"],
         "properties": {
-          "type": { "type": "string" },
-          "area": { "type": "string" },
+          "type": { "type": "string", "minLength": 1 },
+          "area": { "type": "string", "minLength": 1 },
           "data_sources": {
             "description": "What is being checked, each source by name: registered as given. A name your host registers is refused: that source is had only through `load`",
-            "type": "object",
-            "additionalProperties": { "type": "object" }
+            "type": "object"
           },
           "load": {
             "description": "Sources to fetch, each by name with its criteria",
@@ -1177,12 +1198,9 @@
         "type": "object",
         "required": ["type", "area"],
         "properties": {
-          "type": { "type": "string" },
-          "area": { "type": "string" },
-          "data_sources": {
-            "type": "object",
-            "additionalProperties": { "type": "object" }
-          },
+          "type": { "type": "string", "minLength": 1 },
+          "area": { "type": "string", "minLength": 1 },
+          "data_sources": { "type": "object", "description": "What is being checked, each source by name: registered as given" },
           "log_levels": {
             "description": "The levels of the engine's lines to answer with, each once; `CRITICAL` to `INFO` when absent",
             "type": "array",
@@ -1369,7 +1387,7 @@
       },
       "SubRule": {
         "type": "object",
-        "required": ["active", "sequence", "depends", "operator_name", "criteria", "on_fail", "on_pass", "fail", "pass", "warn", "reaction"],
+        "required": ["active", "sequence", "depends", "operator_name", "criteria", "on_fail", "on_pass", "fail", "pass"],
         "properties": {
           "active": { "enum": [0, 1, true, false] },
           "sequence": { "type": "number", "description": "Its parent's sequence and its place: 5.1, 5.2" },
@@ -1382,6 +1400,16 @@
           "pass": { "type": ["string", "null"] },
           "warn": { "type": ["string", "null"] },
           "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } }
+        }
+      },
+      "SubRuleInput": {
+        "description": "A sub-rule as a save takes it; `warn` is required when its `on_fail` or its `on_pass` is `WARN`",
+        "allOf": [{ "$ref": "#/components/schemas/SubRule" }],
+        "properties": {
+          "fail": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "pass": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "warn": { "type": ["string", "null"], "maxLength": 255 },
+          "reaction": { "type": ["array", "null"], "maxItems": 50 }
         }
       },
       "Reaction": {
@@ -1400,25 +1428,25 @@
         }
       },
       "RuleInput": {
-        "description": "A rule as `templates/rule_definition.json` writes it; with `id`, the rule it updates. Checked as the Rule Editor's save: each problem comes back keyed by its field",
+        "description": "A rule as `templates/rule_definition.json` writes it; with `id`, the rule it updates. Checked as the Rule Editor's save: each problem comes back keyed by its field. `warn` is required when `on_fail` or `on_pass` is `WARN`",
         "type": "object",
-        "required": ["type", "area", "sequence", "target", "operator_name"],
+        "required": ["active", "type", "area", "sequence", "target", "operator_name", "on_fail", "on_pass", "fail", "pass"],
         "properties": {
           "id": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "pattern": "^[1-9][0-9]{0,17}$" }] },
           "active": { "enum": [0, 1] },
-          "type": { "type": "string" },
-          "area": { "type": "string" },
-          "sequence": { "type": "integer", "minimum": 1 },
-          "target": { "type": "array", "items": { "type": "string" } },
+          "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "area": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "sequence": { "type": "integer", "minimum": 1, "maximum": 999 },
+          "target": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "At most 1,000 characters as JSON" },
           "operator_name": { "type": "string" },
-          "criteria": { "description": "JSON in its operator's notation: `[180]` a number, `[\"{{ source.field }}\"]` data, any other text as typed" },
+          "criteria": { "description": "JSON in its operator's notation: `[180]` a number, `[\"{{ source.field }}\"]` data, any other text as typed. At most 65,535 bytes as stored" },
           "on_fail": { "$ref": "#/components/schemas/OnFail" },
           "on_pass": { "$ref": "#/components/schemas/OnPass" },
-          "fail": { "type": "string" },
-          "pass": { "type": "string" },
-          "warn": { "type": "string" },
-          "sub_rule": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/SubRule" } },
-          "reaction": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/Reaction" } },
+          "fail": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "pass": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "warn": { "type": "string", "maxLength": 255 },
+          "sub_rule": { "type": ["array", "null"], "maxItems": 999, "items": { "$ref": "#/components/schemas/SubRuleInput" } },
+          "reaction": { "type": ["array", "null"], "maxItems": 50, "items": { "$ref": "#/components/schemas/Reaction" } },
           "description": { "type": "string", "maxLength": 2000 },
           "tags": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 40 } }
         }
@@ -1555,7 +1583,7 @@
         }
       },
       "Records": {
-        "description": "An object of records, one per source, each record an object: `{\"order\": {\"total\": 420}}`",
+        "description": "An object of records, one per source, each record an object: `{\"order\": {\"total\": 420}}`. A data source is kept at up to 65,535 bytes as JSON",
         "type": "object",
         "additionalProperties": { "type": "object" }
       },
@@ -1573,6 +1601,7 @@
         }
       },
       "ImportRequest": {
+        "description": "Each rule is saved as a copy, `_COPY` added to its type and its area: 59 and 123 characters at most here",
         "type": "object",
         "required": ["rules", "data"],
         "properties": {
@@ -1597,12 +1626,13 @@
       "SourceUnavailable": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["error", "reason", "source", "provider"],
+        "required": ["error", "reason", "source", "provider", "refreshable"],
         "properties": {
           "error": { "type": "string" },
           "reason": { "$ref": "#/components/schemas/DataSourceErrorCode" },
           "source": { "type": "string" },
-          "provider": { "type": "string" }
+          "provider": { "type": "string" },
+          "refreshable": { "type": "boolean", "description": "Whether refreshing it can help: it answers from a kept copy, and has none it can read" }
         }
       },
       "TapcraftSource": {
@@ -1683,9 +1713,9 @@
         "properties": {
           "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
           "choice": { "type": "string", "minLength": 1 },
-          "type": { "type": "string" },
-          "area": { "type": "string" },
-          "data_sources": { "$ref": "#/components/schemas/Records" },
+          "type": { "type": "string", "minLength": 1 },
+          "area": { "type": "string", "minLength": 1 },
+          "data_sources": { "type": "object", "description": "What is being checked, each source by name: registered as given" },
           "log_levels": { "type": "array", "items": { "$ref": "#/components/schemas/LogLevel" } }
         }
       },

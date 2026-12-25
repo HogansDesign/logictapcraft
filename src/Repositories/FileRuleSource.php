@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace LogicTapcraft\Repositories;
 
 use JsonException;
+use LogicTapcraft\Exceptions\LogicTapcraftEngineError;
 use RuntimeException;
 use stdClass;
 
@@ -23,7 +24,8 @@ use stdClass;
  *   (new EvaluationController($rules, $dataSources, $logger))->handle($body);
  *
  * A file that is not one is refused, with the same message in both ports: not JSON, not an object, no
- * list of rules, or an entry that is not a rule (an object). Each row is read as JSON reads in
+ * list of rules, or an entry that is not a rule (an object). What is wrong with its shape is Tapcraft's own error, so an
+ * evaluation's engine_error says it, as the browser's does; a file missing or not JSON names its path, so that stays in the log. Each row is read as JSON reads in
  * JavaScript, its objects kept (a stdClass under the row's own keys), so a value the JS port refuses
  * as an object ("reaction": {}, "criteria": {"0": 180}) is refused here too, never read as a list.
  * A row the engine refuses drops out alone, as a stored one does.
@@ -45,12 +47,12 @@ final class FileRuleSource implements RuleSourceInterface
             $file = json_decode($text, false, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             // Half a character escaped (\ud800): JSON.parse takes it, so both ports refuse it in these words.
-            throw new RuntimeException($e->getCode() === JSON_ERROR_UTF16 ? self::LONE_SURROGATE
-                : "The rule file {$this->file} is not JSON: {$e->getMessage()}.", 0, $e);
+            throw $e->getCode() === JSON_ERROR_UTF16 ? new LogicTapcraftEngineError(self::LONE_SURROGATE)
+                : new RuntimeException("The rule file {$this->file} is not JSON: {$e->getMessage()}.", 0, $e);
         }
         $problem = self::problem($file);
         if ($problem !== null) {
-            throw new RuntimeException($problem);
+            throw new LogicTapcraftEngineError($problem);
         }
         // The row's own keys as an array, as the interface answers; what is under them stays as JSON
         // reads it in JavaScript: an object a stdClass, a list a list.

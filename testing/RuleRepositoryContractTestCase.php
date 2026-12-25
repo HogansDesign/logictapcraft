@@ -16,8 +16,8 @@ use RuntimeException;
 
 /**
  * The rule store check for a store the Rule Editor writes to: every check of RuleStoreContractTestCase,
- * written through save() as the editor saves, and nine more: an update changes the rule in place,
- * writing no second row and leaving every other field as it was; a delete closes up its set all at
+ * written through save() as the editor saves, and ten more: a tap's rules come in sequence
+ * order, none switched off; an update changes the rule in place, writing no second row and leaving every other field as it was; a delete closes up its set all at
  * once, its sub-rules renamed with each rule moved; a delete asks its check once, of the rule as the store
  * holds it, and a check that throws refuses it, thrown on as it came, writing nothing; save() refuses, writing nothing, a rule that
  * would leave a gap (a new rule past the end of its set, a rule moved by save(), sub-rules 1.1, 1.3);
@@ -43,6 +43,18 @@ abstract class RuleRepositoryContractTestCase extends RuleStoreContractTestCase
 {
     /** Your store, empty, built as your host builds it for a test. Called once per check. */
     abstract protected function store(): RuleRepositoryInterface;
+
+    #[Test]
+    final public function aTapsRulesComeInOrderNoneSwitchedOff(): void
+    {
+        $written = self::rules()['rules'];
+        $store = $this->store();
+        $this->write($store, $written);
+        $active = array_values(array_map(self::sequence(...), array_filter($written, static fn(array $row): bool => (int) $row['active'] === 1)));
+
+        self::assertSame($active, array_map(self::sequence(...), $store->tapRules(self::TYPE, self::AREA)),
+            'tapRules() answers the switched-on rules of the set, in sequence order, and no other.');
+    }
 
     #[Test]
     final public function anUpdateChangesTheRuleInPlace(): void

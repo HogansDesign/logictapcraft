@@ -7,6 +7,103 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.6] - 2026-12-24
+
+### Added
+
+- **The adopter kit's rule hits check now tests rules that drop out.** A recorder of your own must count a rule that dropped out as
+  dropped, never as failed, and name a sub-rule that dropped out as `DROPPED`. If yours doesn't, `RuleHitsContractTestCase` now says so.
+
+### Changed
+
+- **The adopter kit's rule store check asks for order in a check of its own.** `RuleRepositoryContractTestCase` gains
+  `aTapsRulesComeInOrderNoneSwitchedOff`: `tapRules()` answers the switched-on rules in sequence order, and no other. It asks nothing new of a
+  store that extends that class. If yours is a `RuleRepositoryInterface` but extends `RuleStoreContractTestCase`, it is no longer held to the
+  order: extend `RuleRepositoryContractTestCase`.
+- **With debug off, the engines no longer build each rule's DEBUG line only to drop it.** Nothing they log changes.
+
+### Fixed
+
+- **The links at the foot of this file lead only to versions published here.** One that never was led to a missing page.
+- **Getting Started says where `call` handlers go:** `EvaluationController`'s fifth argument, `reactionHandlers:`, not its last, which is the
+  rule hits recorder and refuses them.
+- **The Rule Editor example no longer clears a cache on every save.** It called a method nothing has, so each save ended in a warning. Leave
+  that line out if you copied it: Deploy and Re-Deploy are what reach the rule cache.
+- **The rule hits example for a call of your own can no longer cost you the result.** It now skips a set the engine could not evaluate and
+  catches a record that fails, as `EvaluationController` does. If you copied it, add both.
+- **The console steps work as written.** They say to put your engine on `window` first, and use `await import(…)`, the one form a console takes.
+- **The docs say how to try the JavaScript engine with PHP alone,** which `RuleManager` methods need a backend of your own, every option of
+  the Rule Hits report and the stylesheets it needs, and the versions the adopter kit is tested with.
+- **Writing a rule from "block when…" is explained in plain words,** with the time-off example, in place of logic symbols.
+- **A client generated from `templates/openapi.json` reads and sends what the controllers do.** The spec required `warn` and `reaction` on
+  every sub-rule, so a client failed on most rules' answers. It now lists all ten fields a save requires, and the limits: a sequence of 1 to
+  999, a type of 64 characters, an area of 128, messages of 255, 50 reactions, 999 sub-rules. It also declares the answers it left out: a
+  `400` from Deploy and Re-Deploy, a `500` from `/practice/record_hits`, `detail` on a `503` with debug on, and the `log` a refused Run it
+  carries. Generate your client again.
+- **The config sample and the JS config page name all eight of the Rule Editor's routes.** `{editor}/hits`, which the Rule Hits report asks,
+  was missing.
+- **A page reaction that throws no longer takes back the verdict.** When `readonly`, `hide` or `remove` met an element it couldn't act on,
+  the browser's engine answered as if the Tap Rules could not be loaded, so a `RESTRICT` that had failed blocked nothing. It is now logged,
+  and the other reactions still run.
+- **On MySQL, one rule with a broken column no longer stops its whole tap.** A `sub_rule` or a `reaction` that was a number or text, written
+  by SQL of your own, stopped every rule of its type and area. That rule alone now drops out, named in `engine_error`. The schema file
+  refuses such a value from now on; a database already built can add the two checks, `logictapcraft_sub_rule_list` and
+  `logictapcraft_reaction_list`, with `ALTER TABLE`.
+- **A deadlock between two saves on MySQL is tried again, as the docs say.** The store threw PDO's "no active transaction" in its place, so
+  the save failed.
+- **A `regex` with a repeated group matches a long value in PHP as it does in the browser.** `([A-Z])+` over more than about 8,000
+  characters dropped its rule on the server.
+- **A pattern too large for PHP's regex engine is now a stated difference between the engines,** beside its backtrack limit: `(\d-){2000}`
+  drops its rule on the server and is matched in the browser.
+- **`POST /evaluate` says what is wrong with a rule file that isn't one,** in the browser's words. It said only that the Tap Rules could not
+  be loaded.
+- **A key of your own on a sub-rule or a reaction keeps its name in PHP's result when the name is a number.** `"7"` came back as `"0"`.
+- **`POST /editor/history` refuses an id that `save` and `delete` refuse:** `0`, a negative number or `"007"` is a `400`.
+- **The Rule Hits report puts rules that tie in the order the rules are listed in,** when a type or an area is a number too.
+- **The README's install and demo commands run as you paste them on a Mac.** Its shell, zsh, took the comments beside them as part of the
+  command, so Composer installed nothing.
+- **A DEBUG line's `checked` reads the same in both engines.** The PHP engine wrote a limit of `0.00001` as `1.0e-5`.
+- **The adopter kit's check of a Tapcraft Source names the worked rule that dropped out, and why.** It showed `?` for the rule and no field.
+- **The PHP config page says how much memory the file store needs,** and when to raise `memory_limit` or keep the rules in MySQL.
+- **The docs say what the code does in a dozen places they didn't.** Among them: the Rule Editor takes eight requests, not five, and is
+  given the rule cache and the hits report; the demo's and the Practice Lane's tests run with `-c`, the package's own PHPUnit
+  configuration; old rule hits are cleared 1,000 at a time; and the reserved sets are the demo's and the Tapcraft Sources' worked rules.
+- **A rule opened while its own switch is still being saved no longer puts the old switch back.** The form held the rule as it was
+  before, and its Save undid the switch. The rule now opens as soon as its switch is saved, and the Rule Editor says so.
+- **An import the Rule Editor or the Practice Lane can't take always says why.** A sub-rule or a reaction that isn't an object, or a
+  file that can't be read, did nothing and said nothing.
+- **A sub-rule or a reaction with a key that starts with the NUL character is refused in the browser too,** as the server refuses it.
+- **A range typed with limits past 9007199254740992 is judged alike in both engines.** The server could refuse as reversed two limits
+  the browser reads as one number.
+- **A locked radio group always keeps its choice.** A change a tablet or a screen reader made was put back with nothing chosen.
+- **On MySQL, a sub-rule's `1` saved as `1.0` is kept in the rule's history,** as the file store keeps it. A database
+  already built gets this when you re-create two things from the schema file: the procedure `logictapcraft_history_settle` and the trigger
+  `logictapcraft_history_revision`. Never run the whole file for it: it deletes every rule. The adopter kit's history check tests for it.
+- **Old rule hits that can't be cleared are no longer logged as a run that wasn't recorded.** The run is kept, `POST /hits` answers `200`,
+  and a warning of its own says so. A recorder of yours can throw `Hits\PurgeFailedException` for the same.
+- **The rule cache keeps nothing for good for each name it is asked for:** a set's token now runs out with the `ttl`.
+- **Saving a rule where it stands, on MySQL, writes that rule alone.** Every rule after it was moved down and back.
+- **A data source named like a part of every JavaScript object, `constructor` say, is no longer said to have been loaded** when a rule that
+  reads it drops out in the browser and you never loaded it.
+- **A Tapcraft Source the Practice Lane can't read is in your log, with its cause.** The lane said so on the page and logged nothing.
+- **The Practice Lane offers Refresh only for a source that has a copy to refresh.** For one that asks its provider itself, such as the
+  exchange rates, the button could only fail. The `503` now says which it is, in `refreshable` (in the OpenAPI spec too), and in that source's own words.
+- **An import into the Practice Lane that fails part way leaves none of its values,** a first one too.
+- **A tag typed in the Rule Editor without pressing Enter is no longer lost.** Leaving its box or saving adds it. One the rule would refuse
+  stays in the box with the reason, and the rule isn't saved without it.
+- **Editing a message that holds a line break keeps the break.** The Rule Editor's one-line box dropped it as the rule was opened, so
+  the next change to that message saved it without.
+- **The Rule Hits report says a window's totals once to a screen reader,** where it said them twice.
+- **Import them, pressed twice, imports once;** and a sandbox's Reset and Transfer no longer stay switched off when a pick made during a
+  reset fails.
+
+## [0.2.0-beta.5] - 2026-12-23
+
+### Changed
+
+- The repository's own pull request check now also serves our private copy, where a release is tried first. Nothing you
+  install or run changes.
+
 ## [0.2.0-beta.4] - 2026-12-23
 
 ### Changed
@@ -254,10 +351,10 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.4...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.6...HEAD
+[0.2.0-beta.6]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.6
 [0.2.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.4
 [0.2.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.3
-[0.2.0-beta.2]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.5]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.1.0-beta.4

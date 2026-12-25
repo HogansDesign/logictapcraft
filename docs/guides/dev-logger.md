@@ -2,7 +2,7 @@
 <!-- summary: The JS port's console log: levels, a test run, reading a run, capture, a host's own logger -->
 # DevLogger: reading an evaluation run
 
-_Last updated: 2026-12-21 21:30:00 CST_
+_Last updated: 2026-12-24 11:06:36 CST_
 
 `devLogger` is the **JS port's** console logger. It is where a rule author sees how an evaluation run
 in the browser went: which rules ran, what each read from the data, which passed or failed and why,
@@ -94,8 +94,8 @@ and a recap, and resolves the [result](../reference/results-and-failure-semantic
 ```
 
 `evaluations` holds one entry per rule that ran: its `passed` and its `sub_rule` results. What a
-rule's target read is in the log, not the result: the DEBUG line `Rule evaluated: { rule, operator, target, read, criteria, passed, checked, references }`
-(the PHP port logs it too). Leave a field out of the datasets to see what a missing field does, and
+rule's target read is in the log, not the result: the DEBUG line `Rule evaluated: { rule, operator, target, read, criteria, passed, checked, references, message }`
+(the PHP port logs it too), `references` only when its criteria hold one and `message` only when the outcome has one. Leave a field out of the datasets to see what a missing field does, and
 change one value at a time. The levels stay at 1–5 and FOCUS afterwards; set them back with `setLevel()`.
 
 To run a rule that isn't live yet (a draft), pass it as a fourth argument. `{ rules }` runs those
@@ -123,6 +123,7 @@ ERROR lines are the one exception: each names its operator, in words both ports 
 | `Tap Rules evaluated.` with `success: false` and `conclusion_by: 7` | Rule 7 (by sequence) was the first `RESTRICT` to fail | Switch DEBUG on: `The result, in full:` has its `conclusion_notice`, and rule 7's `Rule evaluated:` line what it read and decided |
 | `conclusion_by: 7.2` | Sub-rule 7.2 (of rule 7) concluded it | Look at rule 7's `sub_rule` results for 7.2 |
 | `[⚠️ WARN] A reaction names an element that is not on the page; nothing done.` `{ action, id }`; its kin: `A reaction's element has no parent…` or `…no enclosing <li>…` `{ action, id, scope }`, `A readonly reaction's element holds no input, select or textarea…` `{ id, scope }`, `A readonly reaction found an input that cannot be made read-only…` `{ id, type }` | The rule's outcome triggered the reaction, but the page has no such element, or nothing it can act on | Fix the reaction's `ids` or `scope`, or the page |
+| `[⛔ ERROR] A page reaction failed; the verdict stands.` `{ action, id, err }` | An element a `readonly`, `hide` or `remove` names could not be acted on: something threw. The reactions after it still ran | Look at that element, and at any code of yours that changes it |
 | `[⛔ ERROR] A data source could not be loaded; the rules that read it drop out.` `{ source, reason }` (PHP: the same line, with `type` and `area` too); the criteria it was asked with, why it failed and the backend's detail are at DEBUG (`A data source could not be loaded: what it was asked with.`: `why`, the message it came with; PHP: the exception whole; and the DataLoader's own, `DataLoader: what the backend was asked, and its answer:`) | It could not be had (`not_authorized`, `no_record`: the backend has no data for it, `fetch_failed`, …). One line, in both ports. Each rule that reads it drops out, one line each, below | Check the key, or the system behind the source |
 | `[⛔ ERROR] A data source is not JSON: the rules that read it drop out…` `{ source, problem }` | A source set or loaded holds a value JSON cannot carry; `problem` names it | Fix the data at its source |
 | `[⛔ ERROR] Rule could not be evaluated and was SKIPPED; the rest of the set still applies.`, `sub_rule could not be evaluated and was SKIPPED; its siblings still apply.` or `Rule could not be read and was SKIPPED…` `{ rule, reason, context }` | One line per rule (or sub-rule) that dropped out, naming it: its rule, its reason and the context's names (the fields, the source, the column), never the message, the criteria a source was loaded with or its detail. DEBUG adds `The rule dropped, in full:` with **the same entry** as in `engine_error.dropped` ([reasons](../reference/results-and-failure-semantics.md#engine_error)): a field not in the data or holding nothing (`field_missing`, `field_blank`: send the field with its value, or fix the path), a blank setting, a source that can't be had, a row the engine refuses (a message missing among them). For a row that isn't valid JSON, DEBUG adds `The rule could not be read; the cause:` with the parser's own words (where it stopped) | Fix that rule, set the setting, or bring the source back |

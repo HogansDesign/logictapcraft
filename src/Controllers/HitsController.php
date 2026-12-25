@@ -10,6 +10,7 @@ namespace LogicTapcraft\Controllers;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use stdClass;
+use LogicTapcraft\Hits\PurgeFailedException;
 use LogicTapcraft\Hits\RuleHitsInterface;
 use LogicTapcraft\Hits\Run;
 use LogicTapcraft\Logging\DebugGate;
@@ -92,6 +93,8 @@ final class HitsController
             $this->hits->record($run);
         } catch (InvalidArgumentException $e) {
             return [422, self::envelope(null, $e->getMessage(), 'VALIDATION_ERROR')];
+        } catch (PurgeFailedException $e) {
+            $this->logger->warning('Old rule hits could not be cleared; the run was recorded, and the next purge tries again.', ['type' => $body->type, 'area' => $body->area, 'port' => 'js', 'exception' => $e]);
         } catch (Throwable $e) {
             $this->logger->warning('Rule hits could not be recorded; the verdict stands.', ['type' => $body->type, 'area' => $body->area, 'port' => 'js', 'exception' => $e]);
             return [503, self::envelope(null, 'The run could not be recorded; the cause is in the server log.', 'HITS_UNAVAILABLE')];

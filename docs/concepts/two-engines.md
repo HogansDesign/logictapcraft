@@ -2,7 +2,7 @@
 <!-- summary: How both engines reach the same verdict, the semantics they share, where they differ, why a bad rule is refused -->
 # Two Engines, One Verdict
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-24 11:06:36 CST_
 
 Logic Tapcraft has two engines, JavaScript in the browser and PHP on the server. On the same rule and the
 same data they reach the same verdict, and on a rule that is wrong they refuse it in the same words. This
@@ -62,13 +62,14 @@ Each difference has a **Key**, the name it goes by, and a kind:
 |---|---|---|---|
 | `reactions` | `inherent` | Runs the page reactions (`readonly`, `hide`, `remove`, `script`); lists a `call` | Runs a `call` through the host's handlers; lists the page reactions ([reactions](../reference/reactions.md)) |
 | `hits-times` | `inherent` | A run is timed from `evaluate()`, its data sources loaded before it by `load()`; times read from `performance.now()`, which a browser may coarsen | A run is timed from before its data sources load (`EvaluationController`, or your own caller); times read from `hrtime()`. Which rules are timed, the hits a result makes, and which runs are recorded (never a set the engine could not evaluate) are alike: only the numbers differ ([rule hits](../reference/php-config.md#rule-hits)) |
-| `regex-backtrack` | `inherent` | No backtrack limit: a match reaches a verdict, however long it takes | A match that reaches PCRE's backtrack limit drops its rule (`evaluation_failed`) |
+| `regex-limits` | `inherent` | No such limits: a match reaches a verdict, however long it takes | A match that reaches PCRE's backtrack limit, or a pattern too large for PCRE once its counts are written out (`(\d-){2000}`), drops its rule (`evaluation_failed`) |
 
-How far parity goes before a difference is stated: `regex-backtrack` is what is left after both engines
+How far parity goes before a difference is stated: `regex-limits` is what is left after both engines
 refuse the pattern shapes that can run away (alternatives or a variable quantifier inside a repeated
 group, two unbounded repeats nothing keeps apart: [regex patterns](../reference/operators.md#regex-patterns))
 and match a value only up to 10000 characters. The guard is the strictest rule both engines keep alike;
-what can still differ is a pattern it lets through that PCRE's limit stops on some long text. A
+what can still differ is a pattern it lets through that PCRE's limit stops on some long text, or that PCRE
+cannot hold at all. A
 pattern read from a data source is held to the same guard on every evaluation.
 
 ## A malformed rule is refused

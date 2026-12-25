@@ -33,7 +33,8 @@ use Throwable;
  * The student and the data are checked before anything is written (403, 422). A rule refused answers its refusal
  * and `index`, its place in the list; it, a data source that can't be saved or a rule that can't be attached puts
  * every rule back as it was (one added deleted, one replaced saved again as it was) and the student's earlier data
- * source back, then answers the refusal or throws the failure on. A failure in putting back is logged beside it.
+ * source back (one made for this left empty: a store deletes none), then answers the refusal or throws the failure on. A
+ * failure in putting back is logged beside it.
  */
 final class PracticeCopies
 {
@@ -171,20 +172,19 @@ final class PracticeCopies
             }
             return $held;
         } catch (Throwable $e) {
-            $this->putBack($done, $replaced ? $earlier : null, $user);
+            $this->putBack($done, $replaced ? $earlier['data'] ?? new stdClass() : null, $user);
             throw $e;
         }
     }
 
     /**
      * Puts every rule saved back as it was, the last first (one added deleted, its set closed up; one replaced saved
-     * again as the store held it), and the student's earlier data source back when it was replaced ($earlier: null
-     * when there is nothing to put back). A failure here is logged; the one that led here is the one answered.
+     * again as the store held it), and the student's earlier data back when it was replaced ($earlier: empty when they
+     * had no data source, null when there is nothing to put back). A failure here is logged; the one that led here is the one answered.
      *
      * @param list<array{rule: array<string, mixed>, was: ?array<string, mixed>}> $done
-     * @param array<string, mixed>|null $earlier
      */
-    private function putBack(array $done, ?array $earlier, string $user): void
+    private function putBack(array $done, ?stdClass $earlier, string $user): void
     {
         try {
             foreach (array_reverse($done) as $saved) {
@@ -195,7 +195,7 @@ final class PracticeCopies
                 }
             }
             if ($earlier !== null) {
-                $this->data->save($earlier['data'], $user);
+                $this->data->save($earlier, $user);
             }
         } catch (Throwable $e) {
             $this->logger->error('LogicTapcraft practice could not put its rules back.', ['user' => $user, 'ids' => array_map(static fn(array $d): int => (int) $d['rule']['id'], $done), 'exception' => $e]);

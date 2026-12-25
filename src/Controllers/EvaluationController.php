@@ -9,6 +9,7 @@ namespace LogicTapcraft\Controllers;
 
 use DateTimeImmutable;
 use LogicTapcraft\Exceptions\DataSourceException;
+use LogicTapcraft\Hits\PurgeFailedException;
 use LogicTapcraft\Hits\RuleHitsInterface;
 use LogicTapcraft\Hits\Run;
 use LogicTapcraft\Logging\DebugGate;
@@ -23,6 +24,7 @@ use Throwable;
 
 /**
  * Server-side evaluation, framework-agnostic: a host mounts handle() at `POST /evaluate`.
+ * The host's route checks who is asking first: an evaluation loads the sources it names and runs the host's handlers.
  *
  *   {"type": "FORM_LOAD", "area": "TIME_OFF_REQUEST",
  *    "data_sources": {"request": {"days": 6}},              registered as given
@@ -154,7 +156,8 @@ final class EvaluationController
             $rows = $this->rules->tapRules($type, $area);
         } catch (Throwable $e) {
             // The one line both ports write when nothing was checked, so an alert on UNCHECKED sees either.
-            $reason = "Tap Rules $type · $area could not be loaded; the cause is in the server log.";
+            // Tapcraft's own words (a rule file that is not one) are said; a foreign error's (a database's) never are, debug or not.
+            $reason = LogicTapcraftService::failureDetail($e, "Tap Rules $type · $area could not be loaded; the cause is in the server log.", false);
             $this->logger->error('LogicTapcraft could not evaluate: proceeding UNCHECKED.', ['type' => $type, 'area' => $area, 'message' => $reason, 'exception' => $e]);
             return LogicTapcraftService::engineUnevaluated($reason);
         }
@@ -187,6 +190,8 @@ final class EvaluationController
         }
         try {
             $this->hits->record(new Run($type, $area, 'php', $result, min(Run::MOST_US, max(0, intdiv(hrtime(true) - $started, 1000))), $ruleElapsedUs));
+        } catch (PurgeFailedException $e) {
+            $this->logger->warning('Old rule hits could not be cleared; the run was recorded, and the next purge tries again.', ['type' => $type, 'area' => $area, 'exception' => $e]);
         } catch (Throwable $e) {
             $this->logger->warning('Rule hits could not be recorded; the verdict stands.', [
                 'type' => $type, 'area' => $area, 'message' => LogicTapcraftService::failureDetail($e, 'the run could not be recorded', DebugGate::on($this->logger)), 'exception' => $e,

@@ -2,7 +2,7 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-21 21:21:43 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
@@ -58,10 +58,26 @@ the engine writes one line per rule dropped when it happens (its names; the whol
 `LogicTapcraftHitsReport` (`public/editor/hits-report.js`, starter code beside the Rule Editor) reads the report over
 the last day, 7, 30 or 90 days. It asks the editor's own route, so the same access control guards it.
 
+```html
+<link rel="stylesheet" href="/logictapcraft/css/logictapcraft-theme.css">
+<link rel="stylesheet" href="/logictapcraft/editor/editor.css">
+<div id="rule-hits"></div>
+```
+
 ```js
 import { LogicTapcraftHitsReport } from '/logictapcraft/editor/hits-report.js';
 new LogicTapcraftHitsReport(document.getElementById('rule-hits'), { config, fetchOptions: { headers } }).mount();
 ```
+
+| Option | Default | What it is |
+|---|---|---|
+| `config` | none | Your Tapcraft configuration: its `endpoints.editor` is where the report is read |
+| `endpoint` | the config's | That address given in code, in place of the config's. One of the two is required |
+| `title` | `Rule Hits` | The report's title |
+| `heading` | `2` | The title's heading level, 1 to 4: `1` where the report is the page's main content |
+| `fetchOptions` | `{}` | Added to every request, such as a token's `headers` |
+| `docs` | the published docs | Where its help links lead; `false` for none |
+| `ruleLink` | `null` | Where a rule opens in your Rule Editor (below) |
 
 | View | What it measures, and its columns | What to do with it |
 |---|---|---|

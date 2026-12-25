@@ -2,7 +2,7 @@
 <!-- summary: `createLogicTapcraft`, its configuration and transport, `Rule`, `RuleManager`, `DataLoader`, rules from a file -->
 # JavaScript Engine
 
-_Last updated: 2026-12-20 23:44:24 CST_
+_Last updated: 2026-12-24 13:03:49 CST_
 
 The browser engine implements the [evaluation model](../concepts/evaluation-model.md), as the PHP engine does: both
 reach the same verdict on the same rules and data ([two engines](../concepts/two-engines.md)). It evaluates rules in the page, with no round trip, and dispatches reactions directly.
@@ -75,7 +75,7 @@ const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { r
 | `now` | `() => new Date()` | The current moment; "today" is its UTC calendar date |
 | `document` | the current page, if any | The page reactions act on. With none (a server, a test), reactions are skipped and the verdict is unchanged |
 | `config` | none | The host's [Logic Tapcraft configuration](#tapcraft-configuration) for this environment, read once and frozen |
-| `clock` | `() => performance.now()` | Milliseconds, for the times [rule hits](#rule-hits) record: read only when the config's `hits` is on |
+| `clock` | `() => performance.now()` | Milliseconds, for the times [rule hits](#rule-hits) record: read once at the start of every `evaluate()`, and for each rule only when the config's `hits` is on |
 
 | Method | Description |
 |---|---|
@@ -108,7 +108,7 @@ so the same pages run in every environment.
 | `debug` | `true` or `false`: whether detail may show. Off: no DEBUG line reaches the logger, whatever `logLevels` says; every other line keeps its message and names, an error in what it logs is its name alone (`TypeError`, never its text or stack) and a context's `debug` key is removed (`engine/debugGate.js`); `engine_error` gives a foreign error's [fixed fallback](results-and-failure-semantics.md#engine_error). On: every line and every error's text, for an environment no one outside can see. The same rule as the PHP config's [debug](php-config.md#debug) | `false` |
 | `hits` | `true` or `false`: each evaluation's run recorded through the `transport` ([rule hits](#rule-hits), below); `true` needs a `transport` | `false` |
 | `timeout` | Milliseconds a backend request may take, a whole number above 0: Tap Rules or a data source with no answer by then fails as `fetch_failed` ([Transport](#httptransport), below) | `10000` |
-| `endpoints` | Where the host's backend answers, each address `https://…`, `http://…` or a path on the page's own site (`/…`), no spaces. `dataSource`: where a data source is fetched, holding `{name}` once (the source's name, encoded), as `'https://api.example.com/data-source/{name}'`; read by [`httpTransport`](#httptransport). `tapRules`: where a tap's rules are fetched, one address with no `{}`, as `'https://api.example.com/tap-rules'`, answered by the backend's `TapRulesController` ([HTTP API](http-api.md#data)); read by `httpTransport`. `editor`: the address the Rule Editor's routes follow (`{editor}/rules`, `/operators`, `/save`, `/history`, `/delete`, `/deploy`, `/redeploy`), no `{}`, no trailing `/`; read by `LogicTapcraftEditor`. `practice`: [the Practice Lane](../guides/practice-lane.md)'s, the editor's routes over the practice store (`{practice}/rules`, `/operators`, `/save`, `/history`, `/delete`), its data source (`/data`, `/import`), its Tapcraft Sources (`/sources`, `/source`), its sandbox (`/sandbox`, `/sandbox_data`, `/sandbox_evaluate`, `/sandbox_transfer`), Run it (`/evaluate`) and, with `hits` on, its runs (`/record_hits`), written as `editor` is; read by `PracticeLane`. `hits`: where each run is recorded when `hits` is on, one address with no `{}`, answered by the backend's `HitsController` ([HTTP API](http-api.md#data)); read by `httpTransport`. Any may be left out | No addresses: pass a `transport` and the editor's `endpoint` in code |
+| `endpoints` | Where the host's backend answers, each address `https://…`, `http://…` or a path on the page's own site (`/…`), no spaces. `dataSource`: where a data source is fetched, holding `{name}` once (the source's name, encoded), as `'https://api.example.com/data-source/{name}'`; read by [`httpTransport`](#httptransport). `tapRules`: where a tap's rules are fetched, one address with no `{}`, as `'https://api.example.com/tap-rules'`, answered by the backend's `TapRulesController` ([HTTP API](http-api.md#data)); read by `httpTransport`. `editor`: the address the Rule Editor's routes follow (`{editor}/rules`, `/operators`, `/save`, `/history`, `/delete`, `/deploy`, `/redeploy`, `/hits`), no `{}`, no trailing `/`; read by `LogicTapcraftEditor`. `practice`: [the Practice Lane](../guides/practice-lane.md)'s, the editor's routes over the practice store (`{practice}/rules`, `/operators`, `/save`, `/history`, `/delete`), its data source (`/data`, `/import`), its Tapcraft Sources (`/sources`, `/source`), its sandbox (`/sandbox`, `/sandbox_data`, `/sandbox_evaluate`, `/sandbox_transfer`), Run it (`/evaluate`) and, with `hits` on, its runs (`/record_hits`), written as `editor` is; read by `PracticeLane`. `hits`: where each run is recorded when `hits` is on, one address with no `{}`, answered by the backend's `HitsController` ([HTTP API](http-api.md#data)); read by `httpTransport`. Any may be left out | No addresses: pass a `transport` and the editor's `endpoint` in code |
 
 - **Read once.** `createLogicTapcraft()` applies it and freezes it; another configuration is another
   instance. The host's own code may still call `devLogger.setLevel()` at any time.
@@ -199,16 +199,16 @@ through `new Function` there and nowhere else.
 
 | Method | Description |
 |---|---|
-| `new Rule({...})` | Reads a row exactly as `Rule.php` does: `type`, `area`, `target`, `operator_name`, `on_fail` and `on_pass` are required, with no default; `type` and `area` are free text with no surrounding whitespace of any kind; `active` is `1`/`0`/`true`/`false`/`"1"`/`"0"`; every refusal reads `Invalid <field> value: <json> (…)` |
+| `new Rule({...})` | Reads a row exactly as `Rule.php` does: `active`, `type`, `area`, `sequence`, `target`, `operator_name`, `on_fail`, `on_pass`, `pass` and `fail` are required, with no default (`warn` too, when `on_fail` or `on_pass` is `WARN`); `type` and `area` are free text with no surrounding whitespace of any kind; `active` is `1`/`0`/`true`/`false`/`"1"`/`"0"`; every refusal reads `Invalid <field> value: <json> (…)` |
 | `Rule.fromObject(obj)` / `rule.toObject()` | Conversion |
 | `rule.readPaths()` | Every data path the rule reads, as `{path, where, as}`: its `target`, then each `{{ }}` reference in its `criteria`, then for each sub-rule its `depends` and references, in the order written. `where` is text, the rule's sequence (`"3"`) or the sub-rule's (`"3.1"`); `as` is `target`, `depends` or `criteria`. Values written in the rule are left out. An authoring aid, with `listPaths()` |
-| `Rule.normalizeJson(input, field)` | Decodes stored JSON text and validates `target`, `sub_rule` and `reaction`. `criteria` text is always JSON; text that isn't is refused |
+| `Rule.normalizeJson(input, field, parent)` | Decodes stored JSON text and validates `target`, `sub_rule` and `reaction`. `parent` is the rule's sequence, needed for `sub_rule` alone: each sub-rule's sequence is held to it. `criteria` text is always JSON; text that isn't is refused |
 | `Rule.criteriaProblem(operator, criteria, depends)` | The operator's criteria notation ([operators](operators.md#criteria-notation)), the same in `Rule.php`; also used by the editor's validator |
 | `Rule.tagsProblem(tags)` | Why a rule's tags are refused, or `null`: `[index, why]`, the index `null` for the list itself. At most `Rule.MOST_TAGS` (20), each text of 1 to `Rule.TAG_MAX` (40) characters, no whitespace at either end (`EDGE_SPACE`), no line break or control character (`TAG_BREAK`), none twice compared without case (a regular expression's `iu`, Unicode simple case folding). The constructor refuses on it, and the Rule Editor checks a tag with it as it is added. `Rule::tagsProblem()` in `Rule.php` |
 | `Rule.normalizeText(v, field)` | `pass`, `fail`, `warn`, `description`, `updated_by`: text or null only (anything else is refused); trimmed; blank or `'null'` (any case) becomes `null` |
 | `Rule.message(v, field, required, why)` | A message as `normalizeText` reads it, refused when `required` and it reads as `null`: `pass` and `fail` always, `warn` when `on_fail` or `on_pass` is `WARN`, for a rule and a sub-rule alike. `Rule::message()` in `Rule.php` |
 | `Rule.trimText(v)` | Trims exactly PHP's `trim()` set (space, tab, newline, carriage return, NUL, vertical tab), never Unicode spaces, so the ports read pasted text alike |
-| `Rule.validateSubRule(sub)` | An object with `depends` (non-empty strings), an `operator_name` from the catalog, `criteria`, `on_fail`, `on_pass` and `fail`; its `pass`, `fail` and `warn` read and required as a parent's are (`Rule.message`) and kept as read; its reactions held to the reaction structure |
+| `Rule.validateSubRule(sub, parent)` | `parent` is its rule's sequence (`5`, for a sub-rule `5.1`). An object with `active`, `sequence`, `depends` (non-empty strings), an `operator_name` from the catalog, `criteria`, `on_fail`, `on_pass` and `fail`; its `pass`, `fail` and `warn` read and required as a parent's are (`Rule.message`) and kept as read; its reactions held to the reaction structure |
 | `Rule.validateReaction(r)` | An object with `action` and `on_condition` from their enums and `ids`, a non-empty array of non-blank strings; `readonly`, `hide` and `remove` need a `scope` from its enum, `script` and `call` take none; a `script` holds one entry, a `call` handler names (`HANDLER_NAME`), none twice. `Rule.php` refuses the same, with the same message |
 
 ## RuleManager
@@ -218,10 +218,16 @@ through `new Function` there and nowhere else.
 | Method | Backend action |
 |---|---|
 | `getTapRules(type, area)` | `get_tap_rules`, with `type` and `area` (the shipped `httpTransport` posts them to `endpoints.tapRules`). The backend answers `{ success: true, data: [rows] }`, the rules of that exact (type, area); `getTapRules` filters nothing itself, and the engine skips an inactive row. Resolves the rows as the backend sent them: the engine reads each through `Rule`. **Rejects on a failed load. Resolves `[]` for an area with no rules** |
-| `getAllRules()` | `get_all_logictapcraft_rules`. Resolves `[]` when the rules can't be loaded or a row is one `Rule` refuses, logging why; the failure is not cached, so the next call asks again |
-| `updateRule(rule)` | Sends `{action: "upsert_logictapcraft_rule", data: rule}`. Clears the cache |
-| `deleteRule(id)` | Sends `{action: "delete_logictapcraft_rule", data: id}`. Rule Manager requires the rule to be inactive first |
+| `getAllRules()` | `get_all_logictapcraft_rules`, a request [of your own backend](#rulemanager-your-own-backend), answered `{ success: true, data: [rows] }`. Resolves `[]` when the rules can't be loaded or a row is one `Rule` refuses, logging why; the failure is not cached, so the next call asks again |
+| `updateRule(rule)` | Sends `{action: "upsert_logictapcraft_rule", data: rule}`, a request of your own backend too, answered `{ success: true }`, or `{ success: false, error }`, which rejects with that `error`. Clears the cache and resolves the answer |
+| `deleteRule(id)` | Sends `{action: "delete_logictapcraft_rule", data: id}`, answered as `updateRule()` is. Clears the cache |
 | `invalidateCache()` | Clears the page's tap-rules cache (each set is cached per type and area for the life of the page) |
+
+### RuleManager: your own backend
+
+`getAllRules()`, `updateRule()` and `deleteRule()` work only with a transport and a backend you write. The shipped `httpTransport` refuses their
+requests, and no shipped controller answers them: through it, `getAllRules()` resolves `[]` and logs an ERROR, and the other two reject.
+The Rule Editor uses none of them: it has [routes of its own](../guides/rule-manager.md#the-editor-as-shipped).
 
 ## DataLoader
 
@@ -262,7 +268,7 @@ that row alone.
 |---|---|---|
 | 1 | CRITICAL 🛑 | Host-page failures |
 | 2 | ERROR ⛔ | What went wrong: a rule that couldn't check, a rule dropped, `engine_error`, a value an operator refused (naming the rule). Names only, never data (as WARN and INFO) |
-| 3 | WARN ⚠️ | Nothing failed, but something did nothing: a reaction's element not on the page, a data source with no data |
+| 3 | WARN ⚠️ | Nothing failed, but something did nothing: a reaction's element not on the page, a run that could not be recorded |
 | 4 | INFO ℹ️ | One `Tap Rules evaluated.` per run, the PHP port's line: the set, the verdict and its counts |
 | 5 | DEBUG 🚧 | One line per rule and per sub-rule (what it read and decided), each rule dropped in full, caches, the whole result. Never on in production |
 | 999 | FOCUS 🚦 | The developer's own `focus()` lines, added while working and never committed: no shipped script writes one |

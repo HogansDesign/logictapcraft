@@ -14,7 +14,6 @@ use LogicTapcraft\Editor\ReservedSets;
 use LogicTapcraft\Editor\RuleRefused;
 use LogicTapcraft\Editor\RuleSaver;
 use LogicTapcraft\Logging\DebugGate;
-use LogicTapcraft\Models\Rule;
 use LogicTapcraft\Repositories\RuleHistoryInterface;
 use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use LogicTapcraft\Repositories\TapRulesCache;
@@ -190,17 +189,18 @@ final class EditorController
      */
     private function history(mixed $id): array
     {
-        if (!is_int($id) && !(is_string($id) && preg_match(Rule::DIGITS, $id) === 1)) {
+        $number = RuleSaver::id($id);
+        if ($number === null) {
             return [400, ['error' => 'Send {"id": N}.']];
         }
         if (!$this->repository instanceof RuleHistoryInterface) {
             return [404, ['error' => 'This rule store keeps no history.', 'error_code' => 'NO_HISTORY']];
         }
-        if ($this->repository->find((int) $id) === null) {
-            return [404, ['error' => "Rule $id does not exist."]];
+        if ($this->repository->find($number) === null) {
+            return [404, ['error' => "Rule $number does not exist."]];
         }
 
-        return [200, ['history' => $this->repository->history((int) $id)]];
+        return [200, ['history' => $this->repository->history($number)]];
     }
 
     /** @return array{0: int, 1: array<string, mixed>} */

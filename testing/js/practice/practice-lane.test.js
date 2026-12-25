@@ -74,7 +74,7 @@ function merged(kept, given, count) {
  * is sent: its rules and its one data source (data), import as the server does it (each rule a copy, its type
  * and area ending _COPY, at the end of its set; the data merged, the values held kept), Run it's evaluate, and
  * the demo's rules at the demo option, and the Tapcraft Sources the host offers (`sources`; POST source imports
- * `worked`, the source's answer and a sample beside it, or `state.sourceDown` makes it a 503). `refuse` makes import
+ * `worked`, the source's answer and a sample beside it, or `state.sourceDown` makes it a 503, `state.asksItself` one with no copy to refresh). `refuse` makes import
  * a 422; `state.rulesDown`, set by a test, makes rules a 500; `state.hold`, an action's answer held until a promise
  * settles. Every request is in urls, every body in sent.
  */
@@ -108,7 +108,7 @@ async function openLane({ rules = [practiceRule], data = null, refuse = false, o
             // The host's fence, as the server keeps it: one sandbox per tab key and choice, never in the practice store.
             const at = `${body.key}/${body.choice}`;
             if (action === 'sandbox') {
-                if (state.sourceDown && body.choice !== 'demo') return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA' }, 503);
+                if (state.sourceDown && body.choice !== 'demo') return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so no sandbox was opened. Refresh it, then pick it again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA', refreshable: !state.asksItself }, 503);
                 const rules = body.choice === 'demo' ? body.rules : WORKED.map(r => ({ ...structuredClone(r), active: 1 }));
                 const kept = { choice: body.choice, label: body.choice === 'demo' ? body.label : 'NHTSA', rules, data: body.choice === 'demo' ? body.data : { recalls: { is_stale: false }, trip: { car: 'Ford_F_150_2021' } } };
                 state.sandboxes = { ...(state.sandboxes ?? {}), [at]: kept };
@@ -129,7 +129,7 @@ async function openLane({ rules = [practiceRule], data = null, refuse = false, o
             }
         }
         if (action === 'source') {
-            if (state.sourceDown) return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA' }, 503);
+            if (state.sourceDown) return answer({ error: 'NHTSA could not be read: no copy of it is kept, or the one kept could not be read, so nothing was imported. Refresh it, then import again.', reason: 'fetch_failed', source: 'recalls', provider: 'NHTSA', refreshable: !state.asksItself }, 503);
             const saved = WORKED.map(r => ({ ...structuredClone(r), id: state.next++, type: `${r.type}_COPY`, area: `${r.area}_COPY`, active: 1 }));
             state.rules.push(...saved);
             const count = { n: 0 };
@@ -787,4 +787,46 @@ test('Refresh: an import from a source with no copy offers it too, and imports o
     for (const refresh of ['/data-source/refresh', 42, '/{name}/{name}']) {
         assert.throws(() => new PracticeLane(window.document.createElement('div'), { endpoint: '/practice', refresh }), /refresh is where the host refreshes a Tapcraft Source/);
     }
+});
+
+test('Refresh: never offered for a source that asks its provider itself, which has no copy to refresh', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true,
+        options: { tabStorage: tabStorage(), refresh: 'https://api.test/data-source/{name}/refresh' } });
+    state.sourceDown = state.asksItself = true;
+    change(pick(root), 'recalls');
+    await until(() => status(root).startsWith('No sandbox'), 'the refusal');
+    assert.equal(button(root.querySelector('.ltc-lane-worked'), 'Refresh').hidden, true);
+});
+
+test('Import them pressed twice imports once, and can be pressed again once it has answered', async () => {
+    const { root, sent, state } = await openLane({ rules: [], sources: [NHTSA] });
+    const gate = held();
+    state.hold = { action: 'source', until: gate.until };
+    importWorked(root, 'recalls');
+    importWorked(root, 'recalls');
+    gate.release();
+    await until(() => status(root).startsWith('Imported'), 'the import');
+    await flush();
+    assert.equal(sent.filter(s => s.url.endsWith('/practice/source')).length, 1);
+    assert.equal(state.rules.length, 2, 'its two rules, once');
+    assert.equal(button(root.querySelector('.ltc-lane-header'), 'Import them').disabled, false);
+});
+
+test('a reset overtaken by a pick that fails leaves the sandbox\'s buttons working', async () => {
+    const { root, state } = await openLane({ rules: [], sources: [NHTSA], sandbox: true, options: { tabStorage: tabStorage() } });
+    change(pick(root), 'recalls');
+    await until(() => !root.querySelector('.ltc-lane-sandbox').hidden, 'the sandbox');
+    const gate = held();
+    state.hold = { action: 'sandbox', until: gate.until };
+    const buttons = () => ['Reset sandbox', 'Transfer a copy'].map(name => button(root.querySelector('.ltc-lane-sandbox'), name).disabled);
+    click(button(root.querySelector('.ltc-lane-sandbox'), 'Reset sandbox'));
+    assert.deepEqual(buttons(), [true, true], 'held while the reset is out');
+    state.demoDown = true;
+    change(pick(root), '');
+    await until(() => pick(root).value === 'recalls', 'the pick refused, the picker back on the sandbox');
+    gate.release();
+    await flush();
+    await flush();
+    assert.deepEqual(buttons(), [false, false]);
+    assert.equal(root.querySelector('.ltc-lane-sandbox-said').textContent, '', 'nothing still said to be starting');
 });

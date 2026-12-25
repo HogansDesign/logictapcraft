@@ -65,12 +65,18 @@ export function createReactions({ document, log }) {
      * screen's own picker, a screen reader's adjust gesture, a script) is put back before the page hears of it.
      */
     const held = new WeakMap();
-    const keep = el => held.set(el, el.tagName === 'SELECT' ? [...el.options].map(o => o.selected) : el.checked);
+    /** A radio's locked group, itself included: choosing one lets go of another, so they are kept and put back together. */
+    const lockedGroup = el => el.type !== 'radio' || el.name === '' ? [el]
+        : [el, ...[...el.getRootNode().querySelectorAll('input[type="radio"]')].filter(r => r !== el && r.name === el.name && r.form === el.form && held.has(r))];
+    const keep = el => {
+        if (el.tagName === 'SELECT') held.set(el, [...el.options].map(o => o.selected));
+        else lockedGroup(el).forEach(box => held.set(box, box.checked));
+    };
     const putBack = e => {
         const el = e.currentTarget;
         const was = held.get(el);
         if (Array.isArray(was)) [...el.options].forEach((o, i) => { o.selected = was[i] ?? false; });
-        else el.checked = was;
+        else lockedGroup(el).forEach(box => { box.checked = held.get(box); });
         e.stopImmediatePropagation();
     };
     const guard = el => {
@@ -133,27 +139,34 @@ export function createReactions({ document, log }) {
         return true;
     }
 
+    /**
+     * Each element a page reaction names, handed to `act` with its id and scope. One that throws is logged and the
+     * rest still run: the verdict is reached before any reaction, and nothing here may take it back.
+     */
+    function onEach(action, reactionList, act) {
+        reactionList.forEach(({ ids, scope = 'self' }) => {
+            reactionIds(ids).forEach(id => {
+                try {
+                    const target = scoped(id, scope, action);
+                    if (target) act(target, id, scope);
+                } catch (err) {
+                    log.error('A page reaction failed; the verdict stands.', { action, id, err });
+                }
+            });
+        });
+    }
+
     const logicTapcraftActionHandlers = {
         remove(reactionList) {
-
-            reactionList.forEach(({ ids, scope = 'self' }) => {
-                reactionIds(ids).forEach(id => {
-                    const target = scoped(id, scope, 'remove');
-                    if (!target) return;
-                    moveFocusFrom(target);
-                    target.remove();
-                });
+            onEach('remove', reactionList, target => {
+                moveFocusFrom(target);
+                target.remove();
             });
         },
         hide(reactionList) {
-
-            reactionList.forEach(({ ids, scope = 'self' }) => {
-                reactionIds(ids).forEach(id => {
-                    const target = scoped(id, scope, 'hide');
-                    if (!target) return;
-                    moveFocusFrom(target);
-                    target.style.display = 'none';
-                });
+            onEach('hide', reactionList, target => {
+                moveFocusFrom(target);
+                target.style.display = 'none';
             });
         },
         /**
@@ -161,20 +174,14 @@ export function createReactions({ document, log }) {
          * it. A field it cannot lock (a file, range, color or button input) is a WARN naming it.
          */
         readonly(reactionList) {
-
-            reactionList.forEach(({ ids, scope = 'self' }) => {
-                reactionIds(ids).forEach(id => {
-                    const target = scoped(id, scope, 'readonly');
-                    if (!target) return;
-
-                    const fields = target.matches(FIELDS) ? [target] : [...target.querySelectorAll(FIELDS)];
-                    if (fields.length === 0) {
-                        log.warn('A readonly reaction\'s element holds no input, select or textarea; nothing done.', { id, scope });
-                    }
-                    fields.forEach(field => {
-                        if (field.type === 'hidden' || lock(field)) return;
-                        log.warn('A readonly reaction found an input that cannot be made read-only; nothing done.', { id: field.id || id, type: field.type });
-                    });
+            onEach('readonly', reactionList, (target, id, scope) => {
+                const fields = target.matches(FIELDS) ? [target] : [...target.querySelectorAll(FIELDS)];
+                if (fields.length === 0) {
+                    log.warn('A readonly reaction\'s element holds no input, select or textarea; nothing done.', { id, scope });
+                }
+                fields.forEach(field => {
+                    if (field.type === 'hidden' || lock(field)) return;
+                    log.warn('A readonly reaction found an input that cannot be made read-only; nothing done.', { id: field.id || id, type: field.type });
                 });
             });
         },

@@ -205,7 +205,8 @@ export function createLogicTapcraft({
     }
 
     // Source name => the criteria load() fetched it with, for the message of a rule that reads it.
-    const loadedWith = {};
+    // With no prototype, so a source named "constructor" that was never loaded has none.
+    const loadedWith = Object.create(null);
     // Source name => the ticket of its newest load() still waiting: only that one's answer is kept.
     const pending = new Map();
 
