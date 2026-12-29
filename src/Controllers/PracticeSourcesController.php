@@ -16,7 +16,7 @@ use LogicTapcraft\Editor\PracticeCopies;
 use LogicTapcraft\Exceptions\DataSourceException;
 use LogicTapcraft\Logging\DebugGate;
 use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
-use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\StudentRulesInterface;
 use LogicTapcraft\Services\DataSourceService;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -45,7 +45,7 @@ final class PracticeSourcesController
      * @param bool $sandbox whether the lane keeps sandboxes (the host gave PracticeController a cache): said with the list
      */
     public function __construct(
-        private readonly RuleRepositoryInterface $rules,
+        private readonly StudentRulesInterface $rules,
         private readonly PracticeDataRepositoryInterface $data,
         private readonly AccessControlInterface $access,
         LoggerInterface $logger,
@@ -102,7 +102,7 @@ final class PracticeSourcesController
         }
         $offered = self::offered($this->sources, $name);
         if ($offered === null) {
-            return [404, ['error' => 'No Tapcraft Source here goes by that name.', 'reason' => 'unknown_source']];
+            return [404, ['error' => 'No Tapcraft Source here goes by that name, or it could not be set up: the server log names one that could not.', 'reason' => 'unknown_source']];
         }
         try {
             ['rules' => $rules, 'data' => $data] = self::opened($this->sources, $offered);

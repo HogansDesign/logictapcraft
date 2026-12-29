@@ -1,0 +1,510 @@
+{
+  "about": "What happens when a lender is picked: Rosa Whitaker's application (demo/data/application.json) with each case's changes, by data path, and who is signed in (user; Luis when it names no one). A date is written {\"days_ago\": 45}, counted from today, so no case goes stale; -1 is tomorrow. expect: whether it goes through, the rule that decided it, and every rule that stops it or warns, by its sequence. Both engines must reach it, and none of a case's rules may drop out. The terminal demo (vendor/bin/logictapcraft-demo) runs them in this order.",
+  "cases": [
+    {
+      "label": "Rosa's application goes to First Westmark Bank before anyone finished it",
+      "lender": "first-westmark",
+      "changes": {},
+      "expect": {
+        "success": false,
+        "conclusion_by": 1,
+        "stops": [
+          1,
+          2.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The same unfinished application goes to Copperleaf, which can start on the tax appraisal",
+      "lender": "copperleaf",
+      "changes": {},
+      "expect": {
+        "success": false,
+        "conclusion_by": 1,
+        "stops": [
+          1
+        ],
+        "warns": [
+          2.2
+        ]
+      }
+    },
+    {
+      "label": "Everything is there for First Westmark Bank",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "Copperleaf starts on the tax appraisal, while the certified one is on its way",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": [
+          2.2
+        ]
+      }
+    },
+    {
+      "label": "A Comfort battery bank goes on, and the tax appraisal no longer covers it for Copperleaf",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.install.battery": "comfort",
+        "application.loan.percent_of_tax_value": 87.5
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 2.1,
+        "stops": [
+          2.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "With a certified appraisal, Copperleaf takes that loan too",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "application.install.battery": "comfort",
+        "application.loan.percent_of_tax_value": 87.5
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "What is owed is 82% of the tax appraisal, the most Copperleaf allows",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.home.mortgage_payoff": 254020,
+        "application.loan.percent_of_tax_value": 82
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": [
+          2.2
+        ]
+      }
+    },
+    {
+      "label": "What is owed is 82.1% of the tax appraisal, a little over",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.home.mortgage_payoff": 254500,
+        "application.loan.percent_of_tax_value": 82.1
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 2.1,
+        "stops": [
+          2.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "Everything but the phone number",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 1,
+        "stops": [
+          1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The certified appraisal has no date, so it is not one yet",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 2.1,
+        "stops": [
+          2.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraisal is dated tomorrow",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": -1
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 3.1,
+        "stops": [
+          3.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraisal is 120 days old, the last day First Westmark Bank takes it",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 120
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraisal is 121 days old, a day too old for First Westmark Bank",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 121
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 3.2,
+        "stops": [
+          3.2
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The same 121 days are fine for Harborlight, which takes 180",
+      "lender": "harborlight",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 121
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraisal is 181 days old, a day too old for Harborlight",
+      "lender": "harborlight",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 181
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 3.2,
+        "stops": [
+          3.2
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraisal is dated, and nothing else of it is filled in",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        }
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 3.3,
+        "stops": [
+          3.3,
+          3.4,
+          3.5
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "The appraised amount is zero",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 0,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 4.1,
+        "stops": [
+          4.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "A Comfort battery bank goes on, while First Westmark Bank has money off",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "application.install.battery": "comfort",
+        "application.loan.percent_of_tax_value": 87.3
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": [
+          5.1
+        ]
+      }
+    },
+    {
+      "label": "A Whole home battery bank goes on, and Harborlight has no promotion",
+      "lender": "harborlight",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "application.install.battery": "whole-home",
+        "application.loan.percent_of_tax_value": 90.6
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "Priya picks the lender, and the solar is over what they may approve",
+      "lender": "first-westmark",
+      "user": "priya",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 6.1,
+        "stops": [
+          6.1
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "Morgan, who Priya reports to, picks it for them",
+      "lender": "first-westmark",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "The staff directory raises what Priya may approve, and nothing else changes",
+      "lender": "first-westmark",
+      "user": "priya",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "person.approves_up_to": 50000
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "Priya's team lead has left, and the staff directory names no one yet",
+      "lender": "first-westmark",
+      "user": "priya",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "person.reports_to": ""
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 6,
+        "stops": [
+          6
+        ],
+        "warns": []
+      }
+    },
+    {
+      "label": "Luis moves the loan to Closing while it is still on the tax appraisal",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.loan.going_to": "closing"
+      },
+      "expect": {
+        "success": false,
+        "conclusion_by": 7.1,
+        "stops": [
+          7.1
+        ],
+        "warns": [
+          2.2
+        ]
+      }
+    },
+    {
+      "label": "Morgan, the sales manager, moves that same loan to Closing",
+      "lender": "copperleaf",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.loan.going_to": "closing"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": [
+          2.2
+        ]
+      }
+    },
+    {
+      "label": "With the certified appraisal in, Luis moves it to Closing",
+      "lender": "copperleaf",
+      "changes": {
+        "application.borrower.phone": "555-0142",
+        "application.loan.going_to": "closing",
+        "application.loan.starts_on": "certified appraisal",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    }
+  ]
+}

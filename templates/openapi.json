@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Logic Tapcraft HTTP API",
-    "version": "0.2.0-beta.6",
+    "version": "0.2.0-beta.9",
     "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
-    "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). Import this file into Postman, Insomnia or Bruno for a ready collection.",
+    "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). The package's backend (`backend/index.php.dist`) answers every path here: it asks it for evaluation and the data endpoints too, refusing with `403` in the envelope, and answers `404`, `{\"error\": \"Not Found\"}`, for a part your config switches off. Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -39,6 +39,7 @@
             "description": "The result: `data` is the result shape, `engine_error` included when a rule dropped out",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EvaluationAnswer" } } }
           },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
           "422": { "$ref": "#/components/responses/EnvelopeRefused" }
         }
       }
@@ -54,7 +55,7 @@
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "type": "object", "description": "The criteria, as the source reads them; the JS engine sends `foreign_key` and any more the page gives", "examples": [{ "foreign_key": "harbor" }] } } }
+          "content": { "application/json": { "schema": { "type": "object", "description": "The criteria, as the source reads them; the JS engine sends `foreign_key` and any more the page gives", "examples": [{ "foreign_key": "copperleaf" }] } } }
         },
         "responses": {
           "200": {
@@ -63,6 +64,7 @@
           },
           "403": { "$ref": "#/components/responses/DataSourceRefused" },
           "404": { "$ref": "#/components/responses/DataSourceRefused" },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
           "422": { "$ref": "#/components/responses/DataSourceRefused" },
           "502": { "$ref": "#/components/responses/DataSourceRefused" }
         }
@@ -83,6 +85,7 @@
             "description": "The rows, `[]` for a set with no rules",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnvelopeRules" } } }
           },
+          "415": { "$ref": "#/components/responses/EnvelopeRefused" },
           "422": { "$ref": "#/components/responses/EnvelopeRefused" },
           "503": { "$ref": "#/components/responses/EnvelopeRefused" }
         }
@@ -381,6 +384,27 @@
         }
       }
     },
+    "/practice/reset": {
+      "post": {
+        "tags": ["Practice Lane"],
+        "operationId": "practiceReset",
+        "summary": "Reset All: delete every practice rule and the data source of the user, and no one else's",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false } } }
+        },
+        "responses": {
+          "200": {
+            "description": "How many rules were deleted, and whether there was a data source",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PracticeReset" } } }
+          },
+          "400": { "$ref": "#/components/responses/EditorRefused" },
+          "403": { "$ref": "#/components/responses/EditorRefused" },
+          "415": { "$ref": "#/components/responses/EditorRefused" },
+          "500": { "$ref": "#/components/responses/EditorFailed" }
+        }
+      }
+    },
     "/practice/sources": {
       "get": {
         "tags": ["Practice Lane"],
@@ -499,14 +523,14 @@
       "post": {
         "tags": ["Practice Lane"],
         "operationId": "practiceSandboxTransfer",
-        "summary": "Transfer a copy: a sandbox's rules and data into the student's own, all or nothing",
+        "summary": "Transfer a copy: a sandbox's rules into the student's own, the demo's data with them when asked, all or nothing",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxRequest" } } }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SandboxTransferRequest" } } }
         },
         "responses": {
           "200": {
-            "description": "The copies as saved, how many replaced one, the data source's data, and the sandbox's name",
+            "description": "The copies as saved, how many replaced one, and the sandbox's name",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Transferred" } } }
           },
           "400": { "$ref": "#/components/responses/EditorRefused" },
@@ -1189,8 +1213,8 @@
           {
             "type": "STATUS",
             "area": "APPROVED",
-            "data_sources": { "request": { "start": "2026-11-12", "leave_type": "SICK" } },
-            "load": { "office_policy": { "office": "harbor", "region": "north" } }
+            "data_sources": { "request": { "start": "2026-11-12", "payment_type": "LEASED" } },
+            "load": { "lender": { "lender": "copperleaf", "region": "north" } }
           }
         ]
       },
@@ -1623,6 +1647,15 @@
           "created_at": { "type": "string" }
         }
       },
+      "PracticeReset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rules", "data"],
+        "properties": {
+          "rules": { "type": "integer", "minimum": 0, "description": "How many of the user's practice rules were deleted, their history with them" },
+          "data": { "type": "boolean", "description": "Whether the user had a data source to delete" }
+        }
+      },
       "SourceUnavailable": {
         "type": "object",
         "additionalProperties": false,
@@ -1684,6 +1717,16 @@
           "choice": { "type": "string", "minLength": 1, "description": "A Tapcraft Source's name, or `demo`" }
         }
       },
+      "SandboxTransferRequest": {
+        "description": "Which sandbox, and whether to keep the demo's data as well",
+        "type": "object",
+        "required": ["key", "choice"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,64}$" },
+          "choice": { "type": "string", "minLength": 1, "description": "A Tapcraft Source's name, or `demo`" },
+          "data": { "type": "boolean", "description": "`true` for `demo` alone: its data added to the student's own, every value already there kept" }
+        }
+      },
       "SandboxOpenRequest": {
         "description": "Which sandbox; for `demo`, the demo's rules and data as well, each rule checked as a save is",
         "type": "object",
@@ -1735,11 +1778,11 @@
       "Transferred": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["rules", "replaced", "data", "source"],
+        "required": ["rules", "replaced", "source"],
         "properties": {
           "rules": { "type": "array", "items": { "$ref": "#/components/schemas/Rule" }, "description": "The copies, each in its `_COPY` set, at its place there" },
           "replaced": { "type": "integer", "minimum": 0, "description": "How many replaced the copy already at their place" },
-          "data": { "$ref": "#/components/schemas/Records" },
+          "added": { "type": "integer", "minimum": 0, "description": "With `data` asked for: how many values were added to the student's data" },
           "source": { "type": "string", "description": "The sandbox's name" }
         }
       }

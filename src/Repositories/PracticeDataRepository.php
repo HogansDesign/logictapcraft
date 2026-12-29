@@ -15,9 +15,8 @@ use stdClass;
 
 /**
  * The Practice Lane's data source over PDO (MySQL 8.4): the logictapcraft_practice_data table the schema
- * file builds, in the practice store's database, beside its logictapcraft_rule table. A rule it owns points at
- * it (logictapcraft_rule.practice_data_id, ON DELETE CASCADE): MySQL deletes the rules with it. Each row is one
- * student's (student_email, unique): a student finds, saves and owns through their own row alone.
+ * file builds, in the practice store's database, beside its logictapcraft_rule table. Each row is one
+ * student's (student_email, unique): a student finds, saves and deletes their own row alone.
  *
  * Every row is read by fromRow(), a pure function, unit-tested with no database. A row that isn't what
  * its columns say is refused, naming it: nothing is repaired.
@@ -27,19 +26,16 @@ final class PracticeDataRepository implements PracticeDataRepositoryInterface
     public function __construct(
         private readonly PDO $pdo,
         private readonly string $dataTable = 'logictapcraft_practice_data',
-        private readonly string $ruleTable = 'logictapcraft_rule',
     ) {
-        foreach ([$dataTable, $ruleTable] as $name) {
-            if (!preg_match('/^[A-Za-z0-9_]+$/D', $name)) {
-                throw new InvalidArgumentException("Invalid table name: $name");
-            }
+        if (!preg_match('/^[A-Za-z0-9_]+$/D', $dataTable)) {
+            throw new InvalidArgumentException("Invalid table name: $dataTable");
         }
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 
     public function find(string $student): ?array
     {
-        self::requireStudent($student);
+        PracticeData::requireStudent($student);
         $stmt = $this->pdo->prepare("SELECT id, student_email, data, updated_by, updated_at, created_at FROM `{$this->dataTable}` WHERE student_email = :student");
         $stmt->execute(['student' => $student]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -48,7 +44,7 @@ final class PracticeDataRepository implements PracticeDataRepositoryInterface
 
     public function save(stdClass $data, string $student): array
     {
-        self::requireStudent($student);
+        PracticeData::requireStudent($student);
         $problem = PracticeData::problem($data);
         if ($problem !== null) {
             throw new InvalidArgumentException($problem);
@@ -62,24 +58,12 @@ final class PracticeDataRepository implements PracticeDataRepositoryInterface
         return $this->find($student) ?? throw new RuntimeException('The data source was saved, then could not be read back');
     }
 
-    public function attachRule(string $student, int $ruleId): void
+    public function delete(string $student): bool
     {
-        $held = $this->find($student) ?? throw new RuntimeException('No data source is saved: save one before a rule is attached to it');
-        $rule = $this->pdo->prepare("SELECT id FROM `{$this->ruleTable}` WHERE id = :rule");
-        $rule->execute(['rule' => $ruleId]);
-        if ($rule->fetchColumn() === false) {
-            throw new InvalidArgumentException(PracticeData::noSuchRule($ruleId));
-        }
-        $this->pdo->prepare("UPDATE `{$this->ruleTable}` SET practice_data_id = :data WHERE id = :rule")
-            ->execute(['data' => $held['id'], 'rule' => $ruleId]);
-    }
-
-    private static function requireStudent(string $student): void
-    {
-        $problem = PracticeData::studentProblem($student);
-        if ($problem !== null) {
-            throw new InvalidArgumentException($problem);
-        }
+        PracticeData::requireStudent($student);
+        $stmt = $this->pdo->prepare("DELETE FROM `{$this->dataTable}` WHERE student_email = :student");
+        $stmt->execute(['student' => $student]);
+        return $stmt->rowCount() > 0;
     }
 
     /**

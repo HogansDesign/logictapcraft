@@ -1,0 +1,159 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 James F. Hogan, Jr. -->
+<div class="sol">
+    <header class="sol-head">
+        <h1>Acme Solar</h1>
+        <div class="sol-who" id="who">
+            <label for="sol-person">Who is at the screen</label>
+            <select id="sol-person" aria-describedby="sol-may"></select>
+            <p id="sol-may"></p>
+        </div>
+        <button type="button" role="switch" id="sol-tap" aria-checked="true" aria-describedby="sol-tap-says">
+            <span class="sol-knob" aria-hidden="true"></span>
+            <span><strong>Logic Tapcraft</strong> <span id="sol-tap-word" aria-hidden="true"></span><span class="sol-hint" id="sol-tap-says"></span></span>
+        </button>
+    </header>
+
+    <p id="sol-back" hidden><button type="button" class="sol-name" id="sol-view-dashboard" data-view="dashboard"><span aria-hidden="true">← </span><span id="sol-back-to"></span></button></p>
+    <p id="sol-said" class="sol-visually-hidden" role="status"></p>
+
+    <section class="sol-panel sol-record" id="sol-dashboard" aria-labelledby="sol-dash-title" hidden>
+        <h2 id="sol-dash-title"></h2>
+        <section id="sol-waiting" aria-labelledby="sol-waiting-title">
+            <h3 id="sol-waiting-title">Waiting for you</h3>
+            <ul id="sol-waits">
+                <li><button type="button" class="sol-name" id="sol-waits-open" data-view="application"></button> <span id="sol-waits-amount"></span><p id="sol-waits-who"></p></li>
+            </ul>
+        </section>
+        <section aria-labelledby="sol-holds-title">
+            <h3 id="sol-holds-title">What's holding your team up</h3>
+            <p class="sol-hint" id="sol-sample"></p>
+            <div class="sol-scroll">
+                <table aria-labelledby="sol-holds-title">
+                    <thead><tr><th scope="col">Held up by</th><th scope="col">Applications</th><th scope="col">Usual wait</th></tr></thead>
+                    <tbody id="sol-holds"></tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    <section class="sol-panel sol-record" id="sol-record" aria-labelledby="sol-name">
+        <div class="sol-hero">
+            <div>
+                <p class="sol-hint">Application</p>
+                <h2 id="sol-name"></h2>
+                <p id="sol-reach"></p>
+            </div>
+            <div class="sol-loan">
+                <p>The loan</p>
+                <p id="sol-amount"></p>
+                <p class="sol-hint" id="sol-made"></p>
+            </div>
+        </div>
+
+        <div class="sol-tabs" role="tablist" aria-label="The application">
+            <button type="button" role="tab" id="sol-tab-borrower" aria-controls="borrower">Borrower</button>
+            <button type="button" role="tab" id="sol-tab-home" aria-controls="home">Home</button>
+            <button type="button" role="tab" id="sol-tab-install" aria-controls="install">Install</button>
+            <button type="button" role="tab" id="sol-tab-loan" aria-controls="loan">Loan</button>
+        </div>
+
+        <div class="sol-part" role="tabpanel" id="borrower" aria-labelledby="sol-tab-borrower" hidden>
+            <div class="sol-read"></div>
+            <div class="sol-edit" hidden>
+                <section>
+                    <h3>Contact</h3>
+                    <div class="sol-field"><label for="sol-f-name">Name</label><input id="sol-f-name" name="borrower.name" type="text" autocomplete="off"></div>
+                    <div class="sol-field"><label for="sol-f-street">Street address</label><input id="sol-f-street" name="borrower.street" type="text" autocomplete="off"></div>
+                    <div class="sol-field"><label for="sol-f-phone">Phone number</label><input id="sol-f-phone" name="borrower.phone" type="tel" autocomplete="off"></div>
+                    <div class="sol-field"><label for="sol-f-email">Email</label><input id="sol-f-email" name="borrower.email" type="text" autocomplete="off"></div>
+                </section>
+                <section>
+                    <h3>Credit and income</h3>
+                    <div class="sol-field"><label for="sol-f-score">Credit score</label><input id="sol-f-score" name="borrower.credit_score" type="number" min="0" step="10"></div>
+                    <div class="sol-field"><label for="sol-f-income">Monthly income ($)</label><input id="sol-f-income" name="borrower.monthly_income" type="number" min="0" step="100"></div>
+                    <div class="sol-field"><label for="sol-f-debts">Monthly debts ($)</label><input id="sol-f-debts" name="borrower.monthly_debts" type="number" min="0" step="50"></div>
+                </section>
+            </div>
+        </div>
+
+        <div class="sol-part" role="tabpanel" id="home" aria-labelledby="sol-tab-home" hidden>
+            <div class="sol-read"></div>
+            <div class="sol-edit" hidden>
+                <section>
+                    <h3>The home</h3>
+                    <div class="sol-field"><label for="sol-place">Where it is</label><select id="sol-place"></select></div>
+                    <div class="sol-field"><label for="sol-f-owns">Owns the home?</label>
+                        <select id="sol-f-owns" name="home.owns">
+                            <option value="mortgage">With a mortgage</option>
+                            <option value="outright">Outright</option>
+                            <option value="rents">No, rents it</option>
+                        </select></div>
+                    <div class="sol-field"><label for="sol-f-payoff">Mortgage payoff today ($)</label><input id="sol-f-payoff" name="home.mortgage_payoff" type="number" min="0" step="1000"></div>
+                </section>
+                <section id="appraisal">
+                    <h3>Certified appraisal</h3>
+                    <div class="sol-field"><label for="sol-f-date">Date it was certified</label><input id="sol-f-date" name="appraisal.date" type="date"></div>
+                    <div class="sol-field"><label for="sol-f-value">Amount ($)</label><input id="sol-f-value" name="appraisal.amount" type="number" min="0" step="5000"></div>
+                    <div class="sol-field"><label for="sol-f-certificate">Certificate ID</label><input id="sol-f-certificate" name="appraisal.certificate_id" type="text" autocomplete="off"></div>
+                    <div class="sol-field"><label for="sol-f-license">Issuer's license ID</label><input id="sol-f-license" name="appraisal.issuer_license_id" type="text" autocomplete="off"></div>
+                </section>
+            </div>
+        </div>
+
+        <div class="sol-part" role="tabpanel" id="install" aria-labelledby="sol-tab-install" hidden>
+            <div class="sol-read"></div>
+            <div class="sol-edit" hidden>
+                <section>
+                    <h3>Solar system</h3>
+                    <div class="sol-field"><label for="sol-f-price">Solar system price ($)</label><input id="sol-f-price" name="install.price" type="number" min="0" step="1000"></div>
+                </section>
+                <section>
+                    <h3>Fees</h3>
+                    <div class="sol-field"><label for="sol-f-fee">Our fee (%)</label><input id="sol-f-fee" name="fees.our_fee" type="number" min="0" step="0.5"></div>
+                    <div id="sol-fees"></div>
+                </section>
+            </div>
+            <div id="sol-batteries"></div>
+        </div>
+
+        <div class="sol-part" role="tabpanel" id="loan" aria-labelledby="sol-tab-loan">
+            <div id="sol-adds-up"></div>
+            <section aria-labelledby="sol-who-lends">
+                <h3 id="sol-who-lends">Who should lend it?</h3>
+                <p class="sol-next" id="sol-next"><strong>Next step: pick a lender.</strong> Choose one in the Pick column.</p>
+                <div class="sol-scroll">
+                    <table class="sol-lenders" aria-labelledby="sol-who-lends">
+                        <thead>
+                            <tr>
+                                <th scope="col">Pick</th>
+                                <th scope="col">Lender</th>
+                                <th scope="col">Available to lend</th>
+                                <th scope="col" id="sol-pays"></th>
+                                <th scope="col">Our fee, at most</th>
+                                <th scope="col">Loan-to-value</th>
+                                <th scope="col">Promotion</th>
+                                <th scope="col">Can take this loan?</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sol-lenders"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <p class="sol-bar"><button type="button" id="sol-edit"></button></p>
+    </section>
+
+    <section class="sol-panel" id="sol-handoff" aria-labelledby="sol-hand" hidden>
+        <h2 id="sol-hand">Hand it to Closing</h2>
+        <div id="sol-hand-says"></div>
+    </section>
+
+    <section class="sol-panel" id="sol-desk" aria-labelledby="sol-desk-title" hidden>
+        <h2 id="sol-desk-title" tabindex="-1">Then, at Closing</h2>
+        <ol class="sol-days" id="sol-days"></ol>
+    </section>
+
+    <p class="sol-hint">Acme Solar, its people, its lenders, the places and every number here are made up.</p>
+</div>

@@ -9,11 +9,11 @@ declare(strict_types=1);
 /*
  * The LogicTapcraft demo with no browser. From a project that installed the package:
  *
- *   vendor/bin/logictapcraft-demo           the demo's requests and what Tapcraft says about each
- *   vendor/bin/logictapcraft-demo --json    the same, as the engine's full result for each request
+ *   vendor/bin/logictapcraft-demo           each time a lender is picked, and what Tapcraft says
+ *   vendor/bin/logictapcraft-demo --json    the same, as the engine's full result for each
  *
- * The Time Off Request rules and data (public/demo/), evaluated by the PHP engine. Exits 1 if any
- * request could not be checked. The only file loaded is Composer's autoloader.
+ * Acme Solar's rules (public/demo/solar-application/) and data (public/demo/data/), evaluated by the PHP engine. Exits 1 if any
+ * rule could not be checked. The only file loaded is Composer's autoloader.
  */
 
 // Installed as a dependency: the project's autoloader. Developing the package: its own. Each path is
@@ -24,7 +24,7 @@ if (is_file(__DIR__ . '/../../../autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
 }
 
-$demo = new LogicTapcraft\Demo\HeadlessDemo(__DIR__ . '/../public/demo', new Psr\Log\NullLogger());
+$demo = new LogicTapcraft\Demo\SolarDemo(__DIR__ . '/../public', new Psr\Log\NullLogger());
 $runs = $demo->runAll();
 
 echo in_array('--json', $argv, true)

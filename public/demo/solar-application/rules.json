@@ -1,0 +1,317 @@
+{
+  "rules": [
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 1,
+      "target": [
+        "application.borrower.phone"
+      ],
+      "operator_name": "exists",
+      "criteria": null,
+      "sub_rule": null,
+      "on_fail": "RESTRICT",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "There is a number to call",
+      "fail": "Add the borrower's <a href=\"#borrower\">phone number</a>.",
+      "warn": "",
+      "description": "The contract carries a number to call the borrower on.\nClosing sends the application back when it is missing."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 2,
+      "target": [
+        "application.appraisal.date"
+      ],
+      "operator_name": "is_empty",
+      "criteria": null,
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 2.1,
+          "depends": [
+            "application.loan.percent_of_tax_value"
+          ],
+          "operator_name": "num_<=",
+          "criteria": [
+            "{{ lender.appraisal_standard.tax_value_up_to }}"
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "This loan can start on the tax appraisal",
+          "fail": "Add a <a href=\"#appraisal\">certified appraisal</a>: its date, amount, certificate ID and the issuer's license ID. For this loan, this lender wants it first.",
+          "warn": ""
+        },
+        {
+          "active": 1,
+          "sequence": 2.2,
+          "depends": [
+            "application.loan.percent_of_tax_value"
+          ],
+          "operator_name": "num_>",
+          "criteria": [
+            "{{ lender.appraisal_standard.tax_value_up_to }}"
+          ],
+          "on_fail": "WARN",
+          "on_pass": "CONTINUE",
+          "pass": "This loan does not start on the tax appraisal",
+          "fail": "This loan starts on the tax appraisal. Order the <a href=\"#appraisal\">certified appraisal</a> now, while the lender looks at it: the loan holds only if the home is certified for enough.",
+          "warn": "This loan starts on the tax appraisal. Order the <a href=\"#appraisal\">certified appraisal</a> now, while the lender looks at it: the loan holds only if the home is certified for enough."
+        }
+      ],
+      "on_fail": "LOG",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "There is no certified appraisal",
+      "fail": "LOG: there is a certified appraisal, so the loan does not start on the tax appraisal; check skipped",
+      "warn": "",
+      "description": "The county's tax appraisal is easy to get, so it buys time while the certified one is on its way.\nHow much may be owed on the home, this loan included, before the certified one must come first is each lender's own setting: 0 for one that always wants it first."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 3,
+      "target": [
+        "application.appraisal.date"
+      ],
+      "operator_name": "exists",
+      "criteria": null,
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 3.1,
+          "depends": [
+            "application.appraisal.date"
+          ],
+          "operator_name": "days_from_today_<=",
+          "criteria": [
+            0
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The appraisal has happened",
+          "fail": "Correct the <a href=\"#appraisal\">appraisal date</a>: it is in the future.",
+          "warn": ""
+        },
+        {
+          "active": 1,
+          "sequence": 3.2,
+          "depends": [
+            "application.appraisal.date"
+          ],
+          "operator_name": "days_from_today_>=",
+          "criteria": [
+            "{{ lender.appraisal_standard.oldest }}"
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The appraisal is recent enough for this lender",
+          "fail": "Get a newer <a href=\"#appraisal\">certified appraisal</a>: this one is too old for this lender.",
+          "warn": ""
+        },
+        {
+          "active": 1,
+          "sequence": 3.3,
+          "depends": [
+            "application.appraisal.amount"
+          ],
+          "operator_name": "exists",
+          "criteria": null,
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The appraised amount is there",
+          "fail": "Add the <a href=\"#appraisal\">appraised amount</a>.",
+          "warn": ""
+        },
+        {
+          "active": 1,
+          "sequence": 3.4,
+          "depends": [
+            "application.appraisal.certificate_id"
+          ],
+          "operator_name": "exists",
+          "criteria": null,
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The appraisal has its certificate ID",
+          "fail": "Add the <a href=\"#appraisal\">appraisal certificate ID</a>.",
+          "warn": ""
+        },
+        {
+          "active": 1,
+          "sequence": 3.5,
+          "depends": [
+            "application.appraisal.issuer_license_id"
+          ],
+          "operator_name": "exists",
+          "criteria": null,
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The issuer's license ID is there",
+          "fail": "Add the <a href=\"#appraisal\">issuer's license ID</a>.",
+          "warn": ""
+        }
+      ],
+      "on_fail": "LOG",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "There is a certified appraisal",
+      "fail": "LOG: no certified appraisal to check; check skipped",
+      "warn": "",
+      "description": "Closing checks a certified appraisal with its issuer, by the certificate and the license.\nHow old is too old is each lender's own setting."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 4,
+      "target": [
+        "application.appraisal.amount"
+      ],
+      "operator_name": "exists",
+      "criteria": null,
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 4.1,
+          "depends": [
+            "application.appraisal.amount"
+          ],
+          "operator_name": "num_>",
+          "criteria": [
+            0
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "The appraised amount is more than zero",
+          "fail": "Correct the <a href=\"#appraisal\">appraised amount</a>: it must be more than zero.",
+          "warn": ""
+        }
+      ],
+      "on_fail": "LOG",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "There is an appraised amount",
+      "fail": "LOG: no appraised amount to check; check skipped",
+      "warn": "",
+      "description": "The lender works out the borrower's equity from the appraised amount."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 5,
+      "target": [
+        "battery.price"
+      ],
+      "operator_name": "num_>",
+      "criteria": [
+        0
+      ],
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 5.1,
+          "depends": [
+            "lender.battery_promotion.days_left"
+          ],
+          "operator_name": "num_<=",
+          "criteria": [
+            0
+          ],
+          "on_fail": "WARN",
+          "on_pass": "CONTINUE",
+          "pass": "No battery promotion to remember",
+          "fail": "Set the signing before this lender's money off the <a href=\"#install\">battery bank</a> runs out. Days left: {{ lender.battery_promotion.days_left }}.",
+          "warn": "Set the signing before this lender's money off the <a href=\"#install\">battery bank</a> runs out. Days left: {{ lender.battery_promotion.days_left }}."
+        }
+      ],
+      "on_fail": "LOG",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "A battery bank is on the loan",
+      "fail": "LOG: no battery bank on the loan; check skipped",
+      "warn": "",
+      "description": "The borrower should not miss the money a lender takes off a battery bank.\nAcme Solar's own code takes it off the price; the rule says how long it lasts."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 6,
+      "target": [
+        "person.reports_to"
+      ],
+      "operator_name": "exists",
+      "criteria": null,
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 6.1,
+          "depends": [
+            "application.install.price"
+          ],
+          "operator_name": "num_<=",
+          "criteria": [
+            "{{ person.approves_up_to }}"
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "This person may approve this amount",
+          "fail": "This solar system is over the amount you can approve. Ask your team lead, <a href=\"#who\">{{ person.reports_to }}</a>, to approve it.",
+          "warn": ""
+        }
+      ],
+      "on_fail": "RESTRICT",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "The staff directory says who this person reports to",
+      "fail": "The staff directory names no team lead for you. Ask the office manager to add one.",
+      "warn": "",
+      "description": "An amount over what a person may approve is their team lead's to approve.\nWho that is comes from the staff directory, so a change to the teams needs no change here."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 7,
+      "target": [
+        "application.loan.going_to"
+      ],
+      "operator_name": "str_=",
+      "criteria": [
+        "closing"
+      ],
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 7.1,
+          "depends": [
+            "application.loan.starts_on"
+          ],
+          "operator_name": "in_set",
+          "criteria": [
+            "{{ person.moves_to_closing }}"
+          ],
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "pass": "This person may move this loan to Closing",
+          "fail": "This loan is still on the tax appraisal. Ask your <a href=\"#who\">sales manager</a> to move it to Closing, or add the <a href=\"#appraisal\">certified appraisal</a>.",
+          "warn": ""
+        }
+      ],
+      "on_fail": "LOG",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "The loan is going to Closing",
+      "fail": "LOG: the loan is not going to Closing yet; check skipped",
+      "warn": "",
+      "description": "Closing draws up the contract, so moving a loan there before its certified appraisal is a sales manager's call.\nWho may move what comes from the staff directory, so a promotion there needs no change here."
+    }
+  ]
+}

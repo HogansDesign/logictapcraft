@@ -2,7 +2,7 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 20:48:12 CST_
 
 A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
@@ -19,14 +19,16 @@ an evaluation (PHP or JS) ──▶ its result, as always
            Rule Hits report ───────┘  never met · met hardest · blocking most · sub-rules failing most · slowest
 ```
 
-![The Rule Hits report with Blocking most open. Five cards count the rules never met, met hardest, blocking most, sub-rules failing most and slowest. Below, a table ranks the rules by how often they blocked: rule 1 stopped 23 of 127 runs, 18%; rule 5 stopped 15, 12%; rule 2 stopped 3, 2%.](../images/rule-hits.png)
+![The Rule Hits report with Blocking most open. Five cards count the rules never met, met hardest, blocking most, sub-rules failing most and slowest. Below, a table ranks the rules by how often they blocked: rule 1 stopped 3 of 23 runs, 13%; rule 2 stopped 2, 9%; rule 7 stopped 1, 4%.](../images/rule-hits.png)
 
-*The report on sample data: requests sent through the demo's form. Rule 1 said no most often, so it is the first one to check. The rules never met here belong to other samples that no one ran.*
+*The report on sample data: lenders picked on the demo's loan application. Rule 1 said no most often, so it is the first one to check. The rules never met here belong to other samples that no one ran.*
 
 ## Switch it on
 
 Rule hits are kept in MySQL, beside your rules: the schema file builds both tables
 ([rule schema › rule hits](../reference/rule-schema.md#rule-hits-logictapcraft_rule_runs-and-logictapcraft_rule_hits)).
+They need a database even when your rules are kept in files: every run adds a row for itself and one for each rule it met, and the
+report sorts and counts them all. That is too much data to read through and sort in files.
 Each engine has its own switch, so you choose which runtime you measure.
 
 | Where | Setting | What it does |
@@ -84,7 +86,7 @@ new LogicTapcraftHitsReport(document.getElementById('rule-hits'), { config, fetc
 | **Never met** | Active rules with no hit in the window (a rule switched off is never listed); **Why it exists** is the first line of its description | Retire them, or find the path that should reach them and doesn't. When recording began inside the window, its table says so: a rule there may only be new to the record |
 | **Met hardest** | Rules by **Hits**: the runs of its set it took part in. **Passed**: its own check passed, so its sub-rules ran. **Failed**: its own check failed. **Dropped out**: it could not be judged. The three add up to Hits | Refine these first: a change here touches the most decisions |
 | **Blocking most** | Rules by **Blocked**: the runs in which it, or one of its sub-rules, was the first failed `RESTRICT` and decided the set. **Blocked share** is Blocked out of Hits | The rules a person meets as "no". Check each still says no for the right reason |
-| **Sub-rules failing most** | Under each rule, the sub-rule most often the first not to pass (each run records only the first): **How it missed** (failed or dropped out), its **Misses**, their **Share of runs** (out of its rule's Passed, the runs its sub-rules ran in), and **All misses under the rule** | Where to look first when a rule misbehaves: then read your log's line for the rule, at the hit's time, for the detail |
+| **Sub-rules failing most** | Under each rule, the sub-rule most often the first not to pass (each run records only the first, on purpose, so a later one can fail more often than it shows here): **How it missed** (failed or dropped out), its **Misses**, their **Share of runs** (out of its rule's Passed, the runs its sub-rules ran in), and **All misses under the rule** | Where to look first when a rule misbehaves: then read your log's line for the rule, at the hit's time, for the detail |
 | **Slowest** | Rules by **Average time**, a rule with its sub-rules, timed by the engine that ran it (fetching data is not in it), and its **Longest** hit | Met hard and slow is the first to refine |
 
 Under each heading the report says what its view measures and what each column counts. Each view is a card with its headline figure (how many rules were never met; the leading rule's hits, blocks, misses
@@ -107,12 +109,12 @@ The tables are yours to query. The indexes serve a window by time, one rule over
 -- Rules of one set that failed most often this week, with the sub-rule behind it
 SELECT rule_id, sequence, sub_rule, sub_outcome, COUNT(*) AS n
 FROM logictapcraft_rule_hits
-WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND hit_at > NOW() - INTERVAL 7 DAY AND outcome = 'PASS' AND sub_rule IS NOT NULL
+WHERE type = 'FORM_LOAD' AND area = 'SOLAR_APPLICATION' AND hit_at > NOW() - INTERVAL 7 DAY AND outcome = 'PASS' AND sub_rule IS NOT NULL
 GROUP BY rule_id, sequence, sub_rule, sub_outcome ORDER BY n DESC;
 
 -- What a set costs your requests, by engine, in your own runtime: data sources included where PHP timed them
 SELECT port, COUNT(*) AS runs, ROUND(AVG(elapsed_us)) AS avg_us, MAX(elapsed_us) AS max_us
-FROM logictapcraft_rule_runs WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND ran_at > NOW() - INTERVAL 1 DAY
+FROM logictapcraft_rule_runs WHERE type = 'FORM_LOAD' AND area = 'SOLAR_APPLICATION' AND ran_at > NOW() - INTERVAL 1 DAY
 GROUP BY port;
 
 -- When a rule last dropped out, and in which run: its log line at that time says why
@@ -132,5 +134,5 @@ counts its rule alone. Read the two side by side: what Logic Tapcraft costs, and
 |---|---|
 | The numbers differ by engine | The JS engine times a run from `evaluate()` and reads the browser's clock, which may be coarse; the PHP engine from before its data sources load. Which rules are timed, and the hits a result makes, are alike ([two engines › where the engines differ](../concepts/two-engines.md#where-the-engines-differ)) |
 | What recording costs | A clock read before and after each parent rule, and per evaluation one write (a run and its hits; a browser's run first reads the rules it names); one record in 100 also clears what has aged out. Measure it on your own traffic: compare a set's `elapsed_us` with hits on to the benchmark's |
-| A browser's runs | Recorded as the page sent them, labelled JSON, and only against rules of the set it names: a run naming any other rule is refused, nothing of it recorded (one read of the rules it names). A page is the visitor's; the PHP engine's runs name the rows it evaluated and are not asked |
+| A browser's runs | Recorded as the page sent them, labelled JSON, and only against rules of the set it names: a run naming any other rule is refused, nothing of it recorded, so no page can move another rule's numbers (one read of the rules it names). A page is the visitor's; the PHP engine's runs name the rows it evaluated and are not asked |
 | The tables keep themselves | Runs older than `keepDays` are cleared on one record in 100 and before each report, a batch at a time; a run takes its hits with it, and a deleted rule takes its hits |

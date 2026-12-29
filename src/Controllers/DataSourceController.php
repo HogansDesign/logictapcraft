@@ -17,7 +17,7 @@ use Throwable;
 /**
  * POST /data-source/{name}: one data source's data, for the JS engine's DataLoader, answered by
  * DataSourceService over the sources the host registers. The body is the request's criteria
- * ({"foreign_key": "harbor"}). The host's route checks who is asking first.
+ * ({"foreign_key": "copperleaf"}). The host's route checks who is asking first.
  *
  * The answer is the standard envelope {success, data, error, error_code}. A refusal is only ever a
  * DataSourceException's: its message as `error` (text written to be shown), its reason as `error_code`

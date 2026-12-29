@@ -27,7 +27,8 @@
   "suggest": {
     "ext-pdo_mysql": "To keep the rules in MySQL (Repositories\\RuleRepository; config rules.store mysql)",
     "hogansdesign/logictapcraft-sources": "Free data sources ready for your rules to read: US weather alerts, drug shortages, car recalls, the software flaws attackers are using, the day's exchange rates, and respiratory illness by state",
-    "phpunit/phpunit": "To run the adopter kit and the demo's own tests (testing/, testing/phpunit.xml.dist) and to hold your own code to the kit"
+    "predis/predis": "To keep Tapcraft's cache in Redis (Backend\\RedisCache)",
+    "phpunit/phpunit": "To test a data source of your own (testing/data-source/)"
   },
   "bin": [
     "bin/logictapcraft-demo",
@@ -37,13 +38,13 @@
   "autoload": {
     "psr-4": {
       "LogicTapcraft\\": "src/",
-      "LogicTapcraft\\Testing\\": "testing/"
+      "LogicTapcraft\\Backend\\": "backend/",
+      "LogicTapcraft\\Testing\\DataSource\\": "testing/data-source/"
     }
   },
   "archive": {
     "exclude": [
-      "/vendor",
-      "/node_modules"
+      "/vendor"
     ]
   },
   "config": {

@@ -1,6 +1,6 @@
 # Contributing
 
-_Last updated: 2026-12-23 14:19:00 CST_
+_Last updated: 2026-12-28 21:20:16 CST_
 
 Thank you for taking the time. Logic Tapcraft is kept by one person, so here is how things work, briefly.
 
@@ -21,6 +21,9 @@ that carries it. For a big change, an issue first may save you time.
 
 If it changes how a rule is decided, Tapcraft's two engines, PHP and JavaScript, have to agree. Know only one?
 Say so, and the other will be taken care of.
+
+**Your name goes by it.** When your pull request is brought in, that release's `CHANGELOG` names you on the line for what you
+brought, by the name you sign off with or another you'd rather. Prefer not to be named? Say so, and you won't be.
 
 Please sign off your commits (`git commit -s`). That adds a `Signed-off-by:` line saying you agree to the
 [Developer Certificate of Origin](https://developercertificate.org/): the work is yours to give, under the

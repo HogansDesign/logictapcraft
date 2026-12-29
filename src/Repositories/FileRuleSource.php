@@ -20,7 +20,7 @@ use stdClass;
  * createFileRuleSource() (public/js/browser/FileRuleSource.js): both read a file alike, and refuse a file
  * that is not one with the same message.
  *
- *   $rules = new FileRuleSource(__DIR__ . '/rules/time-off.json');
+ *   $rules = new FileRuleSource(__DIR__ . '/rules/solar.json');
  *   (new EvaluationController($rules, $dataSources, $logger))->handle($body);
  *
  * A file that is not one is refused, with the same message in both ports: not JSON, not an object, no

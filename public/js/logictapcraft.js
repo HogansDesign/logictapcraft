@@ -9,7 +9,7 @@
  *   const logicTapcraft = createLogicTapcraft({
  *       rules: async (type, area) => myRules(type, area),   // where Tap Rules come from
  *   });
- *   const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { request, policy });
+ *   const result = await logicTapcraft.evaluate('FORM_LOAD', 'SOLAR_APPLICATION', { request, lender });
  *
  * The host adapter says where rules and data come from, so the engine reads no globals:
  *   - rules      async (type, area) => rules (rows or Rule objects; a row Rule refuses drops out
@@ -270,7 +270,6 @@ export function createLogicTapcraft({
         pending.delete(name);
         delete dataSources[name];
         unavailable[name] = { reason, detail, criteria };
-        loadedWith[name] = criteria;
         // What it was asked with (a record's key), why it failed and the backend's detail are data: DEBUG only.
         log.debug('A data source could not be loaded: what it was asked with.', { source: name, criteria, why, detail });
         // Fixed text, as the PHP port's line: the source and the reason (a backend's text) go in the context.

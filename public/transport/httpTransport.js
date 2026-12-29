@@ -11,7 +11,7 @@
  *   import { httpTransport } from '/logictapcraft/transport/httpTransport.js';
  *
  *   const logicTapcraft = createLogicTapcraft({ config, transport: httpTransport(config) });
- *   await logicTapcraft.load('holidays', 'harbor');   // POST endpoints.dataSource, {name} = holidays
+ *   await logicTapcraft.load('appraisal', 'whitaker');   // POST endpoints.dataSource, {name} = appraisal
  *
  * It answers the DataLoader's requests (logicTapcraft.load(), dataLoader.fetch()): each is a POST of
  * {"foreign_key": …, …params} as JSON to endpoints.dataSource, and the backend's answer, the

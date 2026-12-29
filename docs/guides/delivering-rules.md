@@ -2,7 +2,7 @@
 <!-- summary: Changing rules safely: switched off until ready, tried in the Practice Lane, deployed when you say, kept by export -->
 # Delivering Rules
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-28 20:38:33 CST_
 
 Software stands on three legs: **code, configuration and data**, and if any one is wrong, the software is
 broken. A rule is **configuration**, stored in a database or in files: never your code, never your data (it
@@ -35,7 +35,7 @@ leaves the cache alone, so the Tap Rules production reads stay exactly as they w
 | **Re-Deploy** (at the top of the editor) | Every tap's rules, as saved |
 | No one deploys | The set as saved once its time in the cache runs out (the config's `ttl`; a day as shipped) |
 
-- **A set is deployed whole.** Every rule saved in it since it was last deployed goes with it, your
+- **A set is deployed whole,** because the cache keeps a tap's rules together. Every rule saved in it since it was last deployed goes with it, your
   colleague's included: look over the set before you press Deploy.
 - **Unsaved changes are never deployed.** Save first; Deploy says so if the form still holds changes.
 - **Rules delivered as files** (a release that puts a rule file in place) land in the store as a save
@@ -49,7 +49,7 @@ With the rule cache off, there is no Deploy and no Re-Deploy: every evaluation r
 ## The tap is the safety gate
 
 A rule only ever acts where IT evaluates its (type, area), and a rule that can't be judged never blocks
-the work:
+the work, so that one mistake never stops everyone:
 
 - **A broken rule disarms only itself.** A rule the engine refuses, or one whose data source can't be
   had, drops out of the set; every other rule still applies, and the result's `engine_error` names it
@@ -86,7 +86,7 @@ a change to any rule shows in the diff you review:
 
 ```text
 rules/
-├── APPROVED-01-max-days/rule_definition.json     one folder per rule: its export
+├── APPROVED-01-max-amount/rule_definition.json     one folder per rule: its export
 ├── cases/STATUS/APPROVED.json                    the set's cases
 └── results/STATUS/APPROVED.json                  every case's whole result, recorded
 ```
@@ -105,7 +105,7 @@ database copy, rule files in a release, or by hand.
   [delivered file](../reference/rule-schema.md#delivered-file-rule_definitionjson); both engines read it by
   one contract, and a malformed one drops out of its set, named in `engine_error`, rather than running.
 - **By hand, the Rule Editor moves one rule:** export it from one environment and import it in the other.
-  It comes in switched off, and you switch it on when that environment is ready for it. No one re-types a rule.
+  It comes in switched off, so nothing decides until you say so, and you switch it on when that environment is ready for it. No one re-types a rule.
 - **A saved rule reaches an environment's evaluations once nothing cached stands in front of it.** The
   starter rule cache keeps a set until it is deployed or its time runs out
   ([above](#you-decide-when-a-rule-is-deployed)); with no cache, on the next evaluation; with a cache of your

@@ -1,0 +1,37 @@
+{
+  "rosa-whitaker": {
+    "borrower": {
+      "name": "Rosa Whitaker",
+      "street": "18 Larkspur Lane",
+      "email": "rosa@whitaker.example",
+      "phone": "",
+      "credit_score": 712,
+      "monthly_income": 7800,
+      "monthly_debts": 2450
+    },
+    "home": {
+      "state": "Westmark",
+      "county": "Alder County",
+      "owns": "mortgage",
+      "mortgage_payoff": 248000,
+      "tax_value": 361000
+    },
+    "appraisal": {
+      "date": "",
+      "amount": "",
+      "certificate_id": "",
+      "issuer_license_id": ""
+    },
+    "install": {
+      "price": 42000,
+      "panels": 35,
+      "kilowatts": 14,
+      "battery": "none"
+    },
+    "loan": {
+      "percent_of_tax_value": 80.3,
+      "starts_on": "tax appraisal",
+      "going_to": "lender"
+    }
+  }
+}

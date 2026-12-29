@@ -135,7 +135,7 @@ final class RuleValidator
         'each tag is 1 to ' . Rule::TAG_MAX . ' characters' => 'A tag is 1 to ' . Rule::TAG_MAX . ' characters.',
         'a tag has no space at either end' => 'This tag has a space at its start or end: remove it.',
         'a tag holds no line break or control character' => 'A tag holds no line break or control character.',
-        'each tag once, compared without case' => 'This tag is already on the rule (tags compare without case: Payroll is payroll).',
+        'each tag once, compared without case' => 'This tag is already on the rule (tags compare without case: Closing is closing).',
     ];
 
     /**
@@ -337,7 +337,7 @@ final class RuleValidator
             } else {
                 $criteria = json_decode($text, false);
                 if (json_last_error() !== JSON_ERROR_NONE) {
-                    $errors[$at] = 'Criteria is JSON, for example [180], ["{{ policy.max_days }}"] or ["SICK", "VACATION"]: this is not valid JSON.';
+                    $errors[$at] = 'Criteria is JSON, for example [180], ["{{ lender.max_amount }}"] or ["LEASED", "FINANCED"]: this is not valid JSON.';
                     return;
                 }
             }

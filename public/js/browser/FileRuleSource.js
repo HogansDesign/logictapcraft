@@ -11,7 +11,7 @@
  * tap's rules, so a file edited meanwhile is read as it now is. Hand the source to createLogicTapcraft as its
  * `rules`:
  *
- *   const rules = createFileRuleSource(async () => (await fetch('/rules/time-off.json')).json());
+ *   const rules = createFileRuleSource(async () => (await fetch('/rules/solar.json')).json());
  *   const logicTapcraft = createLogicTapcraft({ rules, transport });
  *
  * It answers the rows of a (type, area), matched exactly, in the file's order, each a copy; the engine

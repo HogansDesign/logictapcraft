@@ -23,12 +23,15 @@ use stdClass;
  * file's catalog, row for row).
  *
  *   {"about": "…", "next_id": 8, "rows": [{"id": 1, "active": 1, "type": "FORM_LOAD", …, "operator_id": 11,
- *     "criteria": "[\"Time Off Request\"]", "sub_rule": "[{…}]", …, "updated_at": "2026-11-22 18:00:00"}],
+ *     "criteria": "[\"Solar Application\"]", "sub_rule": "[{…}]", …, "updated_at": "2026-11-22 18:00:00"}],
  *    "next_history_id": 12, "history": [{"history_id": 1, "kind": "origin", "id": 1, "active": 0, …}]}
  *
  * history holds each rule's history (RuleHistoryInterface, kept by ArrayRuleRepository): each entry a row in
  * the same stored form, the rule's id under id, the entry's own under history_id. A store written before it
  * had history reads as none: its rules' histories start with their next save.
+ *
+ * In a practice store a row also holds student_email, whose rule it is (StudentRulesInterface), as the table's column
+ * does; a row without one is no student's.
  *
  * The file's folder must exist; the file is created by the first write. Every call takes a lock on a
  * file beside it (<file>.lock), shared to read and exclusive to write, reads the file whole (its history only
@@ -67,7 +70,7 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
      * rule's and history entry's row as written (rule id, history id => [the rule as kept, its row]), for the
      * next write to reuse for what it leaves unchanged.
      *
-     * @var array{hash: string, rules: array<int, array<string, mixed>>, nextId: int, history: ?array<int, list<array{id: int, kind: 'origin'|'revision', rule: array<string, mixed>}>>, nextHistoryId: int, rows: array<int, array{0: array<string, mixed>, 1: array<string, mixed>}>, historyRows: array<int, array{0: array<string, mixed>, 1: array<string, mixed>}>}|null
+     * @var array{hash: string, rules: array<int, array<string, mixed>>, students: array<int, string>, nextId: int, history: ?array<int, list<array{id: int, kind: 'origin'|'revision', rule: array<string, mixed>}>>, nextHistoryId: int, rows: array<int, array{0: array<string, mixed>, 1: array<string, mixed>}>, historyRows: array<int, array{0: array<string, mixed>, 1: array<string, mixed>}>}|null
      */
     private ?array $kept = null;
 
@@ -144,6 +147,7 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
     {
         $this->lock = FileLock::take($this->file . '.lock', $writes, 'The rule store');
         $this->rules = [];
+        $this->students = [];
         $this->nextId = 1;
         $this->history = [];
         $this->nextHistoryId = 1;
@@ -154,6 +158,7 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
         $hash = hash('xxh128', $text);
         if ($this->kept !== null && $this->kept['hash'] === $hash && ($this->kept['history'] !== null || !$this->readsHistory)) {
             $this->rules = self::detached($this->kept['rules']);
+            $this->students = $this->kept['students'];
             $this->nextId = $this->kept['nextId'];
             $this->history = $this->readsHistory ? self::detached($this->kept['history'] ?? []) : [];
             $this->nextHistoryId = $this->kept['nextHistoryId'];
@@ -176,12 +181,19 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
                 throw new RuntimeException("{$this->file} holds rule {$row['id']}, which next_id ($next) has not given out yet");
             }
             $this->rules[$row['id']] = $this->read($row);
+            if (array_key_exists('student_email', $row)) {
+                $problem = is_string($row['student_email']) ? PracticeData::studentProblem($row['student_email']) : 'student_email is not text';
+                if ($problem !== null) {
+                    throw new RuntimeException("{$this->file} rule {$row['id']}: $problem");
+                }
+                $this->students[$row['id']] = $row['student_email'];
+            }
         }
         $this->nextId = $next;
         if ($this->readsHistory) {
             $this->readHistory($store);
         }
-        $this->kept = ['hash' => $hash, 'rules' => $this->rules, 'nextId' => $this->nextId,
+        $this->kept = ['hash' => $hash, 'rules' => $this->rules, 'students' => $this->students, 'nextId' => $this->nextId,
             'history' => $this->readsHistory ? $this->history : null, 'nextHistoryId' => $this->nextHistoryId, 'rows' => [], 'historyRows' => []];
         $this->rules = self::detached($this->rules);
         $this->history = self::detached($this->history);
@@ -250,7 +262,8 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
         $keptRules = [];
         $keptRows = [];
         foreach ($this->rules as $id => $rule) {
-            [$keptRules[$id], $rows[]] = $keptRows[$id] = $this->kept($rule, $wrote[$id] ?? null);
+            [$keptRules[$id], $row] = $keptRows[$id] = $this->kept($rule, $wrote[$id] ?? null);
+            $rows[] = $row + (isset($this->students[$id]) ? ['student_email' => $this->students[$id]] : []);
         }
         $wroteHistory = $this->kept['historyRows'] ?? [];
         $entries = [];
@@ -277,7 +290,7 @@ final class JsonFileRuleRepository extends ArrayRuleRepository
             @unlink($temp);
             throw new RuntimeException("The rule store could not be written: {$this->file}");
         }
-        $this->kept = ['hash' => hash('xxh128', $text), 'rules' => $keptRules, 'nextId' => $nextId,
+        $this->kept = ['hash' => hash('xxh128', $text), 'rules' => $keptRules, 'students' => $this->students, 'nextId' => $nextId,
             'history' => $keptHistory, 'nextHistoryId' => $this->nextHistoryId, 'rows' => $keptRows, 'historyRows' => $keptHistoryRows];
     }
 

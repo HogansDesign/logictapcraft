@@ -239,6 +239,7 @@ export class PracticeRun {
         this.hits = hits === true;
         this.set = set;
         this.sets = [];
+        this.heading = null;
         this.onSet = onSet;
         this.actions = actions;
         this.docs = docs;
@@ -290,8 +291,9 @@ export class PracticeRun {
         this.source = source ?? null;
     }
 
-    offer(sets) {
+    offer(sets, heading = null) {
         this.sets = sets;
+        this.heading = heading;   // the heading a set is listed under, given the set; null for a plain list
         const there = this.set && sets.some(s => s.type === this.set.type && s.area === this.set.area);
         if (!there) {
             if (sets.length) this.choose(sets[0]);
@@ -305,7 +307,10 @@ export class PracticeRun {
         if (!this.picker) return;
         const shown = this.sets.length ? this.sets : (this.set ? [this.set] : []);
         const at = this.set ? shown.findIndex(s => s.type === this.set.type && s.area === this.set.area) : -1;
-        this.picker.replaceChildren(...shown.map((s, i) => el('option', { value: String(i), selected: i === at }, `${s.type} · ${s.area}`)));
+        const options = shown.map((s, i) => el('option', { value: String(i), selected: i === at }, `${s.type} · ${s.area}`));
+        const groups = new Map();
+        if (this.heading) shown.forEach((s, i) => groups.set(this.heading(s), [...(groups.get(this.heading(s)) ?? []), options[i]]));
+        this.picker.replaceChildren(...(this.heading ? [...groups].map(([label, list]) => el('optgroup', { label }, ...list)) : options));
         this.picker.disabled = shown.length === 0;
         this.picked.textContent = this.set ? `${this.set.type} · ${this.set.area}` : '';
     }

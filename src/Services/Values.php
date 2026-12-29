@@ -283,15 +283,17 @@ final class Values
     /**
      * Set membership. A set is not type-safe: each member and the value sought are read as text
      * (string()), so 3, 3.0 and "3" all match, as a form's "3" must. Nothing (blank(): null, "", blank
-     * text, a list of only those) is one member, whichever way it is written, and never the text "null".
-     * includes() in the JS engine.
+     * text, a list of only those) is never a member, and never found: a blank among the items of a list
+     * read from the data matches no value. includes() in the JS engine.
      */
     public static function includes(array $set, mixed $item): bool
     {
-        $nothing = self::blank($item);
-        $sought = $nothing ? '' : self::string($item);
+        if (self::blank($item)) {
+            return false;
+        }
+        $sought = self::string($item);
         foreach ($set as $x) {
-            if ($nothing ? self::blank($x) : !self::blank($x) && self::string($x) === $sought) {
+            if (!self::blank($x) && self::string($x) === $sought) {
                 return true;
             }
         }

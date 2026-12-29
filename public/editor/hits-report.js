@@ -48,6 +48,9 @@ export function count(n) {
 const set = (r) => `${r.type} · ${r.area}`;
 const named = (r) => `${set(r)}, rule ${r.sequence}`;
 
+/** A card's caption with a line break allowed after each underscore (LTC_<wbr>DEMO), so a narrow card wraps a long name there, not mid-word. */
+const breakable = (text) => text.split('_').flatMap((part, i, all) => (i < all.length - 1 ? [`${part}_`, el('wbr')] : [part]));
+
 /** A card's figure from its view's leading row: nothing in the window shows "–" and says so. */
 const leader = (rows, card) => (rows.length === 0 ? { value: '–', caption: 'Nothing in this window.' } : card(rows[0]));
 
@@ -246,7 +249,7 @@ export class LogicTapcraftHitsReport {
             },
             el('span', { class: 'ltc-hits-card-title' }, view.title),
             el('span', { class: 'ltc-hits-card-value' }, value),
-            el('span', { class: 'ltc-hits-card-caption' }, caption)));
+            el('span', { class: 'ltc-hits-card-caption' }, breakable(caption))));
     }
 
     /** Opens a view's detail, or closes it when it is the one open. The focus stays on its card. */

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace LogicTapcraft\Repositories;
 
+use InvalidArgumentException;
 use LogicTapcraft\Access\Gate;
 use LogicTapcraft\Services\Values;
 use stdClass;
@@ -64,10 +65,13 @@ final class PracticeData
         };
     }
 
-    /** The words both stores refuse attachRule() with, for a rule the practice store does not hold. */
-    public static function noSuchRule(int $ruleId): string
+    /** @throws InvalidArgumentException in studentProblem()'s words, when $student is not one a store can keep */
+    public static function requireStudent(string $student): void
     {
-        return "Rule $ruleId is not in the practice store: only a rule the store holds is attached to a data source.";
+        $problem = self::studentProblem($student);
+        if ($problem !== null) {
+            throw new InvalidArgumentException($problem);
+        }
     }
 
     /** The data as stored: JSON text, its objects kept, numbers as written (5.0 stays 5.0). */

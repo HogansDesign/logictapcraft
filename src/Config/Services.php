@@ -24,6 +24,7 @@ use LogicTapcraft\Repositories\RuleRepository;
 use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use LogicTapcraft\Repositories\TapRulesCache;
 use LogicTapcraft\Repositories\RuleSourceInterface;
+use LogicTapcraft\Repositories\StudentRulesInterface;
 use LogicTapcraft\Services\DataSourceService;
 use InvalidArgumentException;
 use PDO;
@@ -42,7 +43,7 @@ use Psr\SimpleCache\CacheInterface;
  *       pdo: fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']));
  *   $rules = $services->rules();                         // JsonFileRuleRepository, or RuleRepository on MySQL
  *   $data = $services->dataSources($logger, $cache);     // a DataSourceService on the host's PSR-16 cache
- *   $data->register(new FileDataSource('employee', $services->dataSourceFolder(), 'employee.json', recordKey: 'foreign_key'));
+ *   $data->register(new FileDataSource('person', $services->dataSourceFolder(), 'person.json', recordKey: 'foreign_key'));
  *   $access = $services->access(fn(): string => $currentUser->email);   // the starter access control (the config's access)
  *   $reserved = $services->reserved();                    // the reserved sets, for EditorController and RuleApiController
  *   $sets = $services->tapRules($cache, $logger);         // where evaluations read Tap Rules: the rule cache, or the store
@@ -56,7 +57,7 @@ final class Services
 {
     private ?RuleRepositoryInterface $rules = null;
 
-    private ?RuleRepositoryInterface $practice = null;
+    private ?StudentRulesInterface $practice = null;
 
     private ?PracticeDataRepositoryInterface $practiceData = null;
 
@@ -85,9 +86,9 @@ final class Services
 
     /**
      * The Practice Lane's rule store, kept apart from the rules: the Tap Rules a rule author imports and
-     * practises on. Refused when the config names no practice store.
+     * practises on, each student's kept apart (forStudent()). Refused when the config names no practice store.
      */
-    public function practice(): RuleRepositoryInterface
+    public function practice(): StudentRulesInterface
     {
         return $this->practice ??= $this->store('practice', $this->practiceSettings());
     }
@@ -101,7 +102,7 @@ final class Services
     {
         $settings = $this->practiceSettings();
         return $this->practiceData ??= match ($settings['store']) {
-            'files' => new JsonFilePracticeDataRepository(JsonFilePracticeDataRepository::besideRules($settings['file']), $this->practice()),
+            'files' => new JsonFilePracticeDataRepository(JsonFilePracticeDataRepository::besideRules($settings['file'])),
             'mysql' => new PracticeDataRepository(self::connected('practice', 'pdo', $this->pdo, $settings, PDO::class)),
         };
     }
@@ -116,7 +117,7 @@ final class Services
     }
 
     /** @param array<string, mixed> $settings */
-    private function store(string $key, array $settings): RuleRepositoryInterface
+    private function store(string $key, array $settings): StudentRulesInterface
     {
         return match ($settings['store']) {
             'files' => new JsonFileRuleRepository($settings['file']),
@@ -125,8 +126,8 @@ final class Services
     }
 
     /**
-     * Where the rules store's runs are recorded (RuleHitRepository, in its database, on a connection of its own, so a
-     * record never shares a transaction with a rule's save; kept the config's hits.keepDays), whichever engine decided them: hand it to HitsController
+     * Where the rules store's runs are recorded (RuleHitRepository, in its database, on the connection your
+     * connector answers for that store; kept the config's hits.keepDays), whichever engine decided them: hand it to HitsController
      * for the JS engine's runs. null when the config has no hits.
      */
     public function ruleHits(): ?RuleHitsInterface
@@ -144,8 +145,8 @@ final class Services
     }
 
     /**
-     * Where the Practice Lane's runs are recorded (RuleHitRepository, in the practice store's database, on a
-     * connection of its own): when the config's hits.practice is on, else null.
+     * Where the Practice Lane's runs are recorded (RuleHitRepository, in the practice store's database, on the
+     * connection your connector answers for it): when the config's hits.practice is on, else null.
      */
     public function practiceHits(): ?RuleHitsInterface
     {

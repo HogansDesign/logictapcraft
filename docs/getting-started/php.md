@@ -2,10 +2,10 @@
 <!-- summary: Install, both demos, a first rule, a rule on live public data, wiring it in, ready-made and starter code -->
 # Getting Started: PHP
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 20:37:19 CST_
 
 Logic Tapcraft installs with Composer. The core package carries both engines (PHP and JavaScript), the
-demo, ready-made rule stores and controllers, and starter code you take and alter. It needs PHP 8.4 or later and
+demo, ready-made rule stores and controllers, and starter code you take and alter. It needs PHP 8.4 or later (support for 8.3 ends in 2027) and
 nothing else: no PHP extension (`pdo_mysql` only for the MySQL rule store), web server, database or Node.
 Rules are JSON, and your store holds them as you choose.
 
@@ -28,12 +28,12 @@ which you add in [step 4](#4-let-a-rule-read-the-real-world).
 
 | | Command | What you see |
 |---|---|---|
-| **Headless** | `vendor/bin/logictapcraft-demo` | Five time-off requests and what Tapcraft says about each: stopped, or through with warnings. `--json` prints the engine's full result for each |
-| **In a browser** | `php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php`, then open `http://127.0.0.1:8787/logictapcraft/demo/` | The same rules on a live form you fill in, with what each run processed |
+| **Headless** | `vendor/bin/logictapcraft-demo` | Acme Solar, a solar installer, sends a loan application to a lender, 26 ways, and what Tapcraft says each time: stopped with everything to fix, or through. `--json` prints the engine's full result for each |
+| **In a browser** | `php -S 127.0.0.1:8787 vendor/hogansdesign/logictapcraft/bin/demo-router.php`, then open `http://127.0.0.1:8787/logictapcraft/demo/` | The same loan application on a screen: pick a lender, see what is still needed, and open Behind the scenes for what each run processed |
 
-Both read the same files, in `vendor/hogansdesign/logictapcraft/public/`: the Tap Rules `LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`
-(`modules/time-off-request/rules.json`), and three outside sources (an HR system, office policies and a holiday schedule) as JSON
-files (`demo/data/`).
+Both read files alone, in `vendor/hogansdesign/logictapcraft/public/`. The Tap Rules are
+`LTC_DEMO_LENDER_SELECTED · SOLAR_APPLICATION` (`demo/solar-application/rules.json`), read against four data sources: the
+application, the lender, the battery bank and the person signed in. The data is JSON files, in `demo/data/`.
 
 ## 3. Evaluate your first rule
 
@@ -51,21 +51,21 @@ use LogicTapcraft\Services\EvaluationMethod;
 use LogicTapcraft\Services\LogicTapcraftService;
 use Psr\Log\NullLogger;
 
-// One rule: a request may not exceed the office's limit. Rules are configuration; here, an array.
+// One rule: a loan may not exceed the most the lender lends. Rules are configuration; here, an array.
 $rules = [Rule::fromArray([
-    'active' => 1, 'type' => 'FORM_LOAD', 'area' => 'TIME_OFF_REQUEST', 'sequence' => 1,
-    'target' => ['request.days'], 'operator_name' => 'num_<=', 'criteria' => ['{{ policy.max_days }}'],
-    'on_fail' => 'RESTRICT', 'on_pass' => 'CONTINUE', 'fail' => 'More days at once than your office allows.',
-    'pass' => 'Within what your office allows.',
+    'active' => 1, 'type' => 'LENDER_SELECTED', 'area' => 'SOLAR_APPLICATION', 'sequence' => 1,
+    'target' => ['loan.amount'], 'operator_name' => 'num_<=', 'criteria' => ['{{ lender.most_it_lends }}'],
+    'on_fail' => 'RESTRICT', 'on_pass' => 'CONTINUE', 'fail' => 'More than this lender lends on one loan.',
+    'pass' => 'Within what this lender lends.',
 ])];
 
-foreach ([6, 12] as $days) {
-    $data = ['request' => ['days' => $days], 'policy' => ['max_days' => 10]];
+foreach ([42000, 68000] as $amount) {
+    $data = ['loan' => ['amount' => $amount], 'lender' => ['most_it_lends' => 60000]];
 
     $logger = new NullLogger();
     $result = (new LogicTapcraftService(new EvaluationMethod($logger), $logger, $rules, $data))->runEvaluation();
 
-    echo "$days days: ", $result['success'] ? 'goes through' : "stopped ({$result['conclusion_notice']})", PHP_EOL;
+    echo "$amount: ", $result['success'] ? 'goes through' : "stopped ({$result['conclusion_notice']})", PHP_EOL;
 }
 ```
 
@@ -73,14 +73,16 @@ It prints:
 
 <!-- checked: output -->
 ```text
-6 days: goes through
-12 days: stopped (More days at once than your office allows.)
+42000: goes through
+68000: stopped (More than this lender lends on one loan.)
 ```
 
 `$result` is the [result shape](../reference/results-and-failure-semantics.md): `success` (the
 verdict), `conclusion_notice`, `warnings`, `evaluations`, and `engine_error` when a rule couldn't run.
 **Always check `engine_error` as well as the verdict:** it means a check didn't happen, never that
-it passed. A rule that could not run never blocks, so `engine_error` can come with `success: true`.
+it passed. A rule that could not run never blocks, so that one broken rule, or a source that is down,
+never stops everyone: `engine_error` can come with `success: true`
+([where unchecked must mean no](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why)).
 
 ## 4. Let a rule read the real world
 
@@ -147,16 +149,17 @@ act on the answer.**
 
 | You need | Use | Where |
 |---|---|---|
-| Public data, ready now: weather, recalls, exchange rates and more | The Tapcraft Sources, each registered with your `DataSourceService` in a line | [Data sources › ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources) |
+| Public data, ready now: weather, recalls, exchange rates and more | The Tapcraft Sources: each named in your PHP configuration, and the backend sets it up; or registered with your own `DataSourceService`, as in step 4 | [PHP configuration › Tapcraft Sources](../reference/php-config.md#tapcraft-sources), [Data sources › ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources) |
 | Your data, fetched and cached | `DataSourceService` over your own `DataSourceInterface` sources, or `FileDataSource` for a folder of JSON or CSV, or one JSON file of records by key | [Data sources](../reference/data-sources.md) |
-| Where the rules and the data files are, per environment | The PHP configuration, from `templates/logictapcraft.config.php.dist` | [PHP configuration](../reference/php-config.md) |
+| Where the rules and the data files are, which parts are on, the cache and the log, per environment | The PHP configuration, from `templates/logictapcraft.config.php.dist` | [PHP configuration](../reference/php-config.md) |
 | Rules from a store | `Repositories\RuleRepository` (MySQL over your PDO), `Repositories\JsonFileRuleRepository` (one JSON file), or your own: a `RuleSourceInterface` (one method, `tapRules()`) to evaluate, a `RuleRepositoryInterface` for the Rule Editor too; `Config\Services` builds the one your config names | [PHP engine › the rule stores](../reference/php-engine.md#the-rule-stores), [PHP configuration](../reference/php-config.md) |
+| Everything the Rule Editor, the Practice Lane and the browser ask of your server | The backend: one small file to copy, `backend/index.php.dist`, that answers from your PHP configuration | [PHP configuration › switch it on](../reference/php-config.md#switch-it-on) |
 | The whole flow behind an endpoint | `Controllers\EvaluationController` (`POST /evaluate`) | [HTTP API](../reference/http-api.md) |
 | Tap Rules for the JS engine in the browser | `Controllers\TapRulesController` (`POST /tap-rules`), over `$services->tapRules($cache, $logger)` | [HTTP API › data](../reference/http-api.md#data) |
 | The rule author deciding when a saved rule reaches production | The config's `ruleCache` on, your PSR-16 cache handed to `tapRules()` and `ruleCache()`: the Rule Editor's Deploy and Re-Deploy | [PHP configuration › the rule cache](../reference/php-config.md#the-rule-cache) |
 | Your code run when a rule says so | Host handlers for `call` reactions, by name, given to `EvaluationController` as `reactionHandlers:`, its fifth argument (`LogicTapcraftService` takes them by the same name) | [Reactions › call](../reference/reactions.md#call-host-handlers) |
 | What to do with the answer | `RESTRICT` stops, `WARN` informs, `LOG` records | [Integrating a host](../guides/integrating-a-host.md) |
-| Your own code checked | The adopter kit, in your own PHPUnit suite: your data sources, rule store and wiring held to what the engine reads them by, and your rules' cases run in your CI | the package's `testing/README.md`; [testing your implementation](../guides/testing-your-implementation.md) |
+| Your data source tested | A fixture, a contract test and a unit test, in your own PHPUnit suite, from an example to copy | [testing your implementation](../guides/testing-your-implementation.md) |
 
 ## 6. What's ready-made, and what's starter code
 
@@ -176,19 +179,19 @@ your own against the same interface:
 | `src/Controllers/PracticeController.php` | Every route of [the Practice Lane](../guides/practice-lane.md#the-practice-store), over the practice store and its data source |
 
 **Starter code** ships as working examples to copy into your own app and change as you wish; it isn't
-the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/maintenance.md)):
+the stable API ([maintenance](../concepts/maintenance.md) says which is which; the core's promise is [what is promised](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.9/about/maintenance.md)):
 
 | Starter | What it is |
 |---|---|
-| `database/mysql/logictapcraft_mysql_schema_create.sql` | Builds the rule tables, the operator catalog and the triggers that hold a rule to its operator's arguments ([rule schema › triggers](../reference/rule-schema.md#triggers-a-rule-held-to-its-operators-arguments)); no rules. Run it with the `mysql` client. **For a new, empty database only:** it drops the tables first. |
+| `database/mysql/logictapcraft_mysql_schema_create.sql` | Builds the rule tables, the operator catalog and the triggers that hold a rule to its operator's arguments ([rule schema › triggers](../reference/rule-schema.md#triggers-a-rule-held-to-its-operators-arguments)); no rules. Run it with the `mysql` client. **For a new, empty database only:** it drops the tables first. A database you already have is yours to change, so nothing here upgrades it: the `CHANGELOG` says what to take. |
+| `backend/` | The server side that obeys your PHP configuration: `index.php.dist` is the file your web server points at, `FrontDoor` and `Routes` answer each address, `Stores` opens the stores and the cache it names (files, MySQL, Redis), `LogService` writes the log to files ([PHP configuration › the backend](../reference/php-config.md#the-backend)) |
 | `public/editor/` | The Rule Editor page and the Practice Lane, built for a screen reader and the keyboard ([accessibility](../guides/accessibility.md)) |
 | `public/css/` | The theme (its colour tokens) and the read-only field styles ([theming](../guides/theming.md)) |
-| `examples/` | Worked rule folders, laid out as a rules folder: each set's cases and recorded results beside them |
 | `templates/` | A blank rule definition and its description, the PHP and JS configuration samples, and the HTTP API as an OpenAPI 3.1 spec (`openapi.json`: [HTTP API](../reference/http-api.md)) |
-| `public/demo/`, `public/modules/` | The demo and its page module, the Time Off Request form |
-| `testing/` | The shipped tests and the adopter kit: checks you run on your own code, and the tests of the demo and the Practice Lane ([testing your implementation](../guides/testing-your-implementation.md)) |
+| `public/demo/` | The demo and its page module, Acme Solar's loan application |
+| `testing/data-source/` | The data source check: the contract your source is held to, and an example to copy with its fixture and tests ([testing your implementation](../guides/testing-your-implementation.md)) |
 
-Tapcraft has no login. Each section of the starter code (the Rule Editor, the Practice Lane, rule
+Tapcraft has no login: whom to trust is yours to decide. Each section of the starter code (the Rule Editor, the Practice Lane, rule
 administration) asks an `AccessControlInterface` first: wire one to your own sign-in and ACL, or start
 from the config's hard-coded `access` and `$services->access(…)` ([access](../reference/php-config.md#access)).
 

@@ -2,7 +2,7 @@
 <!-- summary: The palette and its tokens: the look of every screen the package ships, and blending it into yours -->
 # Theming
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 09:13:42 CST_
 
 Every screen the package ships (the Rule Editor, the Practice Lane, the demo and its form) takes its
 colours from one file, the package's `public/css/logictapcraft-theme.css` (served at
@@ -16,9 +16,9 @@ logictapcraft-theme.css
 └── 3. the accents     the hazard stripe (--ltc-hazard), the signal lamps (--ltc-lamp-*) and the log's road signs (--ltc-sign-*)
 ```
 
-`editor.css` and `demo.css` import it, so linking either brings the theme with it. The demo's form
-module (`modules/time-off-request/module.css`) reads the tokens where the page has them and falls back
-to its own colours where it doesn't, as a form of yours would.
+`editor.css` and `demo.css` import it, so linking either brings the theme with it. The demo's page module
+(`demo/solar-application/module.css` and its pop-up's `evaluation-notice.css`) reads the tokens where the page has them and falls back
+to its own colours where it doesn't, as a page of yours would.
 
 ## The look
 
@@ -30,7 +30,6 @@ shipped screens use the stripe in its soft form; the full black-and-yellow one i
 |---|---|
 | The main button | the accent (yellow) with charcoal text |
 | Keyboard focus | a ring of the accent, edged in the text colour, so it shows on any background |
-| The demo's intro | a thin band of the soft stripe beneath it |
 | A modal | the soft stripe along its top edge |
 | A verdict (Run it, the demo) | a signal lamp before it: green for passed, red for stopped, amber for a warning, off (grey) for nothing to say |
 | Passed, stopped, warned | the signals: `--ltc-go`, `--ltc-stop`, `--ltc-caution` |
@@ -77,7 +76,7 @@ any size you add in `rem` too ([accessibility](accessibility.md)).
 | `--ltc-hazard-size` | how tall the full stripe is (a host's own `.ltc-hazard`: no shipped screen uses it); `0` takes it away | `6px` |
 | `--ltc-hazard-a` · `--ltc-hazard-b` | the full stripe's two colours | yellow · charcoal |
 | `--ltc-hazard` | the full stripe itself (any CSS image) | a 45° repeating gradient of a and b |
-| `--ltc-hazard-soft-size` | how tall the soft stripe is (under the demo's intro, a modal's top); `0` takes it away | `3px` |
+| `--ltc-hazard-soft-size` | how tall the soft stripe is (a modal's top); `0` takes it away | `3px` |
 | `--ltc-hazard-soft` | the soft stripe itself | the soft accent and the border colour |
 | `--ltc-lamp-stop` · `-caution` · `-go` · `-off` | the lit lamps' colours | brighter than the signals, as a lamp is |
 | `--ltc-lamp-glow` | how far a lit lamp glows; `0` takes the glow off | `4px` |

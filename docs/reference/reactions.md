@@ -2,7 +2,7 @@
 <!-- summary: `readonly`, `hide`, `remove`, `script` and `call`: who writes them, their structure, limits -->
 # Reactions
 
-_Last updated: 2026-12-24 11:06:36 CST_
+_Last updated: 2026-12-28 21:14:41 CST_
 
 A reaction is what a rule's outcome does beyond the verdict: attached to a parent rule or a sub-rule,
 triggered when the outcome its `on_condition` names happens. **A reaction never decides a verdict; it
@@ -42,6 +42,16 @@ authors can't. Who may author what is IT's decision, never the engine's
 ([who does what](../concepts/overview.md#who-does-what)). Tapcraft takes the "great power, great responsibility" approach and enforces none of
 this. The caution is real: a script written by someone who doesn't fully understand it is costly to
 find and to clean up.
+
+**One way to do it: managers work the levers, IT keeps the code.** The Rule Editor has no setting that hides reactions
+from some of its authors, so separate the two by [section](php-config.md#access):
+
+1. Give your managers `practice` and only IT `rules`. A manager writes and tries a rule in the
+   [Practice Lane](../guides/practice-lane.md), where nothing they save is live and a reaction is listed, never run.
+2. The manager **exports** the rule and sends IT the file: *what do you think of this one?*
+3. IT reads it, its reactions first, and **imports** it in Rule Manager, where it comes in switched off until IT saves it switched on.
+
+Need something finer? [Ask](../concepts/maintenance.md#reporting-an-issue).
 
 ---
 
@@ -92,8 +102,7 @@ the nearest control before it on the page, or else after it, so a keyboard or a 
 A reaction changes the page without a word, so saying what appeared or went away is your page's. After each
 evaluation, compare which of your elements show with what showed before, and write the change, in your own
 words, into a live region that is on the page from the start (`<p class="visually-hidden" role="status">`): "The
-Relationship field is shown." Say nothing on the first run, which only sets the page up. The demo's form does
-this with its `module.json`'s `screen_elements`, each element's id and its name (`module.js`, `sayWhatChanged()`).
+Relationship field is shown." Say nothing on the first run, which only sets the page up.
 
 ### The structure, held by both `Rule` classes
 
@@ -102,7 +111,7 @@ this with its `module.json`'s `screen_elements`, each element's id and its name 
 | `action` | `readonly`, `hide`, `remove`, `script` or `call` |
 | `scope` | `readonly`, `hide` and `remove` only, and required there: `self`, `parent` or `closest_li`. A `script` or `call` with a `scope` key is refused |
 | `on_condition` | `on_pass` or `on_fail` |
-| `ids` | **A non-empty array of non-blank strings.** Element ids for `readonly`, `hide` and `remove`. For `script`, exactly one entry: the script, base64. For `call`, handler names: each a letter or `_`, then letters, digits, `_` and `.` (`flagForReview`, `payroll.recalc`), none twice in one reaction |
+| `ids` | **A non-empty array of non-blank strings.** Element ids for `readonly`, `hide` and `remove`. For `script`, exactly one entry: the script, base64. For `call`, handler names: each a letter or `_`, then letters, digits, `_` and `.` (`flagForReview`, `closing.recalc`), none twice in one reaction |
 | Other keys | The adopter's, kept as they are |
 | The column | An array of reaction objects, or one bare object (read as a list of one), or null |
 
@@ -140,8 +149,9 @@ nothing a handler goes on to do, and nothing a handler does changes the verdict,
 receipt per name in `handled`.
 
 **A `call` follows its own rule's outcome, not the verdict.** A rule's `on_pass` call fires even when another rule
-restricts, and fires again each time the tap is evaluated. The handler is given the reaction and the data, never the
-verdict. What must happen only when the work may go on belongs in your own code, after the result comes back; what a
+restricts, or one of its own sub-rules does, and fires again each time the tap is evaluated. The handler is given the reaction and the data, never the
+verdict, because the rule that carries the `call` is its gate: check there everything that must be true before it fires.
+What the handler does then is yours: Tapcraft only makes the call, as your code might raise an event. What must happen only when the work may go on belongs in your own code, after the result comes back; what a
 handler does must be safe to do twice ([be careful](../concepts/real-power.md)).
 
 **The data is shared, read it only.** Every handler of a run is handed the same data sources, the ones
@@ -165,9 +175,7 @@ the data; keep what a handler works out in its own variables.
 
 **Reaching another system** is a `call` and a handler of the host's: the rule reads what the other
 system needs (a webhook address in a data source), the call names the handler, and the handler makes the
-request. The [overview](../concepts/overview.md#reaching-other-systems) draws it; the worked example
-[`READY_FOR_PAYROLL-01-notify-office-payroll`](../../examples/READY_FOR_PAYROLL-01-notify-office-payroll/rule_description.md)
-runs it, with its cases. From the page, a `script` makes the request itself: see [scripts](#scripts).
+request. The [overview](../concepts/overview.md#reaching-other-systems) draws it. From the page, a `script` makes the request itself: see [scripts](#scripts).
 
 **No handler is built in:** every name is the host's, and a name the host registers nothing for is
 answered `501`. Only the PHP port hands a call to a handler, so only its result carries receipts.
@@ -178,7 +186,9 @@ variable) is the host's code.
 
 **Page reactions are one-way.** `hide` never un-hides and `readonly` never unlocks. A screen that is
 re-evaluated as the user types (the demo's form) is restored by the host first, then the rules decide
-again. A rule that should *show* something is written as a `hide` on the opposite condition.
+again. A rule that should *show* something is written as a `hide` on the opposite condition. For something your
+page keeps hidden from the start, a [script](#scripts) shows it by its id. There is no `show` action because nobody
+has asked for one: if you would use it, ask in an issue in Tapcraft's repository on GitHub, or send a pull request.
 
 **Locked fields must look locked**, in every theme the host has. The package ships starter styles
 for `.logictapcraft-readonly`, `public/css/logictapcraft.css` (served at `/logictapcraft/css/logictapcraft.css`): an
@@ -198,8 +208,8 @@ throws is [logged the same way](#scripts), and a `call` whose handler throws is 
 
 | Fact | Detail |
 |---|---|
-| Storage | `ids` holds one entry, the script source **base64-encoded**. The engine decodes it with `atob()` and runs it with `new Function('sources', script)` |
-| Encoding | **ASCII only** (`atob` / `btoa`). Stored text that is not base64 is never run as it stands: the reaction is skipped and logged as an error (`'script' reaction: the script is not base64; it was not run.`) |
+| Storage | `ids` holds one entry, the script source **base64-encoded**, so its quotes, backslashes and line breaks pass through JavaScript, JSON, PHP and MySQL with nothing to escape. The engine decodes it with `atob()` and runs it with `new Function('sources', script)` |
+| Encoding | **ASCII only:** `atob` reads each byte as one character, so an accent or an emoji encoded as UTF-8 comes back garbled. Write one as an escape (`\u00e9`). Stored text that is not base64 is never run as it stands: the reaction is skipped and logged as an error (`'script' reaction: the script is not base64; it was not run.`) |
 | Language | Modern JavaScript, as the browsers the host supports run it |
 | Checked | Both `Rule` classes hold `ids` to one entry. Rule Manager refuses to save a script that does not parse: it compiles it as the engine will and never calls it, and shows the browser's syntax error at the script field. The server checks that it is base64 of ASCII. Nothing checks what the script does |
 | At run time | A script that throws (a syntax error included, for one saved around Rule Manager) is logged as `'script' reaction: the script failed`; the verdict and the other reactions stand |
@@ -228,18 +238,13 @@ throws is [logged the same way](#scripts), and a `call` whose handler throws is 
 
 Per-element guards (`el.dataset.bound = "1"`) prevent double binding when the observer fires again.
 
-A fuller example, which shows a banner on a record that is on hold, reads its text from `sources` and
-writes it only as text (`textContent`, never HTML), is in
-[`examples/FORM_LOAD-02-on-hold-banner/reaction-1.js`](../../examples/FORM_LOAD-02-on-hold-banner/reaction-1.js).
-**Text from data or from a user is written as text.** Built into HTML, it would run as markup for
+**Text from data or from a user is written as text** (`textContent`, never HTML). Built into HTML, it would run as markup for
 whoever sees it next.
 
 **A script can reach your server, or any other system, from the page.** It reads the address from a data source
 in `sources`, so moving the endpoint is a change to data, not to a rule, and sends the request with `fetch`, the
 page's own request. It never awaits the answer: the evaluation has already returned its verdict, and nothing the
 endpoint does reaches it. Check the address before you post to it, and post once however often the rules run.
-[`examples/REVIEW_OPEN-01-post-review-opened/reaction-1.js`](../../examples/REVIEW_OPEN-01-post-review-opened/reaction-1.js)
-does all three, with its cases.
 
 ### Limits
 

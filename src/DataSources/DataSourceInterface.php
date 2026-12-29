@@ -10,8 +10,8 @@ namespace LogicTapcraft\DataSources;
 use LogicTapcraft\Exceptions\DataSourceException;
 
 /**
- * One data source: a system of truth outside LogicTapcraft (an HR system's endpoint, a spreadsheet HR drops
- * in a folder, a holiday calendar) that rules read through dotted paths ("policy.max_days").
+ * One data source: a system of truth outside LogicTapcraft (a staff directory's endpoint, a spreadsheet someone
+ * drops in a folder, an appraiser's service) that rules read through dotted paths ("lender.max_amount").
  *
  * A host implements this once per source and registers it with DataSourceService, which asks it to
  * validate every request, caches the answer and hands it to the engine (and to the JS engine's
@@ -22,9 +22,9 @@ use LogicTapcraft\Exceptions\DataSourceException;
 interface DataSourceInterface
 {
     /**
-     * The source's name: the first part of every path that reads it ("policy" in "policy.max_days"). A
+     * The source's name: the first part of every path that reads it ("lender" in "lender.max_amount"). A
      * letter first, a letter or a digit last, and only letters, digits, _ and - between
-     * (DataSourceService::NAME): "policy", "user_authorization", "office-policy". register() refuses any other.
+     * (DataSourceService::NAME): "lender", "user_authorization", "lender-settings". register() refuses any other.
      */
     public function getName(): string;
 
@@ -39,7 +39,7 @@ interface DataSourceInterface
      * (the system behind it failed). Anything else breaks this contract: load() refuses it as
      * fetch_failed and logs the breach.
      *
-     * @param array<string, mixed> $criteria which record to fetch, e.g. ['foreign_key' => 'harbor']
+     * @param array<string, mixed> $criteria which record to fetch, e.g. ['foreign_key' => 'copperleaf']
      * @return array<mixed>
      * @throws DataSourceException
      */

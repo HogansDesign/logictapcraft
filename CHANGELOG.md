@@ -7,6 +7,232 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.9] - 2026-12-29
+
+### Added
+
+- **The rule cases guide shows a whole cases file,** a rule that dropped out among its cases, so you can copy one and change it.
+- **Behind the scenes, in the demo, has a fifth light: not checked.** A rule whose sub-rule dropped out was lit green, "satisfied", and a rule that dropped out
+  itself said it "doesn't apply".
+
+### Changed
+
+- **An empty list, or a blank field, now drops an `in_set` or `not_in_set` rule out,** as a blank does for every operator but `exists` and `is_empty`. They
+  used to judge one: a blank or an empty list failed `in_set` and passed `not_in_set`. **Look at your rules before you upgrade:** a `RESTRICT` with `in_set`
+  that stopped the work on a blank, or on a list of what is allowed that came back `[]`, no longer does, since a rule that drops out blocks
+  nothing. Add an `exists` `RESTRICT` on the field, or on the list, ahead of it. A parent or a `LOG` gate with `not_in_set` that passed on a blank drops out too, its
+  sub-rules with it: a `RESTRICT` under it no longer stops the work. Ask `is_empty` in a rule of its own when a blank should open that gate.
+- **A reference in a set that holds `null`, `""` or blank text drops its rule as `blank_reference`,** as every blank reference does; it was `field_not_a_set`. Change
+  an alert or a rule case that names the old reason.
+- **`[]`, `null` and `""` typed in a set are refused,** by the Rule Editor and the MySQL triggers alike, and a rule already stored with one drops out, named in
+  `engine_error`. To ask whether a field is empty, use `is_empty`. A MySQL database already built refuses them too
+  once you take these from `database/mysql/logictapcraft_mysql_schema_create.sql`, never the whole file, which drops your rules. In one `mysql` session, on each database
+  that holds rules, your practice store's too:
+  1. Run the file's own `SET SESSION sql_mode = …` and `SET NAMES …` lines first. Without them MySQL takes the backslashes out of the JSON in step 3, and refuses it.
+  2. `DROP FUNCTION` `logictapcraft_is_kind` and `logictapcraft_criteria_problem`, then run the file's `CREATE FUNCTION` for each, between `DELIMITER $$` and `DELIMITER ;`.
+  3. `UPDATE logictapcraft_operator SET arguments = '…' WHERE name = 'in_set'`, its text the last value of that operator's row in the file; the same for `not_in_set`.
+- **More regex patterns are refused: two unbounded repeats with something between them that can match a character both can,** as in `a+[ab]a+` or `\d+[\d-]\d+`. On a long
+  value PHP gave up on one, so its rule dropped out on the server while the browser judged it. A rule stored with one now drops out in both, named in `engine_error`: a
+  `RESTRICT` with one no longer stops the work until you rewrite it. Say what the middle is without the repeats' own characters (`\d+-\d+`), or keep one repeat.
+- **The Rule Editor's search sits higher, right under the title,** and the type and area filters sit on top of the list they narrow. In `editor.css`: if you
+  keep a copy, take its `.ltc-toolbar` and `.ltc-search` lines.
+- **`FrontDoor` hands your `tapcraftSources` function the log, after the stores and the cache.** `backend/index.php.dist` gives it to `TapcraftSources::of()`, so one
+  source set up wrong no longer takes the others with it: the log names it, and the rest work. If you copied the file, copy that line again; the old one
+  still runs, all or none.
+- **The docs say why, where a choice might surprise you:** why a rule that can't run lets the work go on, why a rule that blocks doesn't stop the rest, why a sub-rule switched off shows as passed, why there is no *or* and how to ask for one thing or another without it, why to ask again on the server, why a page script is stored as base64, why a practice copy is named `_COPY`, why Rule Manager lists no rule until you look for one, why Rule Hits need a database, why a rule's history stops at 50 changes, why a number in a rule is never in quotes, and that "today", the UTC
+  date, turns to tomorrow before the day is over in the Americas. Statements that were out of date are put right.
+- **The docs say how to keep code with IT:** the reactions page shows a way for managers to write and try rules while only IT puts one live, and why a
+  `call`'s handler isn't told the verdict.
+- **The docs say plainly that you may add operators to a copy of your own,** and that one worth sharing is welcome as a pull request.
+- **The README and the overview say what you bring and what Tapcraft brings,** and the overview says how your AI's or your machine learning's answers reach your rules.
+- **The Practice Lane's page says why it runs both engines,** and what to look at when an answer isn't the one you expected.
+- **The page that compares Tapcraft with its neighbours answers what people say goes wrong with rules engines,** and says which of it Tapcraft does not solve. It also
+  weighs three newer PHP packages, `ols/php-ruler`, `phil/rules` and `leeovery/rules-engine`.
+- **The reactions page says how a rule shows something your page keeps hidden,** and that a `show` reaction is yours for the asking.
+- **Your name goes by what you bring:** `CONTRIBUTING.md` promises that when your pull request is brought into Tapcraft, that release's
+  changelog names you on its line, unless you'd rather not be.
+- **`RuleCases::result()` always answers a result, never null,** and `RuleCases::expectOf()` takes only one. The engine never throws on a case, so there
+  was no null to look out for: a check for one in your own tests can go.
+
+### Removed
+
+- **`SET_OPERATORS`,** the constant of `LogicTapcraftService` and of `engine/evaluate.js`: a set is read as every other operator is, so nothing asks which they are.
+
+### Fixed
+
+- **Behind the scenes, in the demo, lights a rule by the worst of its failed sub-rules.** It took the first, so a `LOG` or a `WARN` that failed ahead of a `RESTRICT`
+  lit a rule that stops the work grey or amber. Acme Solar's own rules never met it; rules of yours could.
+- **A failure is explained and answered even when your log can't be:** with a logger of your own, a config file that can't be read is now named in PHP's own error log
+  (yours is told only that a request failed), and a logger that throws no longer leaves an empty `500`.
+- **A Tapcraft Source whose name you have already taken costs itself alone:** your log names it, and the ones after it work.
+- **The demo lights a rule that passed with a warning amber,** says why when nothing could be checked at all, and its dashboard no longer says who can move a loan to Closing when that
+  check couldn't run.
+- **The Practice Lane says a Tapcraft Source it can't find may be one that could not be set up,** and to look in your log.
+- **A Tapcraft Source your function leaves out keeps its name,** as when none could be built: a caller of `/evaluate` can't send data under it.
+- **A key of your own on a sub-rule or a reaction that is a whole number (`"7"`) comes first in PHP's result, as it does in JavaScript's.** It came last. No
+  verdict changes.
+- **A Rule Hits card wraps a long name after an underscore,** not in the middle of a word.
+
+## [0.2.0-beta.8] - 2026-12-27
+
+### Changed
+
+- **The backend answers `415` to a `POST` not labelled `Content-Type: application/json` at `/evaluate`, `/tap-rules` and `/data-source/{name}` too,** as the
+  editor and the Practice Lane always have. `/evaluate` runs your `call` handlers, and another site can make a signed-in browser send a text one. The shipped
+  transport labels its requests; a script of yours that asks these addresses must do the same.
+- **`backend/index.php.dist` hands `FrontDoor` a function that reads your config, not what it holds.** If you copied the file, copy it again, or change its
+  `config:` line to `static fn(): mixed => require …`: without it a mistake in the config still fails before Tapcraft can answer. The array is still taken.
+
+### Fixed
+
+- **A config file that is missing or holds a mistake is answered as any failure:** `500` as JSON, the file and the line in PHP's own error log. It was a page of
+  PHP's with your folders in it, sometimes sent as `200`.
+- **`Backend\Routes` works in a fresh project.** It makes the folders your config names, as `FrontDoor` did for it: called from a framework it failed with
+  "The rule store's folder does not exist".
+- **Someone who may not use the Rule Editor is refused before your database is opened,** and is told so while it is down.
+- **A Tapcraft Source that cannot be set up keeps its name.** While it was missing, a caller of `/evaluate` could send data under it and a rule would read that as the
+  source's. It is refused now, as when the source is there, and asking for the source is `502 fetch_failed`, not `404`.
+- **A logger of your own handed to `FrontDoor` is given a failure's detail only with `debug` on,** as the log it writes itself.
+- **Acme Solar's dashboard says when who can approve could not be checked, and why.** It said the agent could. With no lender picked, it counts only what is missing
+  whichever lender is picked.
+- The configuration page: the two samples for a framework run as written, five lines the log can hold are in its table, and where to look when the log says nothing.
+
+## [0.2.0-beta.7] - 2026-12-27
+
+### Added
+
+- **A backend that obeys your PHP configuration, as starter code.** `backend/` holds what you had to write yourself: `Stores` opens the
+  stores and the cache your config names (MySQL connected only when a rule is read, Redis with `predis/predis`, or files), and `LogService`
+  writes the log to files. Use them where they are, or copy them.
+- **The server side of the Rule Editor and the Practice Lane, ready to run.** Copy one small file, `backend/index.php.dist`, tell it who is signed in,
+  and every address the two screens and the browser's engine ask is answered from your PHP configuration. Until you tell it, everyone is refused. [Switch it on](docs/reference/php-config.md#switch-it-on)
+  has the few commands that show you the Rule Editor on your own machine, with PHP alone. Addresses
+  of your own can sit beside them, and a fatal PHP error is answered as JSON and logged like any failure. In a framework, call `Backend\Routes` from a route of your own.
+- **Four settings in the PHP configuration, each optional:** `cache` (files or Redis, whichever store your rules are in), `log` (the folder it is
+  written to), `editor` (the Rule Editor, on or off) and `sources` (each Tapcraft Source you want, by its name with its settings, or `false`). The backend answers
+  "not found" for a part that is off. A config
+  you have now reads as it did.
+- **Your own data beside a Tapcraft Source's, in the Practice Lane.** With a source picked in Quick Start, Run it has two editors, the source's and
+  **Your DataSource Editor**, and runs on both together: where both hold a value yours is used, and it says so. Your own Tap Rules can be picked
+  there too, so a rule you write can read a source's values and yours.
+- **Reset All in the Practice Lane.** A student wipes their own slate clean: every practice rule of theirs and all their data, together, after
+  being asked. No one else's change. It is `POST {practice}/reset`.
+- **Keep the demo's data as well as its rules, in the Practice Lane.** Tick **Keep its data too** and Transfer a copy adds the demo's data to your
+  own, every value you already had kept, so the rules run with nothing picked. It is `"data": true` on `POST {practice}/sandbox_transfer`, for
+  the demo alone: a Tapcraft Source is always read fresh.
+- **Run it's Tap Rules come under two headings while a source is open,** the source's and **Your own rules**, so rules you saved earlier never look
+  like part of it.
+- **Acme Solar in a browser, as starter code.** `/logictapcraft/demo/` is a loan application with one tap in it: pick a lender and a
+  checklist says everything still needed, each line a link to its place on the page; switch Tapcraft off and nothing does. Each save of the application runs the
+  rules too, for demonstration only: in production, run them where something is decided. **Behind the scenes**,
+  under it, shows the rules, the values they read and the engine's log for the lender just picked. It runs on the demo's files alone
+  (`public/demo/solar-application/`). It opens on its Loan tab, where lenders are compared and picking one is the next step. On a page of yours, `mountSolarDemo(root, { config, hits })`
+  takes your LogicTapcraft configuration and your way to record each run.
+- **Collapse all, in Behind the scenes.** A button above and below the rules closes every open rule; one above and below the engine's log closes
+  every open Detail.
+- **The demo's handoff, with Tapcraft on and off.** Acme Solar hands the application to Closing, who draw up the contract: on, whatever is missing stops it there; off, it
+  goes, and comes back three days later with the same list.
+- **Messages shown safely, to copy:** `evaluation-message.js` lets a rule's message hold a link, a little emphasis and a value of the data, and keeps an
+  author's slip (an open tag, a script, a list where a name was meant) from spoiling the page.
+- **A demo rule that reads who is signed in.** Acme Solar's staff directory is a data source, `person`: over what that person may approve, the rule
+  stops and names who they report to. A pattern to copy: tap the user directory you already keep, and a change to a team changes the answer with no
+  edit to a rule.
+- **A dashboard for a sales manager, as starter code.** On Acme Solar, sign in as Morgan: the application waiting, whose it is to approve and
+  to move to Closing answered live by the rules, and what holds the team's applications up most (sample numbers). It only reads: setting the rules is someone else's job
+  (`public/demo/solar-application/dashboard.js`).
+- **A demo rule for who may take a step.** At Acme Solar only the sales manager moves a loan to Closing before its certified appraisal is in: the staff
+  directory lists what each person may move, and one `in_set` reads it, so a promotion there changes no rule.
+- **A demo rule for "this, or else that".** Acme Solar's lenders want a certified appraisal first, or start on the county's tax appraisal while it is on its
+  way, as each lender's setting says: one rule applies while the certified appraisal is blank, the next once it is not. A pattern to copy, since a rule can't
+  say *or* across two fields.
+- **Behind the scenes is a file of its own,** `public/demo/behind-the-scenes.js`: give it your page's `module.json`, its rules and each run, and it
+  shows them the same way.
+- **A pop-up that shows an evaluation, to copy and change:** `evaluation-notice.js` beside that page lists what stopped, what warned and what
+  could not be checked, in your rules' own words. It is the demo's, not the engine's.
+
+### Changed
+
+- **The PHP configuration template starts with nothing to install:** the rules, the Practice Lane, the cache and the log are files under `storage/`,
+  and MySQL and Redis are ready in comments. It started on MySQL, with the Practice Lane off. A config you already copied is untouched.
+- **The package's tests are now one check, for the one thing you write: a data source.** It is in `testing/data-source/`, with an example to copy (a source,
+  its fixtures, the check filled in and a unit test) and a `README.md`. **Change the `use` lines of your tests:** `DataSourceContractTestCase`,
+  `CallerTrustContractTestCase` and `ShelvedSourceContractTestCase` are now under `LogicTapcraft\Testing\DataSource\`, and `Support\TestHelpers` and
+  `Support\RecordingLogger` under `LogicTapcraft\Testing\DataSource\Support\`. Change the path too where a script names `testing/phpunit.xml.dist`: it is
+  `testing/data-source/phpunit.xml.dist`.
+- **`logictapcraft-benchmark` times rule cases when you name a rules folder.** With none named it times sets of 1 to 999 copies of one rule, and the
+  file store, as before; it no longer times the package's own five rules, which said nothing of yours.
+- **The examples in the editor's help and in a refusal's words are the demo's.** They read `["LEASED", "FINANCED"]` where they read
+  `["SICK", "VACATION"]`; what is accepted and refused is the same. If a test of yours compares those texts, change the words there.
+- **No sample speaks of time off, an office's policy or its closed days any more.** The docs and the messages that show how criteria
+  is written read a loan and its lender: `{{ lender.max_amount }}`, where they said `{{ policy.max_days }}`. What is accepted and refused is the same.
+  If a test of yours compares those messages, change the words there.
+- **The docs' samples tell Acme Solar's story,** a loan application, in place of a time-off request.
+- **Quick Start's demo is Acme Solar, on its own data.** It opens Rosa Whitaker's loan application with a lender picked, in place of the Time Off
+  Request rules on guessed values. Rules of your own at the lane's `demo` option still get a guess for each value.
+- **The terminal demo is Acme Solar, a solar installer's finance desk.** `vendor/bin/logictapcraft-demo` shows what happens when a lender is
+  picked for a loan application: everything to fix at once, by that lender's own settings. Its rules, its data and the cases both
+  engines are held to ship as files to copy (`public/demo/solar-application/`, `public/demo/data/`).
+- **Every student has the Practice Lane to themselves.** Rules were shared: everyone saw, numbered and changed one set. Now each user's rules are
+  their own, as their data already was, in the list, Run it, history and hits. A practice store of your own implements
+  `StudentRulesInterface`, and a practice data store has `delete()` in place of `attachRule()`. `JsonFilePracticeDataRepository` no longer takes the
+  rules, nor `PracticeDataRepository` a rule table's name.
+- **A MySQL practice store needs its tables changed;** your rules' own database works as it is. Make the practice database again from the schema
+  file, or keep its rules, each given to whoever saved it last:
+
+  ```sql
+  ALTER TABLE logictapcraft_rule
+    DROP FOREIGN KEY logictapcraft_practice_data_owns,
+    DROP COLUMN practice_data_id,
+    ADD COLUMN student_email varchar(255) NOT NULL DEFAULT '',
+    DROP KEY type_area_sequence,
+    ADD UNIQUE KEY type_area_sequence (type, area, student_email, sequence),
+    ADD KEY student_email (student_email);
+  UPDATE logictapcraft_rule SET student_email = updated_by;
+  ```
+
+  In a file store, a practice rule saved before this has no student and shows in no one's lane: delete the file to start clean, or add each rule's
+  `student_email`.
+- **The Practice Lane's Import a rule is now Import a rule from JSON,** so the button says what it takes: one rule, as Export writes it.
+- **The Practice Lane's Rules from is now Quick Start,** and can call each source by its full name: give the lane `sourceNames`, and a newcomer reads
+  *US Centers for Disease Control and Prevention (CDC)*, not *CDC*. Without it, each goes by its provider as before.
+- **Quick Start lists the common sources alone.** Each pick replaces the last, and your own rules and data stay beside it: there is
+  no Personal choice to go back to. Transfer a copy and an import leave the source open.
+- **Transfer a copy takes a Tapcraft Source's rules alone.** It also put the source's values into the student's own data, where the old copies would then be used in
+  place of the source's fresh ones. The rules read the source's values while it is picked in Quick Start, and changes made to those values stay in
+  the sandbox. `sandbox_transfer` no longer answers `data`, and `PracticeCopies::transfer()` takes data only when it is to be kept.
+- **The DataSource Editor shows each value's name whole,** on a line of its own. Long names were cut off and looked alike.
+- **The Practice Lane says what a pick in Quick Start is doing.** A line under the picker shows a spinner while a source is read, and says why when
+  it can't be opened; both were small print in Run it, or nothing. The open sandbox says what data came with it, and the DataSource Editor names
+  the sandbox it is on.
+- **A Tapcraft Source picked with no copy to read is refreshed by the pick itself,** when you gave the lane a `refresh` address. **Refresh** is offered
+  only if that fails. `openDataSource()` takes `of`, whose sandbox the data is.
+- **Cancel in the Rule Editor asks before it drops unsaved changes,** as switching rules already did. With nothing changed it closes at once.
+
+### Removed
+
+- **The tests that check our code no longer ship:** the demo's, the Practice Lane's, and the checks of a rule store, its history, rule hits and a host's
+  wiring (`RuleStoreContractTestCase`, `RuleRepositoryContractTestCase`, `RuleWriteConflictContractTestCase`, `RuleHistoryContractTestCase`,
+  `RuleHitsContractTestCase`, `WiringContractTestCase`, `Support\InMemoryRuleRepository`). `RuleCasesTestCase` and `TapcraftSourceContractTestCase` ship with
+  Tapcraft Sources. If a test of yours extends one of the others, keep your copy of it from `0.2.0-beta.6`.
+- **`examples/`.** Its five rules were ours to test with. `vendor/bin/logictapcraft-cases <your rules folder>` works as before, and each Tapcraft Source ships
+  a rules folder to copy (`fixtures/`).
+- **The sample sources `OfficeScopedSource` and `OfficeClosureSource`.** The [data sources](docs/reference/data-sources.md) page shows both patterns. If your code uses
+  either class from the package, copy it into your project first.
+- **The Time Off Request demo.** `/logictapcraft/demo/` opens Acme Solar instead. Gone with it: `public/modules/`, its `index.json` included (a demo's
+  screen is now in the demo's own folder, `public/demo/solar-application/`), `mountDemo()`
+  (`public/demo/demo.js`), its data files, and the PHP classes `Demo\HeadlessDemo` and `Demo\RecurringScheduleSource`. If you mounted the form, use
+  `mountSolarDemo()`, or keep your copy of its files from `0.2.0-beta.6`. The demo's data sources now come from `Demo\SolarDemo::sources()`.
+
+### Fixed
+
+- **`logictapcraft-cases --record` fails when a results file can't be written.** It said `recorded` and `RULE CASES OK` with nothing saved, in a read-only
+  folder for one. It now names the file and exits 1, and `RuleCases::record()` answers `false`.
+- **The Practice Lane's demo runs every check.** A list a rule's `in_set` or `not_in_set` names started as blank text, so
+  the check always dropped out; it now starts as an empty list. A value you already hold is kept: remove its row in the DataSource Editor, then
+  import the rules again.
+- **The Practice Lane says what the demo's sandbox runs on:** a guess for each value its rules read, not the demo's own data.
+- **A refused save's red notice goes once the rule is saved.** It stayed up beside "Rule 1 saved."
+
 ## [0.2.0-beta.6] - 2026-12-24
 
 ### Added
@@ -351,7 +577,8 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.6...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.9...HEAD
+[0.2.0-beta.9]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.9
 [0.2.0-beta.6]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.6
 [0.2.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.4
 [0.2.0-beta.3]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.3

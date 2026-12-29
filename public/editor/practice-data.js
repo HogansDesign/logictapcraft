@@ -11,7 +11,8 @@
  * {practice}/data). The author never types JSON.
  *
  * The pure parts are exported: rowsFrom(), a saved data source read back into rows; buildData(), rows
- * into the data; readValue() and checkKey(), one value and one key; stubData(), the rows a rule's import adds.
+ * into the data; readValue() and checkKey(), one value and one key; stubData(), the rows a rule's import adds;
+ * mix(), several sources as the one the rules read.
  */
 import { DOCS, docsLink, el, modal } from './dom.js';
 import { toNumber } from '../js/engine/values.js';
@@ -121,11 +122,37 @@ export function buildData(rows) {
     return { data, errors };
 }
 
+/** A record of fields: an object that is no list. */
+const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Several data sources as the one the rules read: { data, over }. Field by field, the first given to hold a path keeps it, so
+ * the student's own data, given first, stands in for a source's. over: each path a later one held with another value.
+ *
+ * @param {Array<{data: object}>} parts
+ */
+export function mix(parts) {
+    const data = {};
+    const over = [];
+    const add = (into, from, prefix) => {
+        for (const [key, value] of Object.entries(from)) {
+            const path = prefix ? `${prefix}.${key}` : key;
+            if (!Object.hasOwn(into, key)) put(into, key, structuredClone(value));
+            else if (isRecord(into[key]) && isRecord(value)) add(into[key], value, path);
+            else if (JSON.stringify(into[key]) !== JSON.stringify(value)) over.push(path);
+        }
+    };
+    for (const part of parts) add(data, part.data, '');
+    return { data, over };
+}
+
 /** The kind of value an operator reads, the guess stubData() makes from it. */
 const NUMERIC = ['num_>', 'num_>=', 'num_<', 'num_<=', 'num_=', 'num_!=', 'between', 'outside'];
 const DATED = ['date_tolerance', 'days_from_today_>=', 'days_from_today_<=', 'day_of_month_<='];
 /** The string operators whose criteria holds values the data may hold: the first one passes the check. */
 const MATCHED = ['str_=', 'in_set'];
+/** The operators whose criteria is a set: a reference in it must hold a list. */
+const SETS = ['in_set', 'not_in_set'];
 
 /** A rule's or sub-rule's criteria as its entries: stored text read as JSON, a list as it is, else none. */
 function entries(criteria) {
@@ -141,9 +168,11 @@ function entries(criteria) {
  * value the rule and its sub-rules read (each target and depends path, each {{ }} reference in criteria),
  * typed by what its operator reads. A guess, never the real thing: a number is the check's first number (0
  * when it has none), a date today, is_true and is_false their yes and no, is_empty Empty, str_= and in_set
- * their first value, any other text empty. A reference reads as a number for a number or date operator (a
- * date's criteria counts days), else as text. The first rule to name a path decides its row; a path that is
- * not source.field, or that clashes with one already named, is left out.
+ * their first value, a set with none to give "a value", any other text empty. A reference reads as a number for
+ * a number or date operator (a date's criteria counts days), as a list of one for a set (a KEPT row; never [], which
+ * drops the rule): "a value" for in_set, "another value" for not_in_set, so each passes; else as text. The first rule to
+ * name a path decides its row; a path that is not source.field, or that clashes with one already named, is
+ * left out.
  *
  * @param {Array<object>} rules rules in stored form, sub_rule and reaction lists or JSON text
  * @param {Date} [today]
@@ -170,11 +199,12 @@ export function stubData(rules, today = new Date()) {
         else if (operator === 'is_false') row = ['YESNO', 'no'];
         else if (operator === 'is_empty') row = ['EMPTY', ''];
         else if (operator === 'exists') row = ['TEXT', 'a value'];
-        else row = ['TEXT', MATCHED.includes(operator) && literal.length ? String(literal[0]) : ''];
+        else if (MATCHED.includes(operator) && literal.length) row = ['TEXT', String(literal[0])];
+        else row = ['TEXT', SETS.includes(operator) ? 'a value' : ''];
         for (const path of Array.isArray(paths) ? paths : entries(paths)) add(path, ...row);
         for (const v of list) {
             const ref = typeof v === 'string' ? REFERENCE.exec(v) : null;
-            if (ref) add(ref[1], ...(NUMERIC.includes(operator) || DATED.includes(operator) ? ['NUMBER', '0'] : ['TEXT', '']));
+            if (ref) add(ref[1], ...(NUMERIC.includes(operator) || DATED.includes(operator) ? ['NUMBER', '0'] : SETS.includes(operator) ? ['KEPT', operator === 'in_set' ? '["a value"]' : '["another value"]'] : ['TEXT', '']));
         }
     };
     for (const rule of rules) {
@@ -216,7 +246,8 @@ export function rowsFrom(data, prefix = '') {
 
 export class DataEditor {
     /** @param {Array<{key: string, type: string, text: string}>} rows */
-    constructor(rows) {
+    constructor(rows, of = null) {
+        this.of = of;   // whose data it is: a source's name, or null, the student's own
         this.list = rows.map(row => ({ ...row }));
         this.root = el('div', { class: 'ltc-data-editor' });
     }
@@ -236,7 +267,7 @@ export class DataEditor {
         this.preview = el('pre', { class: 'ltc-data-json', tabindex: 0, role: 'region', 'aria-label': 'The Practice Data Source, as JSON' });
         this.root.replaceChildren(
             el('div', { class: 'ltc-row-between ltc-data-head' },
-                el('h4', {}, 'Your data'),
+                el('h4', {}, this.of === null ? 'Your data' : `${this.of}'s data`),
                 el('button', { class: 'ltc-btn ltc-btn-sm', type: 'button', onclick: () => this.add() }, '+ Add a value')),
             el('p', { class: 'ltc-help-text' }, 'One value per field, written source.field. Pick its type. Empty is a field that holds nothing: a rule that reads it drops out.'),
             // The rows and the data they build, side by side: each value beside what the engine reads.
@@ -244,7 +275,7 @@ export class DataEditor {
                 this.dataRoot,
                 el('div', { class: 'ltc-data-source' },
                     el('h4', {}, 'Practice Data Source'),
-                    el('p', { class: 'ltc-help-text' }, 'What the engine reads: the data built from your values, one record per source. Run it sends exactly this to both engines.'),
+                    el('p', { class: 'ltc-help-text' }, 'What both engines read of it: the data built from these values, one record per source.'),
                     this.preview)));
         this.renderRows();
         return this.root;
@@ -262,6 +293,7 @@ export class DataEditor {
                     TYPES.map(([type, label]) => el('option', { value: type, selected: type === row.type }, label))),
             el('button', { class: 'ltc-btn ltc-btn-sm ltc-data-remove', type: 'button', 'aria-label': `Remove value ${i + 1}`, onclick: () => this.remove(row) }, '×'),
             el('span', { class: 'ltc-error ltc-data-error', id: `ltc-data-error-${i}` }))));
+        if (this.list.length === 0) this.dataRoot.append(el('p', { class: 'ltc-muted ltc-data-none' }, 'No values yet. + Add a value starts one, and an import adds each value its rules read.'));
         this.changed();
     }
 
@@ -332,17 +364,18 @@ export class DataEditor {
  * waits while a row is wrong, naming how many; it sends the data (POST {practice}/data) and calls
  * onSaved with the data source as saved.
  *
- * @param {{data: object, save: function(object): Promise<{ok: boolean, body: object}>, onSaved: function(object): void, docs?: string|false}} options
- *        docs: the docs' address, with a {page} slot (false: no links)
+ * @param {{data: object, save: function(object): Promise<{ok: boolean, body: object}>, onSaved: function(object): void, docs?: string|false, of?: string|null}} options
+ *        docs: the docs' address, with a {page} slot (false: no links); of: whose sandbox the data is, named in the
+ *        modal (null: the student's own)
  */
-export function openDataSource({ data, save, onSaved, docs = DOCS }) {
-    const editor = new DataEditor(rowsFrom(data));
+export function openDataSource({ data, save, onSaved, docs = DOCS, of = null }) {
+    const editor = new DataEditor(rowsFrom(data), of);
     const status = el('p', { class: 'ltc-help-text ltc-data-status', role: 'status' });
     const body = el('div', { class: 'ltc-modal-body' },
-        el('p', { class: 'ltc-help-text' }, 'The data your practice rules run on. Change a value, add your own, then Save. Run it uses what is saved. ',
+        el('p', { class: 'ltc-help-text' }, `${of === null ? 'The data your practice rules run on' : `The data of ${of}'s sandbox, which its rules run on`}. Change a value, add your own, then Save. Run it uses what is saved. `,
             docsLink(docs, 'guides/practice-lane#the-practice-lane-datasource')),
         editor.render(), status);
-    return modal('Practice Lane DataSource', body, (close) => [
+    return modal(of === null ? 'Practice Lane DataSource' : `Practice Lane DataSource: ${of}`, body, (close) => [
         el('button', { class: 'ltc-btn', type: 'button', onclick: close }, 'Close'),
         el('button', { class: 'ltc-btn ltc-btn-primary', type: 'button', onclick: async () => {
             const { data: built, errors } = editor.data();

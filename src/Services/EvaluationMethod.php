@@ -337,7 +337,7 @@ final class EvaluationMethod
 
     private function inSet(mixed $values, mixed $criteria): bool
     {
-        // Compared as text. A field that is there and holds nothing is sought as nothing.
+        // Compared as text. A field that holds nothing never gets here: the rule has already dropped out, naming it.
         $item = $this->setItem($values);
         $set = $this->comparisonSet($criteria, 'in_set');
         return $set !== null && Values::includes($set, $item);
@@ -571,13 +571,14 @@ final class EvaluationMethod
 
     /**
      * The members a set's reference, "{{ source.field }}", gives: the items of the list it holds, at any
-     * depth; none for []. Every reference must be a list: one that is not in the data drops the rule
-     * naming the path (field_missing), one that holds an object, or a list with one in it, too
+     * depth. Every reference must be a list with something in it: one that is not in the data drops the rule
+     * naming the path (field_missing), one that holds nothing ([], null, "", a list of only those) does too, as
+     * a bound's does (UnreadableBoundException, blank_reference), one that holds an object, or a list with one in it, too
      * (field_not_a_value), one that holds anything else but a list was no set (field_not_a_set), and one
      * that holds a number outside Values::isTextSafeNumber() is out of range (field_number_out_of_range).
      *
      * @return list<mixed>
-     * @throws MissingFieldException|LogicTapcraftEngineError
+     * @throws MissingFieldException|UnreadableBoundException|LogicTapcraftEngineError
      */
     private function referenceMembers(string $path): array
     {
@@ -585,6 +586,9 @@ final class EvaluationMethod
             throw new MissingFieldException([$path]);
         }
         $resolved = $this->getPropertyByPath($path)[0] ?? null;
+        if (Values::blank($resolved)) {
+            throw new UnreadableBoundException($path);
+        }
         self::refuseObjectAt($path, $resolved);
         if (!is_array($resolved)) {
             throw LogicTapcraftEngineError::notASet([$path]);
@@ -597,8 +601,8 @@ final class EvaluationMethod
 
     /**
      * The set in_set / not_in_set compare with. Each criteria entry is a nested list, a reference to a
-     * list (its items), or a literal. A set with no members is a set: nothing is in it. Null (and
-     * logged) when criteria isn't a list.
+     * list (its items), or a literal. It is never empty: Rule refuses [], and an empty reference drops the
+     * rule. Null (and logged) when criteria isn't a list.
      *
      * @return list<mixed>|null
      */

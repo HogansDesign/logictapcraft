@@ -16,15 +16,14 @@ use LogicTapcraft\Services\Values;
 use JsonException;
 use Psr\Log\NullLogger;
 use stdClass;
-use Throwable;
 
 /**
  * Your rules, tested from their files: a rules folder read as Tap Rules with their cases, each case run
- * on its whole set and held to what it expects and to its full result, recorded once. RuleCasesTestCase runs it
- * in your PHPUnit suite; public/testing/ruleCases.js runs the same files through the JS engine.
+ * on its whole set and held to what it expects and to its full result, recorded once. vendor/bin/logictapcraft-cases
+ * runs it (RuleCasesCommand); public/testing/ruleCases.js runs the same files through the JS engine.
  *
  *     rules/
- *     ├── APPROVED-01-max-days/rule_definition.json           one folder per rule, as you deliver it
+ *     ├── APPROVED-01-max-amount/rule_definition.json           one folder per rule, as you deliver it
  *     ├── cases/STATUS/APPROVED.json                          the set's cases
  *     └── results/STATUS/APPROVED.json                        every case's full result, recorded
  *
@@ -106,24 +105,19 @@ final class RuleCases
 
     /**
      * One case's result: its set, run through the PHP engine on the case's data at its today (noon UTC),
-     * the sources it names unavailable, $handlers handed each triggered call. Null when the engine throws.
+     * the sources it names unavailable, $handlers handed each triggered call.
      *
      * @param array<string, callable(array<string, mixed>, array<string, mixed>): void> $handlers
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    public function result(string $set, string $name, array $handlers = []): ?array
+    public function result(string $set, string $name, array $handlers = []): array
     {
-        $decide = $this->decision($set, $name, $handlers);
-        try {
-            return $decide();
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->decision($set, $name, $handlers)();
     }
 
     /**
      * One case's decision, ready to make: each call builds the engine over the set and the case's data and
-     * evaluates, as result() does, a throw left to the caller. vendor/bin/logictapcraft-benchmark times it.
+     * evaluates, as result() does. vendor/bin/logictapcraft-benchmark times it.
      *
      * @param array<string, callable(array<string, mixed>, array<string, mixed>): void> $handlers
      * @return Closure(): array<string, mixed>
@@ -143,16 +137,13 @@ final class RuleCases
 
     /**
      * What a result shows of what a case's expect states: the verdict, passed per rule evaluated, the
-     * reason of each rule dropped, and each reaction triggered as one line. A throw is ['throws' => true].
+     * reason of each rule dropped, and each reaction triggered as one line.
      *
-     * @param array<string, mixed>|null $result
+     * @param array<string, mixed> $result
      * @return array<string, mixed>
      */
-    public static function expectOf(?array $result): array
+    public static function expectOf(array $result): array
     {
-        if ($result === null) {
-            return ['throws' => true];
-        }
         return [
             'success' => $result['success'],
             'conclusion_by' => $result['conclusion_by'],
@@ -185,7 +176,7 @@ final class RuleCases
     /**
      * The set's results file as record mode writes it, from these results (case name => result or null):
      * each case's name and whole result, the call receipts lifted out beside it (one per reaction, null
-     * for one with none; left out when no reaction has any), or `throws`. Two spaces a level, as the JS
+     * for one with none; left out when no reaction has any). Two spaces a level, as the JS
      * check writes JSON.
      *
      * @param array<string, array<string, mixed>|null> $results
@@ -293,7 +284,8 @@ final class RuleCases
 
     /**
      * Every case's whole result is the one recorded, to the byte. With $record, writes each set's results
-     * file instead (record mode), naming each in $recorded; it still fails on a broken folder.
+     * file instead (record mode), naming each in $recorded; it still fails on a broken folder,
+     * and on a file it could not write.
      *
      * @param array<string, array<string, array<string, mixed>|null>> $results results()
      * @param list<string> $recorded the results files written, filled in record mode
@@ -305,11 +297,15 @@ final class RuleCases
             return self::check(self::CHECKS[2], self::BROKEN);
         }
         $changed = [];
+        $unwritten = [];
         foreach ($this->sets() as $set) {
             $file = $this->resultsFile($set, $results[$set] ?? []);
             if ($record) {
-                $this->record($set, $file);
-                $recorded[] = $this->resultsPath($set);
+                if ($this->record($set, $file)) {
+                    $recorded[] = $this->resultsPath($set);
+                } else {
+                    $unwritten[] = "{$set}: " . $this->resultsPath($set);
+                }
                 continue;
             }
             if ($this->recorded($set) === null) {
@@ -323,6 +319,9 @@ final class RuleCases
             if ($differs === [] && $this->recorded($set) !== $file) {
                 $changed[] = "{$set}: " . $this->resultsPath($set) . ' holds its cases in another order, or more: record it again';
             }
+        }
+        if ($unwritten !== []) {
+            return self::check(self::CHECKS[2], "Results files that could not be written (is the folder read-only?):\n" . implode("\n", $unwritten));
         }
         return self::check(self::CHECKS[2], $changed === [] ? '' : 'Results that are not the ones recorded (a change on purpose: record again with '
             . self::RECORD . "=1 and review the diff):\n" . implode("\n", $changed));
@@ -375,25 +374,23 @@ final class RuleCases
         return getenv(self::RECORD) === '1';
     }
 
-    /** Writes the set's results file (record mode). */
-    public function record(string $set, string $file): void
+    /** Writes the set's results file (record mode): false when it could not be written. */
+    public function record(string $set, string $file): bool
     {
         $path = $this->resultsPath($set);
-        if (!is_dir(dirname($path))) {
-            mkdir(dirname($path), 0777, true);
+        // Silenced: a disk that refuses is answered false, and recordCheck() names the file.
+        if (!is_dir(dirname($path)) && !@mkdir(dirname($path), 0777, true)) {
+            return false;
         }
-        file_put_contents($path, $file);
+        return @file_put_contents($path, $file) === strlen($file);
     }
 
     /**
-     * @param array<string, mixed>|null $result
+     * @param array<string, mixed> $result
      * @return array<string, mixed>
      */
-    private static function entry(string $name, ?array $result): array
+    private static function entry(string $name, array $result): array
     {
-        if ($result === null) {
-            return ['name' => $name, 'throws' => true];
-        }
         $handled = [];
         foreach ($result['reactions'] as $i => $reaction) {
             $handled[] = $reaction['handled'] ?? null;

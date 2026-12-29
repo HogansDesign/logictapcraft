@@ -1,0 +1,33 @@
+{
+  "morgan": {
+    "email": "morgan@acme-solar.example",
+    "name": "Morgan",
+    "title": "sales manager",
+    "reports_to": "dana@acme-solar.example",
+    "approves_up_to": 100000,
+    "moves_to_closing": [
+      "certified appraisal",
+      "tax appraisal"
+    ]
+  },
+  "luis": {
+    "email": "luis@acme-solar.example",
+    "name": "Luis",
+    "title": "sales agent",
+    "reports_to": "morgan@acme-solar.example",
+    "approves_up_to": 50000,
+    "moves_to_closing": [
+      "certified appraisal"
+    ]
+  },
+  "priya": {
+    "email": "priya@acme-solar.example",
+    "name": "Priya",
+    "title": "sales agent",
+    "reports_to": "morgan@acme-solar.example",
+    "approves_up_to": 25000,
+    "moves_to_closing": [
+      "certified appraisal"
+    ]
+  }
+}
