@@ -10,7 +10,7 @@ namespace LogicTapcraft\Cases;
 /**
  * The rule cases check with PHP alone, no PHPUnit: vendor/bin/logictapcraft-cases.
  *
- *   vendor/bin/logictapcraft-cases rules/              checks every case, as RuleCasesTestCase does
+ *   vendor/bin/logictapcraft-cases rules/              checks every case
  *   vendor/bin/logictapcraft-cases --record rules/     records each set's results, and checks every expect
  *
  * It prints the same report as the JS check's formatReport() and exits 0 when every check passes, 1

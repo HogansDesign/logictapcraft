@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 23:51:40 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -45,9 +45,9 @@ already run. Every message is fixed text, and what varies is in the context. Han
 class `$services->logger($yours)`; what it writes with [debug](php-config.md#debug) off and on, and every
 line, are in [PHP configuration](php-config.md#the-log-lines). Its dependencies are two interface-only
 standards, `psr/log` (PSR-3) and `psr/simple-cache` (PSR-16). Host plumbing (the database connection, the
-cache, the file log) is yours.
+cache, the file log) is yours, or the starter pieces in [`backend/`](php-config.md#the-backend).
 
-All of `src/` is the stable API; the starter code is outside it
+All of `src/` but `src/Access/` is the stable API; that and the starter code outside it are yours to change
 ([Getting Started: PHP § 6](../getting-started/php.md#6-whats-ready-made-and-whats-starter-code)). The rule
 stores are [below](#the-rule-stores); the Rule Editor's server side is
 [Rule Manager](../guides/rule-manager.md#the-editor-as-shipped), rule administration
@@ -60,7 +60,7 @@ src/
 │                               TapRulesController (tap-rules), HitsController (hits: a page's run recorded),
 │                               EditorController (rules, operators, save, history, delete, deploy, redeploy, hits),
 │                               RuleApiController (rules, rule, operators, health), PracticeController (the
-│                               Practice Lane's routes), PracticeDataController (its data source: data, import),
+│                               Practice Lane's routes), PracticeDataController (its data source: data, import, reset),
 │                               PracticeSourcesController (the Tapcraft Sources: sources, source),
 │                               PracticeSandboxController (the sandbox: sandbox, sandbox_data, sandbox_evaluate,
 │                               sandbox_transfer)
@@ -77,13 +77,16 @@ src/
 │                               JsonFileRuleRepository (one JSON file), ArrayRuleRepository (their placement rules);
 │                               WriteConflictException (a write another one met: the one failure to try again);
 │                               RuleHistoryInterface (each rule's origin and last 50 revisions: both stores keep it);
+│                               StudentRulesInterface (a practice store, each student's rules apart: both stores are one),
+│                               StudentRules (one student's view of a file store);
 │                               PracticeDataRepositoryInterface, PracticeDataRepository (MySQL), JsonFilePracticeDataRepository,
 │                               PracticeData (the Practice Lane's data source)
 ├── Config/                     LogicTapcraftConfig (the PHP configuration), Services (what it names, built)
 ├── Hits/                       RuleHitsInterface (where each run is recorded), Run (one evaluation as recorded: its verdict,
 │                               its times, a Hit per parent rule read once from the result, which it never keeps), Hit, RuleHitRepository (MySQL),
 │                               NoRuleHits (records nothing); PurgeFailedException (the run kept, the old ones not cleared); RuleHitsReportInterface (what the hits say over the last days:
-│                               the Rule Editor's report), RuleHitRepository its MySQL answer
+│                               the Rule Editor's report), RuleHitRepository its MySQL answer; StudentHitsInterface (the hits on one student's
+│                               practice rules)
 ├── Access/                     AccessControlInterface (the host's ACL plugs in here), ConfiguredAccessControl (starter), Gate
 ├── Editor/                     RuleSaver (a rule saved or deleted as the Rule Editor does it: every controller that writes
 │                               rules calls it), RuleRefused (its refusal: status, message, code, field errors),
@@ -96,8 +99,7 @@ src/
 ├── Benchmark/                  what Tapcraft costs on your machine (bin/logictapcraft-benchmark)
 ├── DataSources/                DataSourceInterface, FileDataSource, MemoryCache, FileCache
 │   └── Common/                 ShelvedSource, Feed (you implement); ShelvedSourceBase (you extend); Refresher, Shelf, Breaker, Tuning
-├── Demo/                       DemoServer (browser demo), HeadlessDemo (bin/logictapcraft-demo; sources()) and
-│                               RecurringScheduleSource (see guides/demo.md)
+├── Demo/                       SolarDemo (bin/logictapcraft-demo; the demo's sources()); DemoServer (browser demo)
 └── Exceptions/                 LogicTapcraftException (the interface), InvalidRule, LogicTapcraftEngineError,
                                 UnreadableBoundException, MissingFieldException, BlankFieldException,
                                 DataSourceException, CacheKeyException
@@ -191,7 +193,7 @@ handed, since their transactions rely on a failed statement throwing: give them 
 if the rest of your code expects another error mode. Each takes its table names after the connection,
 for tables of your own naming: `new RuleRepository($pdo, ruleTable: 'logictapcraft_rule', operatorTable:
 'logictapcraft_operator', historyTable: 'logictapcraft_rule_history')`, `new PracticeDataRepository($pdo, dataTable:
-'logictapcraft_practice_data', ruleTable: 'logictapcraft_rule')`, those names the defaults. A name of anything but
+'logictapcraft_practice_data')`, those names the defaults. A name of anything but
 letters, digits and `_` is refused when the repository is built (`Invalid table name: …`). The schema file's
 triggers, functions and procedures name the tables too: rename a table there as well, or history and the
 triggers' checks read the default names.
@@ -305,11 +307,11 @@ The package needs no cache library.
 
 **`DataSources/FileDataSource`** is a ready-made source: a folder of JSON or CSV files (a header row,
 then one record per row), the file chosen by the request, e.g.
-`new FileDataSource('holidays', '/srv/hr/calendars', 'holidays-{office}.json')`. With a **record key**,
+`new FileDataSource('appraisal', '/srv/data/appraisals', 'appraisal-{application}.json')`. With a **record key**,
 one JSON file is the whole source, its records by key (`{"diego": {…}, "priya": {…}}`), and the answer
 is the record the request's key names:
-`new FileDataSource('employee', '/srv/hr', 'employee.json', recordKey: 'foreign_key')`. Its answers are
-cached for 300 seconds (`getCacheTTL()`); pass `ttlSeconds` to keep them longer or shorter.
+`new FileDataSource('person', '/srv/data', 'person.json', recordKey: 'foreign_key')`. Its answers are
+cached for 300 seconds (`getCacheTTL()`), so an edit to a file can take five minutes to show; pass `ttlSeconds` to keep them longer or shorter.
 
 | A file of records | Answers |
 |---|---|
@@ -329,8 +331,8 @@ read record by record: a quoted cell keeps its commas, line breaks and doubled q
 line ends at `\n`, `\r\n` or `\r`, and one that is empty or only spaces is skipped; a header that
 names a column twice or leaves one unnamed (each column is a field a rule reads by its name, and one
 would be lost), a row whose cell count is not the header's, or a quote that never closes, is
-`invalid_data_format`, naming the column or the row (counted by record); every cell is text, kept as written. A host's own sources (an HR system's
-endpoint, a payroll database) implement the interface; one on a service outside your organization implements
+`invalid_data_format`, naming the column or the row (counted by record); every cell is text, kept as written. A host's own sources (an appraiser's
+endpoint, a loan database) implement the interface; one on a service outside your organization implements
 `DataSources/Common/ShelvedSource`, so a tap reads a copy and never waits
 ([data sources](data-sources.md#a-source-on-someone-elses-service)).
 
@@ -363,7 +365,7 @@ The PHP port answers with data and does nothing else. The code that asked decide
 means (refuse the save, hold the record, carry on).
 
 ```text
-1. Load the data       DataSourceService::load('employee', …), ::load('policy', …)   the systems of truth
+1. Load the data       DataSourceService::load('person', …), ::load('lender', …)     the systems of truth
 2. Get the Tap Rules   the rules for one (type, area)                               rules depend on the data
 3. Evaluate            new LogicTapcraftService(…, $rules, $data, unavailable: $why, loaded: $names)->runEvaluation()
                        $rules: Rule objects or stored rows; $why: the sources step 1 could not have;

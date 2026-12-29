@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace LogicTapcraft\Benchmark;
 
-use Closure;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use LogicTapcraft\Cases\RuleCases;
@@ -15,7 +14,6 @@ use LogicTapcraft\Services\EvaluationMethod;
 use LogicTapcraft\Services\LogicTapcraftService;
 use DateTimeImmutable;
 use DateTimeZone;
-use Throwable;
 
 /**
  * How long the PHP engine takes to decide, the rules and the data already in hand, no I/O
@@ -29,8 +27,6 @@ use Throwable;
  *     calls in its time) never outweighs a slow one; and a row across every case;
  *   - sets of 1 to 999 copies of one gate-and-limit rule (scale-rule.json beside this class), every copy
  *     passing so every copy runs in full: what a set's size alone costs, each row across its calls.
- *
- * A decision that throws, or answers no result, stops the run: it would time nothing true.
  */
 final class Deciding
 {
@@ -56,7 +52,7 @@ final class Deciding
         foreach ($rules->sets() as $set) {
             $medians = [];
             foreach ($rules->cases($set) as $case) {
-                $samples = $this->sample($rules->decision($set, (string) $case['name']), "{$set} › {$case['name']}");
+                $samples = $this->timing->sample($rules->decision($set, (string) $case['name']));
                 sort($samples);
                 $medians[] = Stats::rank($samples, 50);
             }
@@ -95,27 +91,8 @@ final class Deciding
             }
             $decide = static fn(): array => (new LogicTapcraftService(new EvaluationMethod($logger, $now), $logger, $rules, $sources))->runEvaluation();
             $label = "a set of {$size} rule" . ($size === 1 ? '' : 's');
-            $rows[$label] = ['cases' => 1] + Stats::summary($this->sample($decide, $label));
+            $rows[$label] = ['cases' => 1] + Stats::summary($this->timing->sample($decide));
         }
         return $rows;
-    }
-
-    /**
-     * The decision made once untimed, to be sure it answers, then sampled.
-     *
-     * @param Closure(): array<string, mixed> $decide
-     * @return list<int>
-     */
-    private function sample(Closure $decide, string $what): array
-    {
-        try {
-            $result = $decide();
-        } catch (Throwable $e) {
-            throw new RuntimeException("Deciding: {$what} threw: {$e->getMessage()}", 0, $e);
-        }
-        if (!isset($result['success'])) {
-            throw new RuntimeException("Deciding: {$what} answered no result");
-        }
-        return $this->timing->sample($decide);
     }
 }

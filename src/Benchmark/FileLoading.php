@@ -87,22 +87,22 @@ final class FileLoading
         mkdir("{$work}/sources");
         $data = [];
         for ($i = 0; $i < $records; $i++) {
-            $data["e{$i}"] = ['name' => "Employee {$i}", 'office' => 'north', 'hired' => '2020-01-01',
-                'balance' => ['vacation' => 12.5, 'sick' => 4], 'tags' => ['a', 'b'], 'notes' => str_repeat('x', 300)];
+            $data["e{$i}"] = ['name' => "Person {$i}", 'lender' => 'north', 'since' => '2020-01-01',
+                'balance' => ['financed' => 12.5, 'leased' => 4], 'tags' => ['a', 'b'], 'notes' => str_repeat('x', 300)];
         }
-        file_put_contents("{$work}/sources/employee.json", json_encode($data, JSON_THROW_ON_ERROR));
+        file_put_contents("{$work}/sources/person.json", json_encode($data, JSON_THROW_ON_ERROR));
         unset($data);
         $rows['file data source: one record, a new source each fetch'] = $this->row($this->slow, static fn(): array => (new FileDataSource(
-            'employee', "{$work}/sources", 'employee.json', recordKey: 'foreign_key'))->fetch(['foreign_key' => 'e0']),
-            number_format($records) . " records, {$mb("{$work}/sources/employee.json")}: the whole file decoded");
-        $source = new FileDataSource('employee', "{$work}/sources", 'employee.json', recordKey: 'foreign_key');
+            'person', "{$work}/sources", 'person.json', recordKey: 'foreign_key'))->fetch(['foreign_key' => 'e0']),
+            number_format($records) . " records, {$mb("{$work}/sources/person.json")}: the whole file decoded");
+        $source = new FileDataSource('person', "{$work}/sources", 'person.json', recordKey: 'foreign_key');
         $rows['file data source: one record, one source kept'] = $this->row($this->fast, static fn(): array => $source
             ->fetch(['foreign_key' => 'e' . random_int(0, $records - 1)]), 'the decoded file kept by its bytes\' hash');
 
         // A CSV data source, quoted fields and an accent in each.
-        $csv = "id,name,office,total,notes\n";
+        $csv = "id,name,lender,total,notes\n";
         for ($i = 0; $i < $csvRows; $i++) {
-            $csv .= "e{$i},\"Employee {$i}, café\",north," . ($i * 3) . ",a short note\n";
+            $csv .= "e{$i},\"Person {$i}, café\",north," . ($i * 3) . ",a short note\n";
         }
         file_put_contents("{$work}/sources/staff.csv", $csv);
         $rows['file data source: a ' . number_format($csvRows) . '-row CSV, parsed'] = $this->row($this->slow, static fn(): array => (new FileDataSource(

@@ -16,8 +16,8 @@ use LogicTapcraft\Logging\DebugGate;
 use LogicTapcraft\Logging\RunLog;
 use LogicTapcraft\Repositories\PracticeData;
 use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
-use LogicTapcraft\Repositories\RuleRepositoryInterface;
 use LogicTapcraft\Repositories\RuleSourceInterface;
+use LogicTapcraft\Repositories\StudentRulesInterface;
 use LogicTapcraft\Services\DataSourceService;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
@@ -25,18 +25,18 @@ use stdClass;
 use Throwable;
 
 /**
- * The Practice Lane's sandbox: worked rules to play with, fenced off from the student's own (Personal) and from the
+ * The Practice Lane's sandbox: worked rules to play with, fenced off from the student's own and from the
  * official sets, with no framework. PracticeController routes these actions here, each a POST of JSON naming the
  * sandbox: its key (the random value one browser tab keeps, so its sandbox is its own: it scopes, never guards) and its
  * choice (a Tapcraft Source's name, or "demo").
  *
  *   sandbox            opens it, fresh: a Tapcraft Source's worked rules on a fresh read of the source and its sample(); or,
- *                      for "demo", the rules and data the lane sends (the demo's file and a guess for each value it reads)
+ *                      for "demo", the rules and data the lane sends (the demo's own)
  *   sandbox_data       its data: read, or with "data" saved
  *   sandbox_evaluate   its rules of {type, area}, read only, run in the PHP engine on {data_sources}, as Run it asks
- *   sandbox_transfer   Transfer a copy: its rules and data into the student's own (the practice store and their data source),
- *                      an upsert, all or nothing: each rule replaces the copy already at its place in its set, and the
- *                      sandbox's values replace theirs (Editor\PracticeCopies::transfer())
+ *   sandbox_transfer   Transfer a copy: its rules into the student's own (the practice store), an upsert, all or nothing: each
+ *                      rule replaces the copy already at its place in its set (Editor\PracticeCopies::transfer()). For "demo",
+ *                      with "data": true, its data too, every value the student already has kept
  *
  * It is kept in the host's cache (KEEP_FOR seconds), under the student, the key and the choice: nothing of it is written to
  * the practice store until the student transfers a copy. With no cache given there is no sandbox: 404, `no_sandbox`.
@@ -59,7 +59,7 @@ final class PracticeSandboxController
     private readonly LoggerInterface $logger;
 
     public function __construct(
-        private readonly RuleRepositoryInterface $rules,
+        private readonly StudentRulesInterface $rules,
         private readonly PracticeDataRepositoryInterface $data,
         private readonly AccessControlInterface $access,
         LoggerInterface $logger,
@@ -105,7 +105,7 @@ final class PracticeSandboxController
                 'sandbox' => $this->open($at, $choice, $input),
                 'sandbox_data' => $this->dataOf($at, $input),
                 'sandbox_evaluate' => $this->evaluate($at, $input),
-                'sandbox_transfer' => $this->transfer($at, $user),
+                'sandbox_transfer' => $this->transfer($at, $user, $choice, $input),
                 default => [404, ['error' => "Unknown practice action: $action"]],
             };
         } catch (Throwable $e) {
@@ -138,14 +138,14 @@ final class PracticeSandboxController
 
         $offered = PracticeSourcesController::offered($this->sources, $choice);
         if ($offered === null) {
-            return [404, ['error' => 'No Tapcraft Source here goes by that name.', 'reason' => 'unknown_source']];
+            return [404, ['error' => 'No Tapcraft Source here goes by that name, or it could not be set up: the server log names one that could not.', 'reason' => 'unknown_source']];
         }
         try {
             ['rules' => $rules, 'data' => $data] = PracticeSourcesController::opened($this->sources, $offered);
         } catch (DataSourceException $e) {
             return PracticeSourcesController::unread($this->logger, $offered, $e, 'no sandbox was opened', 'pick it again');
         }
-        // A sandbox no transfer could keep is refused now, never after the student has worked in it.
+        // Data the sandbox could not save again is refused now, never after the student has worked in it.
         $problem = PracticeData::problem($data);
         if ($problem !== null) {
             return [422, ['error' => $problem]];
@@ -236,18 +236,26 @@ final class PracticeSandboxController
     }
 
     /**
-     * Transfer a copy: the sandbox's rules and data into the student's own, all or nothing (Editor\PracticeCopies::transfer()).
+     * Transfer a copy: the sandbox's rules into the student's own, all or nothing (Editor\PracticeCopies::transfer()); with
+     * `data` true, the demo's data as well, every value the student already has kept. A Tapcraft Source's never is: a kept
+     * copy would go stale in place of the answer read fresh each time the source is picked.
      *
      * @return array{0: int, 1: array<string, mixed>}
      */
-    private function transfer(string $at, string $user): array
+    private function transfer(string $at, string $user, string $choice, stdClass $input): array
     {
+        $keep = property_exists($input, 'data') ? $input->data : false;
+        if (!is_bool($keep)) {
+            return [400, ['error' => 'data is true, to keep the demo\'s data as well, or false.']];
+        }
+        if ($keep && $choice !== self::DEMO) {
+            return [422, ['error' => 'Only the demo\'s data can be kept: a Tapcraft Source is read fresh each time it is picked.']];
+        }
         $sandbox = $this->sandbox($at);
         if ($sandbox === null) {
             return self::gone();
         }
-        $data = $sandbox->data instanceof stdClass ? $sandbox->data : new stdClass();
-        [$status, $done] = (new PracticeCopies($this->rules, $this->data, $this->logger))->transfer($user, array_values($sandbox->rules), $data);
+        [$status, $done] = (new PracticeCopies($this->rules, $this->data, $this->logger))->transfer($user, array_values($sandbox->rules), $keep ? $sandbox->data : null);
         return [$status, $status === 200 ? $done + ['source' => $sandbox->label] : $done];
     }
 

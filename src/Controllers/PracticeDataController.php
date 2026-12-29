@@ -13,7 +13,7 @@ use LogicTapcraft\Editor\PracticeCopies;
 use LogicTapcraft\Logging\DebugGate;
 use LogicTapcraft\Repositories\PracticeData;
 use LogicTapcraft\Repositories\PracticeDataRepositoryInterface;
-use LogicTapcraft\Repositories\RuleRepositoryInterface;
+use LogicTapcraft\Repositories\StudentRulesInterface;
 use Psr\Log\LoggerInterface;
 use stdClass;
 use Throwable;
@@ -21,7 +21,7 @@ use Throwable;
 /**
  * The Practice Lane's data source and its imports, with no framework: the host routes these actions of its
  * practice routes here and sends back what handle() returns, as EditorController's. Each data source is the
- * acting user's own (student_email), so each user reads and saves only theirs.
+ * acting user's own (student_email), as their rules are, so each user reads, saves and deletes only theirs.
  *
  *   GET  data    the user's data source: {"data": {...}, "student_email", "updated_by", "updated_at", "created_at"}, or {"data": null}
  *   POST data    {"data": {...}} saves it (creates it, or replaces its data); 422 when it is not a data source
@@ -30,9 +30,11 @@ use Throwable;
  *                never replacing a rule (its id, and who saved it and when, set aside; its sub-rules numbered
  *                under it; 422 with its field errors, and `index`, the rule's place in the list, when one is
  *                refused). The data's values are then added to the user's data source, every value already
- *                there kept (`added`: how many were new), and each rule is attached to it. All or nothing:
- *                a rule refused, or a data source that can't be saved or have the rules attached, takes the
- *                saved rules back out and puts the user's earlier data source back
+ *                there kept (`added`: how many were new). All or nothing: a rule refused, or a data source that
+ *                can't be saved, takes the saved rules back out
+ *   POST reset   {} deletes everything the user has in the practice store: every rule of theirs, switched on or off,
+ *                with its history, and their data source: {"rules": how many, "data": whether they had one}.
+ *                No other student's changes. A failure part-way is 500; asked again, it deletes what is left
  *
  * A POST is JSON: one whose Content-Type is not application/json is refused with 415, as the editor's. The access
  * control is asked once a request, however many rules an import saves.
@@ -48,7 +50,7 @@ final class PracticeDataController
      *        NullLogger to log nothing
      */
     public function __construct(
-        private readonly RuleRepositoryInterface $rules,
+        private readonly StudentRulesInterface $rules,
         private readonly PracticeDataRepositoryInterface $data,
         private readonly AccessControlInterface $access,
         LoggerInterface $logger,
@@ -81,6 +83,7 @@ final class PracticeDataController
                 ['GET', 'data'] => [200, self::shown($this->data->find($user))],
                 ['POST', 'data'] => $this->saveData($user, $body),
                 ['POST', 'import'] => $this->import($user, $body),
+                ['POST', 'reset'] => $this->reset($user, $body),
                 default => [404, ['error' => "Unknown practice action: $method $action"]],
             };
         } catch (Throwable $e) {
@@ -101,6 +104,17 @@ final class PracticeDataController
             return [422, ['error' => $problem]];
         }
         return [200, self::shown($this->data->save($input->data, $user))];
+    }
+
+    /** @return array{0: int, 1: array<string, mixed>} */
+    private function reset(string $user, string $body): array
+    {
+        if (self::object($body) === null) {
+            return [400, ['error' => 'The request body is not a JSON object.']];
+        }
+        $done = ['rules' => $this->rules->clearStudent($user), 'data' => $this->data->delete($user)];
+        $this->logger->info('LogicTapcraft practice reset: a student\'s rules and data deleted.', ['user' => $user] + $done);
+        return [200, $done];
     }
 
     /** What an import adds to a tap's type and area: a copy is named as one. */

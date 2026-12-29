@@ -1,0 +1,75 @@
+{
+  "copperleaf": {
+    "name": "Copperleaf Credit Union",
+    "lends_in": [
+      "Westmark",
+      "Calder"
+    ],
+    "left_this_month": 310000,
+    "highest_fee": 4,
+    "interest_rate": 6.49,
+    "rate_type": "adjustable",
+    "lowest_credit_score": 660,
+    "highest_debt_to_income": 40,
+    "highest_loan_to_value": 85,
+    "battery_promotion": {
+      "off": 0,
+      "days_left": 0
+    },
+    "appraisal_standard": {
+      "name": "Can follow",
+      "days": 180,
+      "oldest": -180,
+      "tax_value_up_to": 82
+    }
+  },
+  "first-westmark": {
+    "name": "First Westmark Bank",
+    "lends_in": [
+      "Westmark",
+      "North Haven"
+    ],
+    "left_this_month": 90000,
+    "highest_fee": 3.5,
+    "interest_rate": 6.99,
+    "rate_type": "fixed",
+    "lowest_credit_score": 680,
+    "highest_debt_to_income": 43,
+    "highest_loan_to_value": 80,
+    "battery_promotion": {
+      "off": 1000,
+      "days_left": 36
+    },
+    "appraisal_standard": {
+      "name": "120-day standard",
+      "days": 120,
+      "oldest": -120,
+      "tax_value_up_to": 0
+    }
+  },
+  "harborlight": {
+    "name": "Harborlight Home Lending",
+    "lends_in": [
+      "Westmark",
+      "Calder",
+      "North Haven"
+    ],
+    "left_this_month": 900000,
+    "highest_fee": 3,
+    "interest_rate": 7.25,
+    "rate_type": "fixed",
+    "lowest_credit_score": 700,
+    "highest_debt_to_income": 45,
+    "highest_loan_to_value": 90,
+    "battery_promotion": {
+      "off": 0,
+      "days_left": 0
+    },
+    "appraisal_standard": {
+      "name": "180-day standard",
+      "days": 180,
+      "oldest": -180,
+      "tax_value_up_to": 0
+    }
+  }
+}

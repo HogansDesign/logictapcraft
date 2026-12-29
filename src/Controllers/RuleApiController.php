@@ -24,7 +24,7 @@ use Throwable;
  * {success, data, error, error_code}. A save and a delete are the Rule Editor's own (RuleSaver, as
  * EditorController saves): the same checks, the same numbering of each set 1 … n, the same user and change
  * hook, so a rule saved here is held to exactly what one saved in the editor is. The access control is
- * asked once a request. LogicTapcraft has no login: mount it behind the
+ * asked once by each handle(). LogicTapcraft has no login: mount it behind the
  * host's own access control.
  *
  *   GET    rules                 every rule, in editor form, ordered by type, area and sequence

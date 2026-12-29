@@ -2,7 +2,7 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-24 11:06:36 CST_
+_Last updated: 2026-12-28 23:44:21 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
@@ -27,9 +27,9 @@ run.
 | The field | `engine_error.dropped` entry | Message |
 |---|---|---|
 | Not in the data (its source, or a field along its path, isn't there) | `reason: "field_missing"`, `context: { fields: ["d.amount"] }` | *This check cannot run because "d.amount" is not in the data.* |
-| Holds nothing: `null`, `""`, blank text, `[]` or a list of only those (`[null]`, `[[]]`, `[""]`, at any depth). Not for `in_set` and `not_in_set`, which judge it ([sets](#sets)) | `reason: "field_blank"`, `context: { fields: ["d.amount"] }` | *This check cannot run because "d.amount" is blank. Have it set, then try again.* |
+| Holds nothing: `null`, `""`, blank text, `[]` or a list of only those (`[null]`, `[[]]`, `[""]`, at any depth). | `reason: "field_blank"`, `context: { fields: ["d.amount"] }` | *This check cannot run because "d.amount" is blank. Have it set, then try again.* |
 | Holds several values: a list of more than one (`["A", "B"]`, `["A", null]`, `[[1], [2]]`), once a list of one is read as its value. Not for `exists` and `is_empty` | `reason: "field_several_values"`, `context: { fields: ["d.v"] }` | *This check cannot run because "d.v" holds several values, not one. Point the rule at one of them, or send one value.* |
-| Holds an object (`{"make": "Ford"}`), or a list with one in it: a target that stops one step short of the value | `reason: "field_not_a_value"`, `context: { fields: ["d.office"] }` | *This check cannot run because "d.office" holds an object, not a value. Point the rule at a field inside it.* |
+| Holds an object (`{"make": "Ford"}`), or a list with one in it: a target that stops one step short of the value | `reason: "field_not_a_value"`, `context: { fields: ["d.address"] }` | *This check cannot run because "d.address" holds an object, not a value. Point the rule at a field inside it.* |
 
 Nothing is ever read as `0`, `""`, `false` or 1 January 1970 in its place. A host that means "no"
 sends `false`, and an amount of nothing is not an amount of `0`: send `0` when it is one.
@@ -44,7 +44,7 @@ value should block with words of its own; without one, the check drops out and `
 | Value in the data | `exists` | `is_empty` | Every other operator |
 |---|---|---|---|
 | Not in the data | fails | drops out, `field_missing` | drops out, `field_missing` |
-| `null`, `""`, `"  "`, `[]`, `[null]` | fails | passes | drops out, `field_blank`; `in_set` and `not_in_set` judge it ([sets](#sets)) |
+| `null`, `""`, `"  "`, `[]`, `[null]` | fails | passes | drops out, `field_blank` |
 | `{"make": "Ford"}`, `[{"k": 1}]`, `{}` | passes | fails | drops out, `field_not_a_value` |
 | `0`, `"0"`, `false` | passes | fails | judged as that value (`true` and `false` are **not numbers**: `num_*`, `between` and `outside` drop the rule, `field_not_a_number`; see [numbers](#numbers)) |
 
@@ -71,20 +71,20 @@ author types, or a value read from the data. **Data is read with `{{ }}`**, the 
 | Place | Written | Means |
 |---|---|---|
 | `target`, `depends` | `["request.start"]` | Always data: no braces needed |
-| `criteria` | `["{{ policy.max_days }}"]` | Data: the value at `policy.max_days`. Spaces inside the braces are optional |
-| `criteria` | `["SICK"]`, `["a@b.com"]`, `["19.99"]`, `["v1.2"]` | Text the author typed, dots and all |
+| `criteria` | `["{{ lender.max_amount }}"]` | Data: the value at `lender.max_amount`. Spaces inside the braces are optional |
+| `criteria` | `["LEASED"]`, `["a@b.com"]`, `["19.99"]`, `["v1.2"]` | Text the author typed, dots and all |
 | `criteria` | `[180]` | The number 180 |
 
 So, with `str_=` on the target `["d.email"]`:
 
 | Criteria | Compares the value with |
 |---|---|
-| `["{{ policy.contact_email }}"]` | The email the policy holds |
+| `["{{ lender.contact_email }}"]` | The email the lender's record holds |
 | `["a@b.com"]` | The text `a@b.com` |
 | `["d.email"]` | The text `d.email`: only `{{ }}` reads data |
 
 A reference is **the whole entry**: `"v{{ d.major }}.0"` and two references in one entry are refused,
-and so are unmatched braces. A numeric operator given a bare path (`["policy.max_days"]`) is refused
+and so are unmatched braces. A numeric operator given a bare path (`["lender.max_amount"]`) is refused
 with the braced form to write instead.
 
 ## Criteria notation
@@ -95,14 +95,18 @@ the same message:
 | Written | Means |
 |---|---|
 | `[180]` | The number 180. For a numeric operator a number is a JSON number: `["180"]` is refused |
-| `["{{ policy.max_days }}"]` | A **data reference**: the value at `source.field` (letters, digits, `_`, `-`; one or more dots) |
-| `["SICK", "VACATION"]`, `["a@b.com"]` | Text the author typed: not empty, no surrounding space, no `{{` or `}}`. `[""]`, `[" "]` and a bare `""` are refused: a field that holds nothing drops its rule before any comparison, so the empty text could never be compared |
-| `["SICK", 3, true, "19.99", "{{ policy.allowed }}"]` | `in_set` mixes all of them; a reference must hold a list, and adds its items ([sets](#sets)). `[]` is the empty set, and `null` or `""` a member that is nothing. **A set is not type-safe**: every entry, and the value sought, is read as text, so `3`, `3.0` and a form's `"3"` all match, and `19.99` reads as `"19.99"`. A number in a set is `0`, or `0.000001` to `9007199254740991` either side of 0 ([numbers as text](#numbers-as-text)); a larger or smaller one is written as text |
+| `["{{ lender.max_amount }}"]` | A **data reference**: the value at `source.field` (letters, digits, `_`, `-`; one or more dots) |
+| `["LEASED", "FINANCED"]`, `["a@b.com"]` | Text the author typed: not empty, no surrounding space, no `{{` or `}}`. `[""]`, `[" "]` and a bare `""` are refused: a field that holds nothing drops its rule before any comparison, so the empty text could never be compared |
+| `["LEASED", 3, true, "19.99", "{{ lender.allowed }}"]` | `in_set` mixes all of them; a reference must hold a list with something in it, and adds its items ([sets](#sets)). `[]`, and `null` or `""` in the list, are refused. **A set is not type-safe**: every entry, and the value sought, is read as text, so `3`, `3.0` and a form's `"3"` all match, and `19.99` reads as `"19.99"`. A number in a set is `0`, or `0.000001` to `9007199254740991` either side of 0 ([numbers as text](#numbers-as-text)); a larger or smaller one is written as text |
 | `null` | No criteria |
 
-A parent's `criteria` column holds that JSON as text (`'[180]'`, `'["{{ policy.allowed }}", "Z"]'`); a
-sub-rule's criteria is the JSON value itself. Single quotes (`['policy.max']`), missing quotes
-(`[policy.max]`), a trailing comma, smart quotes and bare text (`5`, `SICK`) are all refused, and so
+**Why a rule must be this exact:** PHP and JavaScript each have their own ideas about what `"180"`, `19.90`, `0`, `""` and
+`null` amount to. Any wiggle room left in a rule would come out as one answer in the browser and another on the server. So
+the author says exactly what is meant, a number or text, and gets the outcome they expect: Tapcraft never guesses.
+
+A parent's `criteria` column holds that JSON as text (`'[180]'`, `'["{{ lender.allowed }}", "Z"]'`); a
+sub-rule's criteria is the JSON value itself. Single quotes (`['lender.max']`), missing quotes
+(`[lender.max]`), a trailing comma, smart quotes and bare text (`5`, `LEASED`) are all refused, and so
 is a numeric bound typed as `""` or `null` (`[""]`, `[null]`, `[5, ""]`). **A reference that resolves
 to nothing drops the rule out of the set**, never `""` and never text: see
 [a reference that resolves to nothing](#a-reference-that-resolves-to-nothing). Both ports refuse the same
@@ -118,16 +122,16 @@ criteria, with the same message.
 | `is_empty` | BOOLEAN | one value | `null` (any criteria is refused) | the field is in the data and holds nothing (`null`, `""`, blank text, `[]` or a list of only those) | not in the data: drops out, naming the field. Holding nothing: passes |
 | `is_true` | BOOLEAN | one value: a [boolean](#booleans) | `null` | `true`, `"true"`, `1`, `"1"` | drops out, naming the field |
 | `is_false` | BOOLEAN | one value: a [boolean](#booleans) | `null` | `false`, `"false"`, `0`, `"0"` | drops out, naming the field |
-| `regex` | STRING | one value, matched as its characters: text as it is, a number or a boolean as the text `str_*` reads (`212` is `"212"`, `19.99` is `"19.99"`, `true` is `"true"`) | `["pattern"]`: one pattern in the [shared syntax](#regex-patterns), typed or read from the data (`["{{ policy.code_pattern }}"]`, held to the same syntax when the rule is evaluated) | the **whole** value matches (`^(?:pattern)$`) | drops out, naming the field |
+| `regex` | STRING | one value, matched as its characters: text as it is, a number or a boolean as the text `str_*` reads (`212` is `"212"`, `19.99` is `"19.99"`, `true` is `"true"`) | `["pattern"]`: one pattern in the [shared syntax](#regex-patterns), typed or read from the data (`["{{ lender.code_pattern }}"]`, held to the same syntax when the rule is evaluated) | the **whole** value matches (`^(?:pattern)$`) | drops out, naming the field |
 | `str_=` | STRING | one value | `["text"]` or `["{{ source.field }}"]` | the strings are equal (case-sensitive) | drops out, naming the field |
 | `str_!=` | STRING | one value | as `str_=` | the strings are not equal | drops out, naming the field |
 | `num_>` `num_>=` `num_<` `num_<=` `num_=` `num_!=` | NUMERIC | one value, **or** two `depends` compared with each other: a [number](#numbers) | `[180]` or `["{{ source.field }}"]`; `null` in the two-`depends` form | the comparison holds | drops out, naming the field |
-| `in_set` | STRING | one value: text, a number or a boolean, read as text (`3`, `3.0` and `"3"` match) | a list of text, numbers, booleans, `null` and references, `[]` included. A reference must hold a list, and adds its items | the value is in the set, **compared as text**; nothing is one member ([sets](#sets)) | not in the data: drops out, naming the field. Holding nothing: judged |
+| `in_set` | STRING | one value: text, a number or a boolean, read as text (`3`, `3.0` and `"3"` match) | a list of one entry or more: text, numbers, booleans and references. A reference must hold a list with something in it, and adds its items | the value is in the set, **compared as text** ([sets](#sets)) | not in the data, or holding nothing: drops out, naming the field |
 | `not_in_set` | STRING | one value | as `in_set` | the value is not in the set | as `in_set` |
 | `between` | NUMERIC | one value: a [number](#numbers) | `[lower, upper]`, each a number or a reference: [order is important](#ranges) | lower ≤ value ≤ upper: inclusive, a limit itself passes | drops out, naming the field |
 | `outside` | NUMERIC | one value: a [number](#numbers) | as `between` | value < lower or value > upper: strict, a limit itself is inside | drops out, naming the field |
 | `date_tolerance` | DATE | **two** dates | `[min]` or `[lower, upper]` days (numbers or references): [order is important](#ranges) | min ≤ \|date2 − date1\| (≤ upper) | drops out, naming each such field |
-| `days_from_today_>=` | DATE | one date | `[days]`: a number or a reference (`["{{ policy.lead_days }}"]`) | days from today (UTC midnight) ≥ criteria | drops out, naming the field |
+| `days_from_today_>=` | DATE | one date | `[days]`: a number or a reference (`["{{ lender.lead_days }}"]`) | days from today (UTC midnight) ≥ criteria | drops out, naming the field |
 | `days_from_today_<=` | DATE | one date | `[days]`: a number or a reference | calendar days from today (UTC) ≤ criteria | drops out, naming the field |
 | `day_of_month_<=` | DATE | one date | `[day]`: a number or a reference | day of month (UTC) ≤ criteria | drops out, naming the field |
 
@@ -142,7 +146,8 @@ rule out (`field_blank`), never read as false. A source that failed to load is n
 either: load it with `logicTapcraft.load()` and the rules that read it drop out, while every other rule
 still applies.
 
-**"Today" is the UTC calendar date** for every date operator, in both ports. There is no timezone setting.
+**"Today" is the UTC calendar date** for every date operator, in both ports, so the browser and the server
+agree wherever each one is. There is no timezone setting: in the Americas "today" turns to tomorrow before the day is over ([dates](#dates)).
 
 ### Ranges
 
@@ -150,19 +155,19 @@ still applies.
 reference, for `between`, `outside` and `date_tolerance`'s `[lower, upper]` days. Both limits are in the
 range, and an equal pair, `[5, 5]`, is a range of one. **Caution:** `between` is inclusive and passes on
 a limit; `outside`, the exact opposite, is strict and fails on it: on `[1, 5]`, `1` and `5` are between, `0.999` and `5.001` outside. Rules in
-one set whose ranges overlap are the author's to reconcile. A range is **never swapped**:
+one set whose ranges overlap are the author's to reconcile. A range is **never swapped**, because [nothing in a rule is guessed or repaired](../concepts/two-engines.md#a-malformed-rule-is-refused):
 
 | The range | Is |
 |---|---|
-| `[1, 5]`, `[5, 5]`, `[1, "{{ policy.max }}"]` | read |
+| `[1, 5]`, `[5, 5]`, `[1, "{{ lender.max }}"]` | read |
 | `[5, 1]`, `[10, 5]` days, typed | refused when the rule is read: *the lower limit comes first: [lower, upper]* |
 | `{"min": 1, "max": 5}` | refused when the rule is read: a range is a list, *[lower, upper], each a number or data reference* |
-| `["{{ policy.min }}", "{{ policy.max }}"]` with `policy.min` above `policy.max` | read, then the rule (or sub-rule) drops out naming the references: `reason: "range_reversed"`, `context: { fields: ["policy.min", "policy.max"] }` |
-| `[1, "{{ policy.max }}"]` with `policy.max` at `0` | drops out the same, naming `policy.max` |
+| `["{{ lender.min }}", "{{ lender.max }}"]` with `lender.min` above `lender.max` | read, then the rule (or sub-rule) drops out naming the references: `reason: "range_reversed"`, `context: { fields: ["lender.min", "lender.max"] }` |
+| `[1, "{{ lender.max }}"]` with `lender.max` at `0` | drops out the same, naming `lender.max` |
 
 | `engine_error.dropped` entry | Message |
 |---|---|
-| `reason: "range_reversed"`, `context: { fields: ["policy.min", "policy.max"] }` | *This check cannot run because "policy.min, policy.max" puts the lower limit above the upper. Send the range as [lower, upper].* |
+| `reason: "range_reversed"`, `context: { fields: ["lender.min", "lender.max"] }` | *This check cannot run because "lender.min, lender.max" puts the lower limit above the upper. Send the range as [lower, upper].* |
 
 ### Booleans
 
@@ -183,31 +188,38 @@ A field that holds words such as `"Yes"`, `"Y"` or `"True"` is not a boolean: co
 
 ### Sets
 
-`in_set` and `not_in_set` take a **set**, and a set is a list. `[]` is a set: nothing is in it. Each
-`{{ }}` reference in the criteria must hold a list, alone or among other members, and adds its items;
-anything else means **no set was provided**, and the rule drops out, naming the reference.
+`in_set` and `not_in_set` take a **set**, and a set is a list with something in it. Each `{{ }}` reference
+in the criteria must hold one, alone or among other members, and adds its items; anything else means **no
+set was provided**, and the rule drops out, naming the reference.
+
+**Why a list, even of one value:** a value is in the list or it isn't, with no gray area between. A lone `"LEASED"` where a
+list belongs may be a short list or the wrong field, and Tapcraft never guesses which. An empty list, or a blank
+field, gives it nothing to compare, so it answers neither yes nor no: the rule drops out and says so.
 
 | A reference holds | Reads as |
 |---|---|
-| `["SICK", "VACATION"]` | two members |
-| `[]` | no members: `["{{ policy.allowed }}"]` is the empty set |
-| `[null]`, `[""]` | one member that is nothing |
-| `"SICK"`, `3`, `true`, `null`, `""`, blank text | no set: drops out, `field_not_a_set`. *This check cannot run because "policy.allowed" is not a list. Send it as a list, [] when it is empty.* |
+| `["LEASED", "FINANCED"]` | two members |
+| `[null, "LEASED"]` | one member: a blank among the items is none |
+| `[]`, `[null]`, `[""]`, `null`, `""`, blank text | nothing: drops out, `blank_reference`, beside other members too. *This check cannot run because "lender.allowed" is blank. Have it set, then try again.* |
+| `"LEASED"`, `3`, `true` | no set: drops out, `field_not_a_set`. *This check cannot run because "lender.allowed" is not a list. Send it as a list, even of one value.* |
 | an object, or a list with one in it | drops out, `field_not_a_value` |
 | a number outside the [text range](#numbers-as-text) | drops out, `field_number_out_of_range` |
 | not in the data | drops out, `field_missing` |
 
-**Nothing is one member.** `null`, `""`, blank text and a list of only those are all nothing, whichever
-way the set or the data writes it, and never the text `"null"`:
+**A blank is a blank everywhere.** A field that holds nothing drops the rule, as for every other operator, and is
+never the text `"null"`. Whether a field or a list is filled in is `exists`' and `is_empty`'s question:
 
 | Set | The field | `in_set` | `not_in_set` |
 |---|---|---|---|
 | `["A", "B"]` | `"A"` | passes | fails |
-| `["A", "B"]` | `""`, `null`, `"  "`, `[]` | fails | passes |
-| `["A", ""]` or `["A", null]` | `""`, `null`, `"  "`, `[]` | passes | fails |
-| `["A", "null"]` | `null` | fails | passes |
-| `[]` | anything | fails | passes |
+| `["A", "B"]` | `"C"` | fails | passes |
+| any | `""`, `null`, `"  "`, `[]` | drops out, `field_blank` | drops out, `field_blank` |
 | any | not in the data | drops out, `field_missing` | drops out, `field_missing` |
+| a reference that holds `[]` | a value | drops out, `blank_reference` | drops out, `blank_reference` |
+
+**Take care with a list of what is allowed.** When `["{{ person.may_approve }}"]` reads `[]`, *this person may approve
+nothing*, the rule drops out, and a `RESTRICT` that dropped out blocks nothing. Where an empty list must stop the work, put
+an `exists` `RESTRICT` on the list itself, `person.may_approve`, ahead of the check: it fails on `[]`.
 
 ### Numbers
 
@@ -255,6 +267,9 @@ rule (or sub-rule) out, naming it. A long identifier, such as an account number,
 |---|---|
 | `reason: "field_number_out_of_range"`, `context: { fields: ["d.account"] }` | *This check cannot run because "d.account" is a number too large or too small to compare as text. Send it as text.* |
 
+**Text is never tidied up.** A form's `"2.50"` is the text `2.50`, which is not `2.5`, so it is not in the set `[2.5]` and
+fails `str_=` against it. To compare amounts, use a numeric operator: `num_=` reads both as the same number.
+
 Send any code that can start with a zero as text too, such as a zip code: cast to a number, `02134` is `2134` and
 matches nothing, with no error to say so.
 
@@ -271,10 +286,10 @@ A pattern is matched against the whole value, so `ABC|DEF` matches `ABC` and not
 > to the syntax they read alike, and a rule whose pattern uses anything else is **refused when it is
 > read**, in both ports and in the Rule Editor, with a message naming what is outside.
 
-**A pattern read from the data** (`["{{ policy.code_pattern }}"]`) is read as a text reference is (blank,
+**A pattern read from the data** (`["{{ lender.code_pattern }}"]`) is read as a text reference is (blank,
 several values or an object drop the rule) and held to the same syntax, and the same guard, **when the
 rule is evaluated**: one outside drops the rule (or sub-rule) out, naming the reference,
-`reason: "field_not_a_pattern"`, *This check cannot run because "policy.code_pattern" is not a pattern in
+`reason: "field_not_a_pattern"`, *This check cannot run because "lender.code_pattern" is not a pattern in
 the regex syntax both engines share.* The guard is the protection against a pattern that would take too
 long to match: the browser's engine has no time limit, so a pattern a data source supplies is held to it
 on every evaluation. A number is matched as its text.
@@ -291,7 +306,7 @@ on every evaluation. A number is matched as its text.
 | `*` `+` `?` `{3}` `{2,}` `{2,5}`, each optionally lazy (`+?`); a count at most 65535 | `a++`, `{,3}`, `{5,2}`, `{65536}` (PCRE's limit), a count on `^`, `$`, `\b` or a lookahead |
 | A repeated group with nothing variable inside: `(ab)+`, `(\d{3}-)+`; a variable group that does not repeat: `(\d+-)?` | A repeated group with a variable quantifier inside: `(a+)+`, `(a*)*`, `(\d+-)*`, `(.*a){20}` |
 | Alternatives in a group that does not repeat: `(a\|b)`, `(cat\|dog)?`; one of several characters repeated as a class: `[ab]+` | A repeated group with alternatives inside, at any depth: `(a\|aa)+`, `(a\|b)*`, `(?:\w\|\d)+`, `(a\|b){2}`, `((a\|b)c)+` |
-| Unbounded repeats kept apart: `\s*\d+`, `[a-z]*[0-9]*`, `.*\n*`, `\d{2,}\D+`; or by something between them one cannot match: `\d+-\d+`, `[^@]*@.*`, `[^@]+@[^@]+\.[a-z]+`, `(ab)*c(ab)*` | Two unbounded repeats that can match the same text, nothing between them keeping them apart: `.*.*`, `\d*\d+`, `[a-z]+\w*`, `\S+.*`, `a*?a*`, `.*@.*`, `.*-.*x`, `.*a?.*`; across groups: `(.*)(.*)`, `\d*(?:x\|\d+)`, `(.*)?.*`, `(ab)*(ab)*`, `.*(ab)*` |
+| Unbounded repeats kept apart: `\s*\d+`, `[a-z]*[0-9]*`, `.*\n*`, `\d{2,}\D+`; or by something between them with no character both can match: `\d+-\d+`, `[^@]*@.*`, `[^@]+@[^@]+\.[a-z]+`, `(ab)*c(ab)*` | Two unbounded repeats that can match the same text, nothing between them keeping them apart: `.*.*`, `\d*\d+`, `[a-z]+\w*`, `\S+.*`, `a*?a*`, `.*@.*`, `.*-.*x`, `a+[ab]a+`, `\d+[\d-]\d+`, `.*a?.*`; across groups: `(.*)(.*)`, `\d*(?:x\|\d+)`, `(.*)?.*`, `(ab)*(ab)*`, `.*(ab)*` |
 | `^` `$` `\|` | Flags: matching is always case-sensitive |
 | A pattern of at most 500 characters | A longer one |
 
@@ -308,9 +323,10 @@ are refused for the same reason: each takes a share of the text, and a match tha
 share. `.*@.*\.[a-z]` on a long line of `@.` gives up in PHP and never finishes in a browser. A repeat is
 a single character (a literal, an escape, `.`, a class) or a group, as every character the group can
 match, repeated without bound (`*`, `+`, `{n,}`, lazy or not). Two that can match no character in
-common, such as `\s*\d+`, are fine. So are two kept apart by something between them that one of them
-cannot match: in `[^@]*@.*` the first stops at the `@`, and in `[^@]+\.[a-z]+` the second stops at the
-`.`. Something that can be left out keeps nothing apart: `.*a?.*` is `.*.*`. The check sees through
+common, such as `\s*\d+`, are fine. So are two kept apart by something between them that holds no character
+they both can match: in `[^@]*@.*` the first stops at the `@`, and in `[^@]+\.[a-z]+` the second stops at the
+`.`. One character all three can match is enough to refuse it: in `a+[ab]a+` the middle can be an `a`, so on a long run
+of `a` it could stand anywhere. Something that can be left out keeps nothing apart: `.*a?.*` is `.*.*`. The check sees through
 groups: a group's first element follows what comes before the group, in each alternative, and what
 follows the group follows the element each alternative ends with, so `(.*)(.*)` is `.*.*`. A lookahead
 consumes no text, so `.*(?=x).*` is refused too.
@@ -389,9 +405,9 @@ A literal bound of `0` or a negative number is a bound like any other: `num_= [0
 
 ### A reference that resolves to nothing
 
-A `{{ }}` reference in the criteria of any operator but the sets (a bound, a text) that resolves to
+A `{{ }}` reference in the criteria (a bound, a text, a set's list) that resolves to
 `null`, `""`, blank text, a list holding only those (`[]`, `[null]`, `[""]`, at any depth), or a field
-not in the data throws `LogicTapcraftUnreadableBound` (`UnreadableBoundException` in PHP). A list with one
+not in the data (a set's drops as `field_missing`) throws `LogicTapcraftUnreadableBound` (`UnreadableBoundException` in PHP). A list with one
 value in it (`["", "A"]`) is read. The rule **cannot be evaluated, and drops out of the set**:
 
 | | |
@@ -401,16 +417,16 @@ value in it (`["", "A"]`) is read. The rule **cannot be evaluated, and drops out
 | A sub-rule's reference | Drops only that sub-rule (named by its own sequence, `5.1`); its parent and siblings still apply |
 | An amount of `0` | Changes nothing: the rule drops out whatever it would have compared |
 | A text reference | Is never read as `""`: `str_= ["{{ s.code }}"]` with `s.code` holding `[]` drops out rather than passing against `""` |
-| A set's reference | Reads a list, `[]` included: see [sets](#sets) |
+| A set's reference | Drops the rule on `[]` as on any blank, even beside a typed member: see [sets](#sets) |
 | The rest of the set | Still restricts, warns and reacts |
 
 A `{{ }}` reference in any operator's criteria that resolves to an **object**, or a list with one in it,
 drops its rule (or sub-rule) out the same way, naming the reference: `reason: "field_not_a_value"`,
-`context: { fields: ["policy.codes"] }`, *This check cannot run because "policy.codes" holds an object,
+`context: { fields: ["lender.codes"] }`, *This check cannot run because "lender.codes" holds an object,
 not a value. Point the rule at a field inside it.* It is never read as `[object Object]`.
 
 This is the fail-open side of [results and failure semantics](results-and-failure-semantics.md): the
 caller proceeds and reports `engine_error`, because the fix is in configuration, not on the record.
 
-**Not covered by `resolveBound()`:**
-- the two-field `num_*` form.
+The two-field `num_*` form takes no criteria, so none of this is about it: its two fields are
+[sought values](#a-field-not-in-the-data-or-holding-nothing).

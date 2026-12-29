@@ -2,13 +2,13 @@
 <!-- summary: `createLogicTapcraft`, its configuration and transport, `Rule`, `RuleManager`, `DataLoader`, rules from a file -->
 # JavaScript Engine
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 20:45:22 CST_
 
 The browser engine implements the [evaluation model](../concepts/evaluation-model.md), as the PHP engine does: both
 reach the same verdict on the same rules and data ([two engines](../concepts/two-engines.md)). It evaluates rules in the page, with no round trip, and dispatches reactions directly.
 
-Plain ES modules behind one entry point and a host adapter: no globals, no load order, no build
-step. "Today" is the UTC calendar date; there is no timezone setting.
+Plain ES modules behind one entry point and a host adapter: no load order, no build
+step, and nothing added to `window`. "Today" is the UTC calendar date; there is no timezone setting.
 
 **Where it lives.** One copy, in the package's `public/js/`. A host serves that folder from its
 installed package (`vendor/hogansdesign/logictapcraft/public/js/`), for example at `/logictapcraft/js/`. A page loads it with `<script type="module">`
@@ -44,13 +44,11 @@ public/css/
 ├── logictapcraft-theme.css    starter: the palette and its tokens, read by the editor, the Practice Lane and the demo (theming guide)
 └── logictapcraft.css          starter styles for a field a readonly reaction locked (.logictapcraft-readonly), light and dark
 
-public/modules/
-├── index.json             the page modules a host can mount
-└── time-off-request/      a page of an application with its Tap Rules: mount(el, { logicTapcraft, log, onResult })
+public/demo/
+└── solar-application/     the demo's page module, Acme Solar's loan application, a tap as a lender is picked: mount(el, { data, now, logicTapcraft, onResult, onShowRules })
 ```
 
-A page module is a host's page, not part of the engine: it calls `logicTapcraft.load()` and
-`logicTapcraft.evaluate()` as any page does.
+A page module is a host's page, not part of the engine: it calls `logicTapcraft.evaluate()` as any page does.
 
 ---
 
@@ -62,10 +60,11 @@ import { createLogicTapcraft } from '/logictapcraft/js/logictapcraft.js';
 const logicTapcraft = createLogicTapcraft({
     rules: async (type, area) => myRules(type, area),     // or: transport
 });
-const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { request });
+const result = await logicTapcraft.evaluate('FORM_LOAD', 'SOLAR_APPLICATION', { request });
 ```
 
-**The host adapter.** Everything the engine needs from its host comes in here; it reads no globals.
+**The host adapter.** Everything an evaluation needs from its host comes in here, so nothing is picked up behind your back. Two defaults alone come from the page, and you can pass your own:
+`document`, below, and `testEvaluation()`'s mock data.
 
 | Option | Default | What it is |
 |---|---|---|
@@ -80,7 +79,7 @@ const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { r
 | Method | Description |
 |---|---|
 | `evaluate(type, area, sources?)` | Async. Merges `sources` into the data sources, takes a copy of them all, each held to [JSON](data-sources.md#a-data-source-is-json), loads and evaluates the set against that copy, fires reactions, and resolves the [result](results-and-failure-semantics.md). **Never rejects** |
-| `load(source, key, options?)` | Fetches a source through `DataLoader` and adds it under its name. Resolves its data, or `null` when it can't be had: the backend has none (`no_record`), refuses it (its `error_code`, e.g. `not_authorized`, with its `error` kept as the detail when the code is one of `SOURCE_REASONS`, else only with debug on: [the browser trusts a refusal by its reason](data-sources.md#backend-contract-for-loaders)), or the transport fails (`fetch_failed`, or the `reason` its error carries). **Never rejects** for that: the source is unavailable, and the rules that read it drop out of every evaluation, named in `engine_error`, until it is loaded or set ([a source that can't be had](data-sources.md#a-source-that-cant-be-had)). Only a source's newest answer is kept: a `load()` that answers after a newer `load()` of the same source, or after it was set, resolves its own answer and changes nothing (a DEBUG line says so). Criteria that JSON can't carry (`Infinity`, `NaN`, text that is not valid Unicode, a class instance) **reject** at once with a `LogicTapcraftError`, nothing asked, in the PHP port's words: `load.policy.big is Infinity, not a finite number.` |
+| `load(source, key, options?)` | Fetches a source through `DataLoader` and adds it under its name. Resolves its data, or `null` when it can't be had: the backend has none (`no_record`), refuses it (its `error_code`, e.g. `not_authorized`, with its `error` kept as the detail when the code is one of `SOURCE_REASONS`, else only with debug on: [the browser trusts a refusal by its reason](data-sources.md#backend-contract-for-loaders)), or the transport fails (`fetch_failed`, or the `reason` its error carries). **Never rejects** for that: the source is unavailable, and the rules that read it drop out of every evaluation, named in `engine_error`, until it is loaded or set ([a source that can't be had](data-sources.md#a-source-that-cant-be-had)). Only a source's newest answer is kept: a `load()` that answers after a newer `load()` of the same source, or after it was set, resolves its own answer and changes nothing (a DEBUG line says so). Criteria that JSON can't carry (`Infinity`, `NaN`, text that is not valid Unicode, a class instance) **reject** at once with a `LogicTapcraftError`, nothing asked, in the PHP port's words: `load.lender.big is Infinity, not a finite number.` |
 | `setDataSources(obj)` / `addDataSource(key, value)` / `getDataSources()` | Merge named datasets / add or replace one (either makes an unavailable source available again; `addDataSource()`, as `load()`, refuses a name outside [the rule](data-sources.md): a letter first, a letter or a digit last, letters, digits, `_` and `-` between) / read them |
 | `testEvaluation(type, area, datasets?, { rules }?)` | Evaluates against mock data (default `window.testApplication.datasets`; pass `undefined` to use it with options) with levels 1–5 and FOCUS on (DEBUG lines reach the logger only with the config's `debug: true`; with it off, an INFO line says so), logs the outcome and resolves the result. `rules` (rows or `Rule` objects) runs in place of the stored set, in sequence order; each row is read through `Rule`, an inactive one is skipped as in every evaluation, and anything but a list is `engine_error` |
 | `unevaluated(reason)` | The `engine_error` result, for a caller that fails before evaluating (its own data loading), so it answers with the same shape |
@@ -108,13 +107,13 @@ so the same pages run in every environment.
 | `debug` | `true` or `false`: whether detail may show. Off: no DEBUG line reaches the logger, whatever `logLevels` says; every other line keeps its message and names, an error in what it logs is its name alone (`TypeError`, never its text or stack) and a context's `debug` key is removed (`engine/debugGate.js`); `engine_error` gives a foreign error's [fixed fallback](results-and-failure-semantics.md#engine_error). On: every line and every error's text, for an environment no one outside can see. The same rule as the PHP config's [debug](php-config.md#debug) | `false` |
 | `hits` | `true` or `false`: each evaluation's run recorded through the `transport` ([rule hits](#rule-hits), below); `true` needs a `transport` | `false` |
 | `timeout` | Milliseconds a backend request may take, a whole number above 0: Tap Rules or a data source with no answer by then fails as `fetch_failed` ([Transport](#httptransport), below) | `10000` |
-| `endpoints` | Where the host's backend answers, each address `https://…`, `http://…` or a path on the page's own site (`/…`), no spaces. `dataSource`: where a data source is fetched, holding `{name}` once (the source's name, encoded), as `'https://api.example.com/data-source/{name}'`; read by [`httpTransport`](#httptransport). `tapRules`: where a tap's rules are fetched, one address with no `{}`, as `'https://api.example.com/tap-rules'`, answered by the backend's `TapRulesController` ([HTTP API](http-api.md#data)); read by `httpTransport`. `editor`: the address the Rule Editor's routes follow (`{editor}/rules`, `/operators`, `/save`, `/history`, `/delete`, `/deploy`, `/redeploy`, `/hits`), no `{}`, no trailing `/`; read by `LogicTapcraftEditor`. `practice`: [the Practice Lane](../guides/practice-lane.md)'s, the editor's routes over the practice store (`{practice}/rules`, `/operators`, `/save`, `/history`, `/delete`), its data source (`/data`, `/import`), its Tapcraft Sources (`/sources`, `/source`), its sandbox (`/sandbox`, `/sandbox_data`, `/sandbox_evaluate`, `/sandbox_transfer`), Run it (`/evaluate`) and, with `hits` on, its runs (`/record_hits`), written as `editor` is; read by `PracticeLane`. `hits`: where each run is recorded when `hits` is on, one address with no `{}`, answered by the backend's `HitsController` ([HTTP API](http-api.md#data)); read by `httpTransport`. Any may be left out | No addresses: pass a `transport` and the editor's `endpoint` in code |
+| `endpoints` | Where the host's backend answers, each address `https://…`, `http://…` or a path on the page's own site (`/…`), no spaces. `dataSource`: where a data source is fetched, holding `{name}` once (the source's name, encoded), as `'https://api.example.com/data-source/{name}'`; read by [`httpTransport`](#httptransport). `tapRules`: where a tap's rules are fetched, one address with no `{}`, as `'https://api.example.com/tap-rules'`, answered by the backend's `TapRulesController` ([HTTP API](http-api.md#data)); read by `httpTransport`. `editor`: the address the Rule Editor's routes follow (`{editor}/rules`, `/operators`, `/save`, `/history`, `/delete`, `/deploy`, `/redeploy`, `/hits`), no `{}`, no trailing `/`; read by `LogicTapcraftEditor`. `practice`: [the Practice Lane](../guides/practice-lane.md)'s, the editor's routes over the practice store (`{practice}/rules`, `/operators`, `/save`, `/history`, `/delete`), its data source (`/data`, `/import`), Reset All (`/reset`), its Tapcraft Sources (`/sources`, `/source`), its sandbox (`/sandbox`, `/sandbox_data`, `/sandbox_evaluate`, `/sandbox_transfer`), Run it (`/evaluate`) and, with `hits` on, its runs (`/record_hits`), written as `editor` is; read by `PracticeLane`. `hits`: where each run is recorded when `hits` is on, one address with no `{}`, answered by the backend's `HitsController` ([HTTP API](http-api.md#data)); read by `httpTransport`. Any may be left out | No addresses: pass a `transport` and the editor's `endpoint` in code |
 
 - **Read once.** `createLogicTapcraft()` applies it and freezes it; another configuration is another
   instance. The host's own code may still call `devLogger.setLevel()` at any time.
 - **Strict.** Anything but an object, an unknown key, a level that isn't one, a `debug` that is not
   `true` or `false`, a `timeout` that is not a whole number above 0, `logLevels` on a `logger` with no `setLevel()`, or an address that isn't one throws from `createLogicTapcraft()`,
-  naming it. Nothing is defaulted or repaired.
+  naming it. Nothing is repaired; a key left out means what its *Left out* column says.
 - **The engine sends nothing to an address.** `endpoints` are data: `createLogicTapcraft()` checks and
   keeps them (`getConfig().endpoints`), and only the transport the host passes in reaches a backend.
 - **No timezone.** Dates carry no zone and are computed as UTC ([operators › Dates](operators.md#dates)).
@@ -126,7 +125,7 @@ JSON string with an `action` field; `onSuccess` receives `{success, data}`; `onE
 jQuery-style `(jqXHR, textStatus, errorThrown)`. A host with rules in memory (the demo, a test)
 passes `rules` and needs a transport only for `load()`.
 
-**Every request is bounded by the config's `timeout`** (10 seconds when left out). With no answer by
+**Every request is bounded by the config's `timeout`** (10 seconds when left out), so a backend that never answers can't freeze the page. With no answer by
 then, the request fails as `fetch_failed`, in Tapcraft's own words (`The backend gave no answer within
 10000 ms.`): a data source is unavailable and its rules drop out, a tap's rules are not evaluated, and
 neither is cached, so the next call asks again. An answer that comes later is ignored. `signal`, an
@@ -173,13 +172,13 @@ into hits beside the PHP engine's runs, keeping none of the result ([PHP configu
 
 `listPaths(sourceName, data)`, from `/logictapcraft/js/engine/paths.js`, is an authoring aid, not part of an
 evaluation: every path a rule can name in one source's data, with its value (`{path, value}`): each field
-of an object and each item of a list by its index (`holidays.dates.0`), containers as well as what they
+of an object and each item of a list by its index (`install.panels.0`), containers as well as what they
 hold, in the data's order. A key a path cannot spell (a dot, a space, an accent, an empty key) is not
 listed, nor anything under it; it is reported in `unnameable` as `{at, key}`.
 
 ```js
 import { listPaths } from '/logictapcraft/js/engine/paths.js';
-listPaths('employee', await logicTapcraft.load('employee', userId));
+listPaths('person', await logicTapcraft.load('person', userId));
 ```
 
 ### Reactions on the page
@@ -217,7 +216,7 @@ through `new Function` there and nowhere else.
 
 | Method | Backend action |
 |---|---|
-| `getTapRules(type, area)` | `get_tap_rules`, with `type` and `area` (the shipped `httpTransport` posts them to `endpoints.tapRules`). The backend answers `{ success: true, data: [rows] }`, the rules of that exact (type, area); `getTapRules` filters nothing itself, and the engine skips an inactive row. Resolves the rows as the backend sent them: the engine reads each through `Rule`. **Rejects on a failed load. Resolves `[]` for an area with no rules** |
+| `getTapRules(type, area)` | `get_tap_rules`, with `type` and `area` (the shipped `httpTransport` posts them to `endpoints.tapRules`). The backend answers `{ success: true, data: [rows] }`, the rules of that exact (type, area); `getTapRules` filters nothing itself, and the engine skips an inactive row. Resolves the rows as the backend sent them: the engine reads each through `Rule`. **Rejects on a failed load. Resolves `[]` for an area with no rules.** A `rules` function of your own must do the same: `[]` for a failed load would read as a clean pass |
 | `getAllRules()` | `get_all_logictapcraft_rules`, a request [of your own backend](#rulemanager-your-own-backend), answered `{ success: true, data: [rows] }`. Resolves `[]` when the rules can't be loaded or a row is one `Rule` refuses, logging why; the failure is not cached, so the next call asks again |
 | `updateRule(rule)` | Sends `{action: "upsert_logictapcraft_rule", data: rule}`, a request of your own backend too, answered `{ success: true }`, or `{ success: false, error }`, which rejects with that `error`. Clears the cache and resolves the answer |
 | `deleteRule(id)` | Sends `{action: "delete_logictapcraft_rule", data: id}`, answered as `updateRule()` is. Clears the cache |
@@ -249,7 +248,7 @@ switched-off rule itself. The demo runs on it.
 ```js
 import { createLogicTapcraft, createFileRuleSource } from '/logictapcraft/js/logictapcraft.js';
 
-const rules = createFileRuleSource(async () => (await fetch('/rules/time-off.json')).json());
+const rules = createFileRuleSource(async () => (await fetch('/rules/solar.json')).json());
 const logicTapcraft = createLogicTapcraft({ rules, transport });
 ```
 

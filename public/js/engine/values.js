@@ -81,11 +81,10 @@ export const isBlank = (v) => {
 /**
  * Set membership. A set is not type-safe: each member and the value sought are read as text, so 3, 3.0
  * and "3" all match, as a form's "3" must. Nothing (isBlank: null, "", blank text, a list of only those)
- * is one member, whichever way it is written, and never the text "null". Values::includes() in the PHP port.
+ * is never a member, and never found: a blank among the items of a list read from the data matches no value.
+ * Values::includes() in the PHP port.
  */
-export const includes = (set, item) => (isBlank(item)
-    ? set.some(isBlank)
-    : set.some(x => !isBlank(x) && toText(x) === toText(item)));
+export const includes = (set, item) => !isBlank(item) && set.some(x => !isBlank(x) && toText(x) === toText(item));
 
 /** The smallest number, either side of 0, that is written as text: 0.000001. */
 export const TEXT_NUMBER_MIN = 0.000001;

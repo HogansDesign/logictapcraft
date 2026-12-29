@@ -14,7 +14,7 @@ use LogicTapcraft\Cases\RuleCases;
  * What LogicTapcraft costs on your machine, with PHP alone: vendor/bin/logictapcraft-benchmark. A Markdown report on
  * stdout, the machine and the method first.
  *
- *   vendor/bin/logictapcraft-benchmark                    decide and files: the package's worked examples, then the file store
+ *   vendor/bin/logictapcraft-benchmark                    decide and files: sets of 1 to 999 copies of one rule, then the file store
  *   vendor/bin/logictapcraft-benchmark decide rules/      deciding, on your rules folder's cases (the layout logictapcraft-cases reads)
  *   vendor/bin/logictapcraft-benchmark files              the file store and file data sources alone
  *   vendor/bin/logictapcraft-benchmark --quick ...        a shorter run, for a rough look
@@ -31,8 +31,6 @@ final class BenchmarkCommand
     /** What files needs: its largest file decoded peaks near 340 MB, so a lower memory_limit is raised to this for it, and put back after when the process has let go of it. */
     public const string FILES_MEMORY = '512M';
 
-    /** The package's worked examples, the rules folder decide times when none is named. */
-    public const string EXAMPLES = __DIR__ . '/../../examples';
 
     /**
      * @param string|null $tmp where files builds its data (a new folder in it, removed after); null for the system's
@@ -75,7 +73,7 @@ final class BenchmarkCommand
         if ($parts === []) {
             $parts = $folders === [] ? ['decide' => true, 'files' => true] : ['decide' => true];
         }
-        $folder = $folders[0] ?? self::EXAMPLES;
+        $folder = $folders[0] ?? null;
 
         $memory = (string) ini_get('memory_limit');
         $raise = isset($parts['files']) && self::bytes($memory) !== -1 && self::bytes($memory) < self::bytes(self::FILES_MEMORY);
@@ -87,7 +85,7 @@ final class BenchmarkCommand
             }
             $out = Report::header($machine);
             if (isset($parts['decide'])) {
-                $out .= "\n" . $this->decide($folder, $folders === [], $quick);
+                $out .= "\n" . $this->decide($folder, $quick);
             }
             if (isset($parts['files'])) {
                 if ($raise) {
@@ -121,22 +119,23 @@ final class BenchmarkCommand
         return $held < self::bytes($memory) && ini_set('memory_limit', $memory) !== false;
     }
 
-    private function decide(string $folder, bool $examples, bool $quick): string
+    private function decide(?string $folder, bool $quick): string
     {
-        $rules = RuleCases::fromFolder($folder);
-        if ($rules->problems() !== []) {
+        $rules = $folder === null ? null : RuleCases::fromFolder($folder);
+        if ($rules !== null && $rules->problems() !== []) {
             throw new RuntimeException("{$folder} is not a rules folder vendor/bin/logictapcraft-cases can read:\n  " . implode("\n  ", $rules->problems()));
         }
         $perCase = $quick ? 2 : 20;
         $deciding = new Deciding(new Timing(minMs: $perCase, minRuns: 20, maxRuns: 500, warm: 5), $this->setSizes);
-        $name = $examples ? "the package's worked examples (examples/)" : $folder;
-        $cases = array_map(static fn(array $row): array => $row + ['detail' => "{$row['cases']} case" . ($row['cases'] === 1 ? '' : 's') . ', each by its median'],
+        $cases = $rules === null ? [] : array_map(static fn(array $row): array => $row + ['detail' => "{$row['cases']} case" . ($row['cases'] === 1 ? '' : 's') . ', each by its median'],
             $deciding->ruleCases($rules));
         $sets = array_map(static fn(array $row): array => $row + ['detail' => 'every copy run in full'], $deciding->scaleSets());
         return Report::table('Deciding: rules and data in hand, no I/O',
             'One decision as a request makes it: the engine built over the rules and the data, then the evaluation. '
-            . "The cases are {$name}, each timed for at least {$perCase} ms: a set's median and p95 are across its cases, each case by its own "
-            . 'median, and Runs counts the cases. The sets are copies of one gate-and-limit rule: their median and p95 are across calls.',
+            . ($rules === null ? 'Name your rules folder to time your own rules on their cases too. '
+                : "The cases are {$folder}, each timed for at least {$perCase} ms: a set's median and p95 are across its cases, each case by its own "
+                . 'median, and Runs counts the cases. ')
+            . 'The sets are copies of one gate-and-limit rule: their median and p95 are across calls.',
             $cases + $sets);
     }
 

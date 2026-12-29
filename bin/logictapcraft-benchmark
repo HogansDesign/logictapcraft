@@ -9,7 +9,7 @@ declare(strict_types=1);
 /*
  * What LogicTapcraft costs on your machine, with PHP alone. From a project that installed the package:
  *
- *   vendor/bin/logictapcraft-benchmark                    deciding on the package's worked examples, then the file store
+ *   vendor/bin/logictapcraft-benchmark                    deciding on sets of 1 to 999 copies of one rule, then the file store
  *   vendor/bin/logictapcraft-benchmark decide rules/      deciding, on your rules folder's cases
  *   vendor/bin/logictapcraft-benchmark files              the file store and file data sources alone
  *   vendor/bin/logictapcraft-benchmark --quick ...        a shorter run, for a rough look

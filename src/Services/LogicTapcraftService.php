@@ -71,12 +71,6 @@ final class LogicTapcraftService
      */
     public const array ANSWERS_EMPTY = ['is_empty'];
 
-    /**
-     * The operators that seek a value in a set. A field that is there and holds nothing is judged:
-     * whether nothing is a member is their question. Mirrors SET_OPERATORS in engine/evaluate.js.
-     */
-    public const array SET_OPERATORS = ['in_set', 'not_in_set'];
-
     /** The operators that read booleans. Mirrors BOOLEAN_OPERATORS in engine/evaluate.js. */
     public const array BOOLEAN_OPERATORS = ['is_true', 'is_false'];
 
@@ -250,8 +244,8 @@ final class LogicTapcraftService
     }
 
     /**
-     * 'data source "policy" is unavailable (no_record; loaded with {"foreign_key":"x"}); it reads
-     * "policy.max_days"', as the JS engine's unavailableMessage() writes it.
+     * 'data source "lender" is unavailable (no_record; loaded with {"foreign_key":"x"}); it reads
+     * "lender.max_amount"', as the JS engine's unavailableMessage() writes it.
      *
      * @param array{reason: string, detail?: ?string, criteria?: ?array<string, mixed>} $why
      * @param list<string> $paths
@@ -396,7 +390,7 @@ final class LogicTapcraftService
     }
 
     /**
-     * Every operator but exists (and is_empty and the sets, once their field is in the data) confirms it has a value to
+     * Every operator but exists (and is_empty, once its field is in the data) confirms it has a value to
      * judge before it runs: a rule's target or a
      * sub-rule's depends that names a field not in the data throws MissingFieldException, and one whose
      * field holds nothing (Values::blank) throws BlankFieldException, so the rule drops out naming the
@@ -421,7 +415,7 @@ final class LogicTapcraftService
         $values = array_map(fn(mixed $f): array => $this->evalMethods->getPropertyByPath([$f]), $fields);
         $blank = array_values(array_filter($fields,
             static fn(mixed $f, int|string $i): bool => is_string($f) && Values::blank($values[$i]), ARRAY_FILTER_USE_BOTH));
-        if ($blank !== [] && !in_array($operator, self::SET_OPERATORS, true)) {
+        if ($blank !== []) {
             throw new BlankFieldException($blank);
         }
         $this->refuseObject($fields, $values);
@@ -608,9 +602,6 @@ final class LogicTapcraftService
         $targetValue = $this->flattenOnce(array_map(Values::oneValue(...), $this->evalMethods->getPropertyByPath($rule->target)));
         if (count($targetValue) === 1) {
             $targetValue = $targetValue[0];
-        }
-        if (!$this->evalMethods->supports($rule->operatorName)) {
-            throw new LogicTapcraftEngineError("Unsupported operator: {$rule->operatorName}", 'unsupported_operator', ['operator' => $rule->operatorName]);
         }
         $this->refuseUnavailable($rule->target, $rule->criteria);
 

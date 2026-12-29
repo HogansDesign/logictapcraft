@@ -58,7 +58,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: package
       # An empty project requiring the package from the pull request's tree, in Composer's own public image:
-      # composer validate, composer install, then the demo and the worked rules' cases, with PHP alone.
+      # composer validate, composer install, then the demo, every one of its cases, with PHP alone.
       - name: install into an empty project and run
         run: |
           mkdir project
@@ -74,5 +74,4 @@ jobs:
             set -e
             composer validate --no-check-publish /package/composer.json
             composer install --no-interaction --no-progress
-            vendor/bin/logictapcraft-demo
-            vendor/bin/logictapcraft-cases vendor/hogansdesign/logictapcraft/examples'
+            vendor/bin/logictapcraft-demo'

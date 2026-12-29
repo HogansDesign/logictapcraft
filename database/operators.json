@@ -120,7 +120,7 @@
           "entries": [
             "pattern"
           ],
-          "expected": "one pattern or data reference: [\"^[A-Z]{3}$\"] or [\"{{ policy.code_pattern }}\"]",
+          "expected": "one pattern or data reference: [\"^[A-Z]{3}$\"] or [\"{{ lender.code_pattern }}\"]",
           "explain": false,
           "outside_pattern": "outside the regex syntax both ports share"
         },
@@ -161,7 +161,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -204,7 +204,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -247,7 +247,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -290,7 +290,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -333,7 +333,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -376,7 +376,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number or data reference: [180] or [\"{{ policy.max_days }}\"]",
+          "expected": "one number or data reference: [180] or [\"{{ lender.max_amount }}\"]",
           "two_depends": {
             "form": "none",
             "expected": "two depends are compared with each other, with no criteria"
@@ -418,7 +418,7 @@
             "text",
             "reference"
           ],
-          "expected": "one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"
+          "expected": "one text or data reference: [\"LEASED\"] or [\"{{ lender.code }}\"]"
         },
         "values": {
           "field": "text",
@@ -456,7 +456,7 @@
             "text",
             "reference"
           ],
-          "expected": "one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"
+          "expected": "one text or data reference: [\"LEASED\"] or [\"{{ lender.code }}\"]"
         },
         "values": {
           "field": "text",
@@ -490,11 +490,10 @@
             "text",
             "number",
             "boolean",
-            "nothing",
             "reference"
           ],
-          "expected": "a list of text, numbers, booleans, null and data references",
-          "each": "each entry is text, a number, a boolean, null or a data reference",
+          "expected": "a list of one entry or more: text, numbers, booleans and data references",
+          "each": "each entry is text, a number, a boolean or a data reference",
           "text_safe_numbers": "a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""
         },
         "values": {
@@ -607,11 +606,10 @@
             "text",
             "number",
             "boolean",
-            "nothing",
             "reference"
           ],
-          "expected": "a list of text, numbers, booleans, null and data references",
-          "each": "each entry is text, a number, a boolean, null or a data reference",
+          "expected": "a list of one entry or more: text, numbers, booleans and data references",
+          "each": "each entry is text, a number, a boolean or a data reference",
           "text_safe_numbers": "a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""
         },
         "values": {
@@ -650,7 +648,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+          "expected": "one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"
         },
         "values": {
           "field": "date",
@@ -688,7 +686,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+          "expected": "one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"
         },
         "values": {
           "field": "date",
@@ -726,7 +724,7 @@
             "number",
             "reference"
           ],
-          "expected": "one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"
+          "expected": "one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"
         },
         "values": {
           "field": "date",

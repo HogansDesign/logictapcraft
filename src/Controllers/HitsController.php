@@ -21,7 +21,7 @@ use Throwable;
  * endpoints.hits when the JS config's hits is on). The body is the run as the engine finished it, as JSON
  * (Content-Type: application/json, so another site cannot send it without a CORS preflight):
  *
- *   {"type": "FORM_LOAD", "area": "TIME_OFF_REQUEST", "result": {…the result, as returned…},
+ *   {"type": "FORM_LOAD", "area": "SOLAR_APPLICATION", "result": {…the result, as returned…},
  *    "elapsed_us": 1250, "rule_elapsed_us": {"1": 40, "2": 300}}
  *
  * recorded as a Run of port js (its hits; the result itself is never kept). The host's route checks who is asking

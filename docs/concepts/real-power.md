@@ -2,7 +2,7 @@
 <!-- summary: How far a mistaken rule reaches, how a stopping rule lets work through, and the habits that prevent both -->
 # Be Careful: This Is Real Power
 
-_Last updated: 2026-12-20 10:47:51 CST_
+_Last updated: 2026-12-28 20:28:31 CST_
 
 Logic Tapcraft carries out your rules exactly as they are written, the mistaken ones too. One save can stop every
 request, lock every screen or set off your own code, with no release in between. That is what it is for, and it is why
@@ -29,23 +29,23 @@ access to your source code.
 
 ## How a stopping rule lets work through
 
-One `RESTRICT` rule: *no request may start on a day the office is closed.* The office is closed on 26 November, and the
-request starts that day. Here it is eight ways, each run in both engines:
+One `RESTRICT` rule: *no loan goes to Closing on an appraisal more than 180 days old.* It is 15 November, and the
+appraisal is from 1 March. Here it is eight ways, each run in both engines:
 
 ```text
                                                                Does anything tell you?
  As it was meant                               ■ STOPPED       yes, the person is told why
  ──────────────────────────────────────────────────────────────────────────────────────────────────
- The list of closures could not be had         ▶ goes through  engine_error names the rule
+ The appraisal could not be had                ▶ goes through  engine_error names the rule
  LOG was chosen, not RESTRICT                  ▶ goes through  only a count in the result
  Switched off, the only rule there             ▶ goes through  only a line in the log
  The area is mistyped: APROVED                 ▶ goes through  only a line in the log, at most
- The braces are missing: ["closure.dates"]     ▶ goes through  NOTHING: "These Tap Rules Passed."
- The date came as 11/26/2026                   ▶ goes through  NOTHING: "These Tap Rules Passed."
- A failed download, sent as an empty list      ▶ goes through  NOTHING: "These Tap Rules Passed."
+ The comparison is backwards: <= for >=        ▶ goes through  NOTHING: "These Tap Rules Passed."
+ The limit is mistyped: -1800 for -180         ▶ goes through  NOTHING: "These Tap Rules Passed."
+ The source sent today's date, not knowing it  ▶ goes through  NOTHING: "These Tap Rules Passed."
 ```
 
-**One stopped the request. Seven let it through, and three of those left no sign that anything was wrong.** A pass means that no rule
+**One stopped the loan. Seven let it through, and three of those left no sign that anything was wrong.** A pass means that no rule
 stopped the work. It does not mean that every rule was checked.
 
 **This is by design: the engine fails open.** A check that can't run lets the work go on, so one broken rule, or a service
@@ -58,7 +58,7 @@ that is down, never stops everyone. Saving a rule and getting into the editor fa
 
 | Be careful with | What can happen | Do this |
 |---|---|---|
-| **A `call` that can't be taken back** (a refund, an email, a payroll change) | It fires on its own rule's outcome, **even when another rule has stopped the work**, and again each time the tap is evaluated. The handler isn't told the verdict | Act in your own code once the answer is back and [every check was made](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why). If a handler must act, have it check for itself, and make it safe to run twice |
+| **A `call` that can't be taken back** (a refund, an email, a loan funded) | It fires on its own rule's outcome, **even when another rule has stopped the work**, and again each time the tap is evaluated. The handler isn't told the verdict: its own rule is its gate ([why](../reference/reactions.md#call-host-handlers)) | Act in your own code once the answer is back and [every check was made](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why). If a handler must act, have it check for itself, and make it safe to run twice |
 | **A `script`** | It runs in every user's browser with the page's full privileges. Nothing checks what it does | Let only IT write one, reviewed as code |
 | **`WARN` as a rehearsal** | `WARN` holds back the stop, not the reactions: they fire all the same | Try a new check as `WARN` with no reactions, then add them |
 | **One broad rule on a busy path** (every checkout, every deploy) | One mistake stops everyone at once | Write it switched off, try it, ship it as `WARN`, then make it `RESTRICT` |
@@ -95,7 +95,7 @@ that is down, never stops everyone. Saving a rule and getting into the editor fa
 
 Tapcraft asks your access control before it lets anyone in, and enforces nothing more: it can't tell a careful author
 from a careless one. Keep the circle small. Let only IT write `script` and `call`, and have a second person read
-any rule that can stop work.
+any rule that can stop work. An author who is unsure asks IT, and can send the rule itself: [one way to do it](../reference/reactions.md#who-writes-reactions).
 
 Decide these before the first rule, not after the first mistake:
 [who does what](overview.md#who-does-what) · [who writes reactions](../reference/reactions.md#who-writes-reactions) ·

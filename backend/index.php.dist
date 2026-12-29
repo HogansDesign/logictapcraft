@@ -1,0 +1,60 @@
+<?php
+
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 James F. Hogan, Jr.
+
+declare(strict_types=1);
+
+/*
+ * The one file your web server points at: every address the Rule Editor, the Practice Lane and the browser's engine ask.
+ *
+ * Copy it to index.php (its name without .dist) in a folder of your web root named as $prefix below: public/tapcraft/index.php.
+ * Send every address under that folder to it: in Apache, `FallbackResource /tapcraft/index.php`; in nginx,
+ * `try_files $uri /tapcraft/index.php$is_args$args;`. Then name the same addresses in the endpoints of your
+ * logictapcraft.config.js: '/tapcraft/editor', '/tapcraft/practice', '/tapcraft/tap-rules' and the rest.
+ *
+ * Try it alone, from your project's folder: php -S 127.0.0.1:8080 public/tapcraft/index.php
+ * then open http://127.0.0.1:8080/tapcraft/ping, which answers {"pong":true}. If it says FAILED, set debug to true in
+ * logictapcraft.config.php and ask again: storage/logs/app_error.log then says what is wrong. Set it back to false after. If that
+ * file says nothing, the mistake is in the config itself, before its log could be opened: PHP's own error log names it (with
+ * php -S, the terminal it runs in).
+ */
+
+use LogicTapcraft\Backend\FrontDoor;
+use LogicTapcraft\Backend\Stores;
+use LogicTapcraft\Sources\Backend\TapcraftSources;
+use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
+
+ini_set('display_errors', '0');   // whatever goes wrong from here on is for a log, never the page
+
+// The project's folder, where vendor/ and logictapcraft.config.php are: never under the web root.
+require __DIR__ . '/../../vendor/autoload.php';
+
+(new FrontDoor(
+    config: static fn(): mixed => require __DIR__ . '/../../logictapcraft.config.php',
+
+    /*
+     * Who is signed in, as your own app knows it: an email address, a login or an id. LogicTapcraft has no login. Until you
+     * answer here, no one is, and every address but /ping is refused (403). What each user may use is the config's access,
+     * where each is listed under users: one who is not may use nothing. Or give your own LogicTapcraft\Access\AccessControlInterface in place of this function.
+     */
+    access: static fn(): string => '',
+
+    prefix: '/tapcraft',
+
+    /*
+     * Your own data sources, by the names your rules read. For example, a JSON file of records in the config's dataSources.folder
+     * (storage/data-sources/lender.json, {"1": {"most_it_lends": 60000}}; the folder is made for you):
+     *
+     * sources: static fn(LogicTapcraft\Config\Services $services): array => [
+     *     new LogicTapcraft\DataSources\FileDataSource('lender', $services->dataSourceFolder(), 'lender.json', recordKey: 'foreign_key'),
+     * ],
+     */
+
+    /*
+     * The Tapcraft Sources the config's `sources` names. While it is false, this is never run, and their package need not be installed.
+     * One set up wrong is named in the log, and the others go on without it.
+     */
+    tapcraftSources: static fn(Stores $stores, ?CacheInterface $cache, LoggerInterface $logger): array => TapcraftSources::of($stores, $cache, $logger),
+))->respond();

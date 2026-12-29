@@ -2,7 +2,7 @@
 <!-- summary: Wired areas, building the context, calling the engine, acting on and reporting the result -->
 # Integrating a Host
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 20:38:33 CST_
 
 This guide covers how a host application calls Logic Tapcraft at a checkpoint, and what it owes in return.
 
@@ -12,7 +12,7 @@ This guide covers how a host application calls Logic Tapcraft at a checkpoint, a
 
 **You choose the type and the area.** Neither is a fixed list: they're groupings your app uses to
 ask for the Tap Rules that apply at a moment, `evaluate(type, area)`. Pick few, and pick them on
-purpose, e.g. `STATUS · APPROVED` for a status change, `FORM_LOAD · TIME_OFF_REQUEST` for a form.
+purpose, e.g. `STATUS · APPROVED` for a status change, `FORM_LOAD · SOLAR_APPLICATION` for a form.
 
 Keep one table of every place you evaluate. Give it to your rule authors too. A rule
 in any area that is not on it never runs.
@@ -21,12 +21,12 @@ in any area that is not on it never runs.
 
 | Type | Area | Called from | Gates something |
 |---|---|---|---|
-| `ACTION` | `FORM_LOAD` | the time-off request form, as it opens | no: reactions only |
-| `ACTION` | `BALANCE_TAB_LOAD` | the leave-balance tab | no |
-| `ACTION` | `LEAVE_SELECTION` | choosing the leave type, before Submit | no: advisory |
+| `ACTION` | `FORM_LOAD` | the loan application, as it opens | no: reactions only |
+| `ACTION` | `HOME_TAB_LOAD` | the Home tab | no |
+| `ACTION` | `LENDER_SELECTED` | picking a lender, before the handoff | no: advisory |
 | `STATUS` | `APPROVED` | status change to Approved | **yes** |
 | `STATUS` | `MANAGER_REVIEW` | status change to Manager review | **yes** |
-| `STATUS` | `READY_FOR_PAYROLL` | status change to Ready for Payroll | **yes** (RESTRICT only) |
+| `STATUS` | `READY_FOR_CLOSING` | status change to Ready for Closing | **yes** (RESTRICT only) |
 
 If a status change is gated by hard-coded logic and not by the engine, say so in the table. That
 way nobody writes rules for an area that will never be evaluated.
@@ -46,7 +46,7 @@ async function logicTapcraftCheck(type, area) {
         await logicTapcraft.load('user_authorization', currentUser);
 
         // The form is given inline; it merges over the loaded sources.
-        return await logicTapcraft.evaluate(type, area, { request: serializeForm('#time_off_form') });
+        return await logicTapcraft.evaluate(type, area, { request: serializeForm('#loan_application') });
     } catch (err) {
         // Same shape as an engine failure, so the caller has exactly one test.
         return logicTapcraft.unevaluated(err?.message || 'LogicTapcraft check failed');
@@ -62,29 +62,23 @@ rule still applies, a `RESTRICT` included: a vendor that is down costs the rules
 it, never the user's work. Register a lazy source before `logicTapcraftCheck()`, and only while an active
 rule in that area reads it.
 
-### The demo's form, wired the same way
+### A page of your own, step by step
 
-The demo's Time Off Request form is this section running on a page. It is packaged as a page module so
-any page can mount it, but nothing in it is special to modules: each step below is one your page
-takes itself, with its own form and its own elements.
+| Step | In your page |
+|---|---|
+| 1. Build the engine, once per page | `createLogicTapcraft({ config, transport: httpTransport(config) })`: rules and data from your backend; `document` is your page, the default. Keep it in the same scope as the page code it serves, so it reaches no further than you meant |
+| 2. Know who the page is for | Your session's user id. The form never asks for it |
+| 3. Read the form | Your form, serialized |
+| 4. Load each source, keyed by what is already known | One `load()` per source, in order: `load('person', session.userId)` and `load('lender', form.lender)`, then whatever a record just loaded names, `load('battery', application.install.battery)` |
+| 5. Your backend answers one record | The shipped `httpTransport` POSTs `{"foreign_key": …}` to `/data-source/{name}`, routed to `DataSourceController`; `DataSourceService` asks your registered `DataSourceInterface`, which looks the key up however it does (a query, an endpoint, a `FileDataSource` with `recordKey`) |
+| 6. Evaluate | `logicTapcraft.evaluate(type, area, { page, request })`, at each checkpoint you declared (§1) |
+| 7. Reactions act on your elements | Rules lock, show and hide your page's elements by their ids, in the `document` the engine was given |
+| 8. Act on the answer | A `RESTRICT` stops it, a `WARN` is noted: §3 below |
 
-| Step | In the demo | In your page |
-|---|---|---|
-| 1. Build the engine, once per page | [`demo.js`](../../public/demo/demo.js): `createLogicTapcraft({ config, rules, transport, document, logger })` | `createLogicTapcraft({ config, transport: httpTransport(config) })`: rules and data from your backend; `document` is your page, the default |
-| 2. Know who the page is for | [`module.js`](../../public/modules/time-off-request/module.js) `run()`: `page = { title, user }`, `user` from the **Signed in as** choice (simulated) | Your session's user id. The form never asks for it |
-| 3. Read the form | `request` = the form's fields, by name | Your form, serialized |
-| 4. Load each source, keyed by what is already known | [`module.json`](../../public/modules/time-off-request/module.json) lists the sources in loading order, each with the path of its key; `run()` reads each key from what is known so far and calls `logicTapcraft.load(name, key)`: `employee` by `page.user`, then `policy` and `holidays` by `employee.office` of the record just loaded | One `load()` per source, in order: `load('employee', session.userId)`, then `load('policy', employee.office)` |
-| 5. Your backend answers one record | The `DataLoader` hands the transport `{ action, dataset_name, foreign_key }`; the demo has no backend, so its own transport (in `demo.js`) reads the page's `demo/data/<name>.json` and answers the record under that key, or `no_record` | The shipped `httpTransport` POSTs `{"foreign_key": …}` to `/data-source/{name}`, routed to `DataSourceController`; `DataSourceService` asks your registered `DataSourceInterface`, which looks the key up however it does (a query, an endpoint, a `FileDataSource` with `recordKey`) |
-| 6. Evaluate | `logicTapcraft.evaluate(type, area, { page, request })`, on open, after each change and on Submit | At each checkpoint you declared (§1) |
-| 7. Reactions act on your elements | Rules show and hide the module's own elements by id (`grp_relationship`, `grp_note`: its `screen_elements`), in the `document` the engine was given | Your elements' ids, in your page |
-| 8. Act on the answer | Submit: a `RESTRICT` stops it, a `WARN` is noted | §3 below |
-
-**The key is the page's, never the rule's.** The page reads `page.user`, passes its value to `load()`,
-and the engine holds the one record that comes back as `employee`. A rule writes
-`{{ employee.office }}`, the field of that record; no rule names the key, and a reference never holds
+**The key is the page's, never the rule's.** The page knows who is signed in, passes that to `load()`,
+and the engine holds the one record that comes back as `person`. A rule writes
+`{{ person.approves_up_to }}`, the field of that record; no rule names the key, and a reference never holds
 another reference.
-
-The same steps with no module, in a page of your own:
 
 ```javascript
 import { createLogicTapcraft } from '/logictapcraft/js/logictapcraft.js';
@@ -93,17 +87,17 @@ import config from '/assets/logictapcraft.config.js';
 
 const logicTapcraft = createLogicTapcraft({ config, transport: httpTransport(config) });
 
-async function check(form, userId) {
-    const page = { user: userId };
-    const request = Object.fromEntries(new FormData(form));
-    const employee = await logicTapcraft.load('employee', page.user);
-    await logicTapcraft.load('policy', employee?.office ?? '');
-    await logicTapcraft.load('holidays', employee?.office ?? '');
-    return logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', { page, request });
+async function lenderPicked(applicationId, lenderId, userId) {
+    const application = await logicTapcraft.load('application', applicationId);
+    await logicTapcraft.load('lender', lenderId);
+    await logicTapcraft.load('battery', application?.install.battery ?? '');
+    await logicTapcraft.load('person', userId);
+    return logicTapcraft.evaluate('LENDER_SELECTED', 'SOLAR_APPLICATION', { page: { user: userId, lender: lenderId } });
 }
-
-form.addEventListener('change', () => check(form, session.userId));
 ```
+
+The demo's tap is this one. In a terminal (`vendor/bin/logictapcraft-demo`) it loads the same four sources in the same order
+(`src/Demo/SolarDemo.php`); in a browser its page reads its own files and hands the engine the records with `evaluate()`, since it has no backend to ask.
 
 ## 3. Act on the result: verdict first, then report
 
@@ -140,10 +134,14 @@ The full contract is in [results and failure semantics](../reference/results-and
 - **Text, never HTML:** a rule's messages (`pass`, `fail`, `warn`, and every message a result carries) and its
   `description` are plain text, stored exactly as the author typed them, markup included. Show them as text:
   `textContent` or a text node in the browser, `htmlspecialchars()` in a PHP page, never `innerHTML` or a string
-  of HTML. The Rule Editor, the Practice Lane and the demo do.
+  of HTML. The Rule Editor and the Practice Lane do. To let your authors use a link, a little emphasis or a
+  value of the data, show messages through a filter that makes each allowed tag anew, as the package's
+  `public/demo/solar-application/evaluation-message.js` does: starter code to copy, never the engine's.
 - **`|#anchor` suffix:** strip it from the text and render it as a link to that tab or section. Build the link
   through the DOM from the anchor alone (`a.href = '#' + id`, the rest of the message its text), never as a
   string of HTML.
+- **A browser's answer is a courtesy:** the user can change it, so ask again on the server before anything is saved or
+  sent ([be careful](../concepts/real-power.md#trust-in-the-wrong-place)).
 - **Warnings:** offer "Ignore and proceed". **Restrictions** offer no bypass.
 - **Said, not only shown:** put a message where a screen reader hears it (a live region, or beside the field it is
   about), and keep its words plain ([accessibility](accessibility.md)).
@@ -168,10 +166,13 @@ that scripts rely on stable. When you must change one, search the rules first
 The editor ships in the package. Tapcraft has no login: every request asks **your access control**
 first (`AccessControlInterface`, [access](../reference/php-config.md#access)), and anyone it lets use the `rules` section
 can change rules and author page scripts. Wire it to your own sign-in and ACL. Let only IT write `script`
-and `call` reactions ([who writes reactions](../reference/reactions.md#who-writes-reactions)). Give it
+and `call` reactions, because both run code ([who writes reactions](../reference/reactions.md#who-writes-reactions)). Give it
 `heading: 1` where it is the page's main content ([accessibility](accessibility.md)).
 
-**Server side.** Route eight requests to the package's `EditorController`, from any framework. It reads
+**Server side, ready-made.** [The backend](../reference/php-config.md#switch-it-on) answers every address below from your PHP configuration: copy one
+small file, and tell it who is signed in. Or route them yourself, as here.
+
+**Server side, by hand.** Route eight requests to the package's `EditorController`, from any framework. It reads
 and writes through any `RuleRepositoryInterface`; the package's `RuleRepository` is the MySQL one.
 
 ```php
@@ -185,7 +186,7 @@ $controller = new EditorController(
     $services->logger($psrLogger),                   // every save and delete, and failed requests, behind the
                                                      // config's debug (a NullLogger to log nothing)
     reserved: $services->reserved(),                 // the LTC_ sets closed to authors, or as your config says
-    ruleCache: $services->ruleCache($cache, $psrLogger),   // your PSR-16 cache, for Deploy and Re-Deploy; null when
+    ruleCache: $services->ruleCache($cache, $psrLogger),   // $stores->cache('rules'), or your PSR-16 cache, for Deploy and Re-Deploy; null when
                                                      // your config's ruleCache is off, and the editor offers neither
     hitsReport: $services->ruleHitsReport(),         // for the Rule Hits report; null when your config has no hits
 );
@@ -199,7 +200,8 @@ $controller = new EditorController(
 // A body that is not a JSON object is answered 400, an unknown route 404.
 // Pass the body as its raw JSON text: the controller decodes it so an empty {} stays an object. A body
 // already decoded with json_decode(..., true) works too, but its empty {} has become [].
-// Pass the request's Content-Type as sent: a POST not labelled application/json is answered 415.
+// Pass the request's Content-Type as sent: a POST not labelled application/json is answered 415,
+// since another site can make a browser send any other kind without asking first.
 [$status, $body] = $controller->handle($method, $action, $rawBody, $_SERVER['CONTENT_TYPE'] ?? null);
 http_response_code($status);
 header('Content-Type: application/json');
@@ -229,7 +231,7 @@ For [the Practice Lane](practice-lane.md), a page of its own, route a second add
 source (`$services->practice()`, `$services->practiceData()`), name it `endpoints.practice`, and mount
 `PracticeLane` on that page ([mounting it](practice-lane.md#mounting-it); every route it answers is in
 [the practice store](practice-lane.md#the-practice-store)). A config with no `practice` store has no
-Practice Lane: answer its address `404`.
+Practice Lane: answer its address `404`, as the backend does.
 
 ```php
 $practice = new PracticeController($services->practice(), $services->practiceData(), $access, $services->logger($logger),   // asks for the practice section

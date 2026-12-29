@@ -2,7 +2,7 @@
 <!-- summary: The stored row, the operator catalog, the triggers, the rule hits tables, the schema file, `rule_definition.json` -->
 # Rule Schema
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 23:51:40 CST_
 A rule is kept in two shapes, which this page defines: the **stored row**, in the `logictapcraft_rule`
 table, and the **delivered file**, `rule_definition.json`. The `Rule` class in each port reads either by
 the same rules, with the same refusals.
@@ -15,25 +15,25 @@ the same rules, with the same refusals.
 |---|---|---|
 | `id` | bigint, auto-increment | **Per environment. Never used to identify a rule.** Read as a whole number from 0 to 9007199254740991 (the largest JavaScript holds exactly), or its digits as text; null or left out is 0 (not stored yet); anything else is refused |
 | `active` | tinyint 0/1, default 0 | An inactive rule never reaches an evaluation: `RuleRepository::tapRules()` leaves it out, and both engines skip one handed to them, before the rest of its row is read (`0`, `false` or `"0"`), so it is never in the result, its reactions or `engine_error`. Both `Rule` classes read `1`, `0`, `true`, `false`, `"1"`, `"0"` and nothing else (`"yes"`, `2`, `null` and `"true"` are refused); required: a row handed to the engine without it is refused, never read as off. In the store it is never missing: the column starts a rule off (`DEFAULT 0`), and Rule Manager creates rules and sub-rules switched off |
-| `type` | varchar(64), not blank, no surrounding spaces | **A grouping, not a fixed list**. With `area`, it's how the host targets a tap's rules: it asks for (type, area), e.g. `STATUS · APPROVED`, `FORM_LOAD · TIME_OFF_REQUEST`. Use few, on purpose. A type or area that starts `LTC_` is reserved for Logic Tapcraft's own sets ([reserved sets](php-config.md#reserved-sets)) |
-| `area` | varchar(128), not null, not blank, no surrounding spaces | The other half of the grouping, free text: whatever the adopter groups by (in an app a status, screen or feature; elsewhere a station, a sensor, a tenant). A tap's rules are an exact (type, area) match: there is no global area. **Both `type` and `area` are required, with no default**, and refused with whitespace of any kind at either end (a no-break space or byte-order mark included), because `" APPROVED"` never matches `APPROVED` |
-| `sequence` | `smallint unsigned` `NOT NULL`, no default (a rule without one is refused), `CHECK (sequence >= 1)` | Evaluation order within the Tap Rules: both engines evaluate a set's active rules by `sequence`, whatever order they are handed over in. A whole number from 1 to 999: a tap has at most 999 rules, as a rule holds at most 999 sub-rules (whose sequences are in `sub_rule`, below, never this column); the column's room above 999 is the stores' own, to lift a rule out while its set closes up. Required, **unique per (type, area)** (`UNIQUE KEY type_area_sequence`), not across the table, and kept 1 … n with no gap where rules are written (`RuleRepositoryInterface::place()` and `delete()` keep it so; `save()` refuses, before writing, a rule that would leave a gap, and both refuse a rule that would join a set already holding 999). Both `Rule` classes refuse anything else (left out, null, 0, past 999, a fraction, a boolean, other text); a digit string is read as its number, and so is a decimal column's `"3.000"` (an adopter's own table may keep one) |
+| `type` | varchar(64), not blank, no surrounding spaces | **A grouping, not a fixed list**. With `area`, it's how the host targets a tap's rules: it asks for (type, area), e.g. `STATUS · APPROVED`, `FORM_LOAD · SOLAR_APPLICATION`. Use few, on purpose. A type or area that starts `LTC_` is reserved for Logic Tapcraft's own sets ([reserved sets](php-config.md#reserved-sets)) |
+| `area` | varchar(128), not null, not blank, no surrounding spaces | The other half of the grouping, free text: whatever the adopter groups by (in an app a status, screen or feature; elsewhere a station, a sensor, a tenant). A tap's rules are an exact (type, area) match: there is no global area ([why](../concepts/evaluation-model.md#tap-rules)). **Both `type` and `area` are required, with no default**, and refused with whitespace of any kind at either end (a no-break space or byte-order mark included), because `" APPROVED"` never matches `APPROVED` |
+| `sequence` | `smallint unsigned` `NOT NULL`, no default (a rule without one is refused), `CHECK (sequence >= 1)` | Evaluation order within the Tap Rules: both engines evaluate a set's active rules by `sequence`, whatever order they are handed over in. A whole number from 1 to 999: a tap has at most 999 rules, as a rule holds at most 999 sub-rules (whose sequences are in `sub_rule`, below, never this column); the column's room above 999 is the stores' own, to lift a rule out while its set closes up. Required, **unique per (type, area)** (`UNIQUE KEY type_area_sequence`; in a practice store, per student too), not across the table, and kept 1 … n with no gap where rules are written (`RuleRepositoryInterface::place()` and `delete()` keep it so; `save()` refuses, before writing, a rule that would leave a gap, and both refuse a rule that would join a set already holding 999). Both `Rule` classes refuse anything else (left out, null, 0, past 999, a fraction, a boolean, other text); a digit string is read as its number, and so is a decimal column's `"3.000"` (an adopter's own table may keep one) |
 | `target` | varchar(1000): a JSON array of data paths | Stored as text. Example: `["request.start"]`. **Required**: a non-empty array of dotted paths, none with surrounding whitespace, as many as the operator reads: two for `date_tolerance`, one otherwise |
 | `operator_id` | FK → `logictapcraft_operator.id` | Rule Manager saves by **operator name** and looks up the id. Read as `id` is |
-| `criteria` | TEXT, nullable | **JSON, as text**: `'[180]'`, `'["{{ policy.max_days }}"]'`, `'["SICK","VACATION"]'`, held to its operator's notation ([operators › criteria notation](operators.md#criteria-notation)). MySQL returns it as text and both `Rule` classes decode it; text that isn't JSON (`SICK`, `[A-Z]{3}`, `['policy.max']`) is refused, and so is JSON that isn't a list (`5`). `NULL`, `''` and `'null'` are no criteria. A sub-rule's criteria is the JSON value itself |
+| `criteria` | TEXT, nullable | **JSON, as text**: `'[180]'`, `'["{{ lender.max_amount }}"]'`, `'["LEASED","FINANCED"]'`, held to its operator's notation ([operators › criteria notation](operators.md#criteria-notation)). MySQL returns it as text and both `Rule` classes decode it; text that isn't JSON (`LEASED`, `[A-Z]{3}`, `['lender.max']`) is refused, and so is JSON that isn't a list (`5`). `NULL`, `''` and `'null'` are no criteria. A sub-rule's criteria is the JSON value itself |
 | `sub_rule` | JSON, nullable; `CHECK` that it is a list, one object or null | An array of sub-rule objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager). See below |
 | `reaction` | JSON, nullable; `CHECK` that it is a list, one object or null | An array of reaction objects, or one bare object (read as a list of one, and so shown and saved by Rule Manager; a sub-rule's `reaction` too). See below |
 | `on_fail` | enum `RESTRICT`, `WARN`, `LOG`; `CHECK (on_fail IS NOT NULL)` | **Required, no default.** Both `Rule` classes refuse a missing, null or other value. A CHECK, not `NOT NULL`: MySQL gives a `NOT NULL` enum its first value when an INSERT leaves it out |
 | `on_pass` | enum `CONTINUE`, `WARN`; `CHECK (on_pass IS NOT NULL)` | **Required, no default.** Both `Rule` classes refuse a missing, null or other value. A CHECK, not `NOT NULL`: MySQL gives a `NOT NULL` enum its first value when an INSERT leaves it out |
 | `pass`, `fail`, `warn` | varchar(255) | Messages: what a person sees for each outcome. `pass` and `fail` are **required on every rule**, and `warn` whenever `on_fail` or `on_pass` is `WARN`; a rule missing one (null, blank or `'null'`) is refused. Text or null only (a number or a list is refused, never turned into text); trimmed; blank and `'null'` (any case) read as null, so `warn` is null on a rule that cannot WARN and leaves it blank |
 | `description` | varchar(2000), nullable | Free text in the author's own words, as in the delivered file: at most 2,000 characters. Read as the messages are |
-| `tags` | JSON, `NOT NULL DEFAULT (JSON_ARRAY())`, `CHECK (JSON_TYPE(tags) = 'ARRAY')` | The author's labels for finding the rule, on the parent rule only; evaluation never reads them. A list of 0 to 20 tags (`["Payroll", "time off"]`), `[]` for none; a row without the column, or a delivered file without the key, has none. Each tag is text of 1 to 40 characters (an accent or an emoji is one), with no whitespace of any kind at either end and no line break or control character; its case is kept as typed. A tag appears once, compared without case as both ports' regular expressions compare it (Unicode simple case folding: `Payroll` is `payroll`, `Café` is `CAFÉ`, `ß` is not `SS`). `null`, text, an object, or a list breaking any of these is refused, with the same message in both `Rule` classes |
+| `tags` | JSON, `NOT NULL DEFAULT (JSON_ARRAY())`, `CHECK (JSON_TYPE(tags) = 'ARRAY')` | The author's labels for finding the rule, on the parent rule only; evaluation never reads them. A list of 0 to 20 tags (`["Closing", "start date"]`), `[]` for none; a row without the column, or a delivered file without the key, has none. Each tag is text of 1 to 40 characters (an accent or an emoji is one), with no whitespace of any kind at either end and no line break or control character; its case is kept as typed. A tag appears once, compared without case as both ports' regular expressions compare it (Unicode simple case folding: `Closing` is `closing`, `Café` is `CAFÉ`, `ß` is not `SS`). `null`, text, an object, or a list breaking any of these is refused, with the same message in both `Rule` classes |
 | `updated_by`, `updated_at`, `created_at` | | Audit fields. Excluded from fingerprints. `updated_by` is text (whatever the host's access control names its user: an address, a login, an id), read as text; it has no default, so every write names its user; `updated_at` and `created_at` are text as the store writes it (`2026-11-19 20:55:22`) or null, kept as they are; anything else is refused |
-| `practice_data_id` | bigint, nullable; FK → `logictapcraft_practice_data.id` `ON DELETE CASCADE` | **Not part of the rule.** The Practice Lane's data source that owns the rule: deleting the data source deletes it. `NULL` for every other rule, and always in a store that is not the practice store. `RuleRepository` never reads or writes it, so a rule reads the same with it or without it |
+| `student_email` | varchar(255), `NOT NULL DEFAULT ''`, indexed | **Not part of the rule.** The student whose practice rule it is, in the [Practice Lane](../guides/practice-lane.md#the-practice-store)'s store; blank everywhere else. Only `RuleRepository::forStudent()` reads or writes it, and no rule is ever served with it: your rules' own store never names the column |
 
 **Text is stored exactly.** All six tables (`logictapcraft_rule`, `logictapcraft_rule_history`, `logictapcraft_rule_runs`, `logictapcraft_rule_hits`, `logictapcraft_operator`, `logictapcraft_practice_data`) are `utf8mb4` with the `utf8mb4_0900_bin` collation: (type,
 area) is matched byte for byte, as both engines compare, so `test`, `TEST ` and `TÉST` are never
-`TEST` (the server default collation would say they are). Apostrophes, quotes, backslashes, accents,
+`TEST` (the server default collation would say `test` and `TÉST` are). Apostrophes, quotes, backslashes, accents,
 emoji and newlines arrive in PHP and in JavaScript as they were stored.
 
 **Lengths.** The Rule Editor's save refuses text longer than its column, counted as the column counts
@@ -72,16 +72,15 @@ most one.
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | bigint, auto-increment | What a rule's `practice_data_id` points at |
-| `student_email` | varchar(255), `UNIQUE`, `CHECK (TRIM(student_email) <> '')` | The student whose data source it is: the user acting (the access control's user), any text but blank, never checked for a form. A store finds, saves and owns through the acting user's row alone |
+| `id` | bigint, auto-increment | The row's own |
+| `student_email` | varchar(255), `UNIQUE`, `CHECK (TRIM(student_email) <> '')` | The student whose data source it is: the user acting (the access control's user), any text but blank, never checked for a form. A store finds, saves and deletes the acting user's row alone |
 | `data` | JSON, `CHECK (JSON_TYPE(data) = 'OBJECT')` | An object of records, one per source, each record an object (`{"order": {"total": 420}}`), at most 65,535 bytes as JSON (`Repositories\PracticeData::problem()`, which every store and route holds it to). Read with its objects kept (`{}` stays `{}`) |
 | `updated_by`, `updated_at`, `created_at` | | Who saved it and when; `created_at` is kept so old ones can be cleared out |
 
-A data source owns the rules that point at it: deleting it deletes them (`ON DELETE CASCADE`); deleting
-a rule keeps it. Read and written by `Repositories\PracticeDataRepository` (MySQL over PDO), a save
+A student's data source and their practice rules (`logictapcraft_rule.student_email`) are apart: neither is
+deleted with the other. Read and written by `Repositories\PracticeDataRepository` (MySQL over PDO), a save
 one statement on the `student_email` key (two first saves at once make one row);
-`Repositories\JsonFilePracticeDataRepository` keeps the same rows in a file, one per student, each with
-the ids of the rules it owns, a rule deleted since dropped from the list at the student's next save.
+`Repositories\JsonFilePracticeDataRepository` keeps the same rows in a file, one per student.
 
 ---
 
@@ -93,11 +92,11 @@ the rule as that save left it (`RuleHistoryInterface`; `RuleRepository::history(
 | Column | Holds |
 |---|---|
 | `rule_id` | The rule it is a version of: FK → `logictapcraft_rule.id` `ON DELETE CASCADE`, so deleting a rule deletes its history |
-| `kind` | `origin`: the rule as first saved, written when it is inserted and kept as long as the rule. `revision`: as a later save left it. A rule keeps its origin and its last 50 revisions; the newest row is the rule as it stands |
-| `change_id` | The save that wrote it. `RuleRepository` sets `@logictapcraft_change` once per call, so every step of one save (a rule parked past its set's end, the others shifted and stamped) folds into one row per rule; it calls `logictapcraft_history_settle()` as it ends, which drops a row the save left the same as the version before it (who and when aside) and trims. Indexed (`KEY change_rule`, `change_id` then `rule_id`), so settling a save reads only the rows it wrote, however long the history `NULL` for a change made with no save around it, SQL typed by hand: each statement that changes a rule is a row of its own |
+| `kind` | `origin`: the rule as first saved, written when it is inserted and kept as long as the rule. `revision`: as a later save left it. A rule keeps its origin and its last 50 revisions; the newest row is the rule as it stands. The limit is there so the table can't grow without end, even with a cat dancing on the keyboard; 50 itself is only a round number |
+| `change_id` | The save that wrote it. `RuleRepository` sets `@logictapcraft_change` once per call, so every step of one save (a rule parked past its set's end, the others shifted and stamped) folds into one row per rule; it calls `logictapcraft_history_settle()` as it ends, which drops a row the save left the same as the version before it (who and when aside) and trims. Indexed (`KEY change_rule`, `change_id` then `rule_id`), so settling a save reads only the rules it wrote, however many others have a history. `NULL` for a change made with no save around it, SQL typed by hand: each statement that changes a rule is a row of its own |
 | `active` … `created_at` | The rule's columns, as they were (above), `tags` among them: a change to a rule's tags alone is a revision |
 
-A change to `practice_data_id` alone, or to who and when alone, is no revision. `JsonFileRuleRepository` keeps
+A change to `student_email` alone, or to who and when alone, is no revision. `JsonFileRuleRepository` keeps
 the same history in its file. A rule changed by editing that file by hand gets no revision, where one changed by
 hand-typed SQL does: the file has no triggers.
 
@@ -138,7 +137,7 @@ Runs older than the config's `keepDays` are cleared on one record in 100 (by run
 -- The sub-rules failing most under each rule of a set this week
 SELECT rule_id, sub_rule, COUNT(*) AS n
 FROM logictapcraft_rule_hits
-WHERE type = 'FORM_LOAD' AND area = 'TIME_OFF_REQUEST' AND hit_at > NOW() - INTERVAL 7 DAY AND sub_outcome IS NOT NULL
+WHERE type = 'FORM_LOAD' AND area = 'SOLAR_APPLICATION' AND hit_at > NOW() - INTERVAL 7 DAY AND sub_outcome IS NOT NULL
 GROUP BY rule_id, sub_rule ORDER BY n DESC;
 ```
 
@@ -207,8 +206,8 @@ Text is UTF-8. The template is [`templates/rule_definition.json`](../../template
     "warn": "",
     "sub_rule": null,
     "reaction": null,
-    "description": "A request can't be approved more than 10 days before it starts.\nLeave further ahead is booked through the leave calendar.",
-    "tags": ["Payroll", "time off"]
+    "description": "A request can't be approved more than 10 days before it starts.\nAn install further ahead is booked through the install calendar.",
+    "tags": ["Closing", "start date"]
 }
 ```
 
@@ -216,7 +215,7 @@ Text is UTF-8. The template is [`templates/rule_definition.json`](../../template
 
 | Key | Required | Notes |
 |---|---|---|
-| `active` | ✔ | `1`, `0`, `true`, `false`, `"1"` or `"0"`, read as the parent's is; left out or anything else is refused. Rule Manager adds a sub-rule switched off. Each sub-rule is switched on or off on its own. Under a passing parent, an inactive one is presented in the result, never evaluated: nothing it reads is read, it passes by default (`passed: true`, `inactive: true`), and it triggers no reaction and no warning; the others still run. Under an inactive parent, every sub-rule is off with it |
+| `active` | ✔ | `1`, `0`, `true`, `false`, `"1"` or `"0"`, read as the parent's is; left out or anything else is refused. Rule Manager adds a sub-rule switched off. Each sub-rule is switched on or off on its own. Under a passing parent, an inactive one is presented in the result, never evaluated: nothing it reads is read, it passes by default (`passed: true`, `inactive: true`; [why](../concepts/evaluation-model.md#parent-sub-rules-reactions)), and it triggers no reaction and no warning; the others still run. Under an inactive parent, every sub-rule is off with it |
 | `sequence` | ✔ | Its place under its rule, in decimal: the rule's sequence as its whole part, a point, then 1 to 3 digits, not all 0 (`5.1` under rule 5; the text `"5.10"` is 5.1). Stored as shown. The order the rule's sub-rules run in, whatever their order in the list, and their name everywhere a result names one (`5.1` in `engine_error`, reactions, warnings and `conclusion_by`). Every save numbers them in their order: `5.1` … `5.9`, past nine all two places (`5.01` … `5.10`), past 99 three; at most 999 sub-rules. A rule that moves takes its sub-rules with it (5.1 under rule 7 is 7.1). Both `Rule` classes refuse anything else, a whole part that is not the rule's included; uniqueness is kept where rules are written, not checked when a set is evaluated |
 | `depends` | ✔ | A non-empty array of data paths, none with surrounding whitespace, as many as the operator reads ([operators](operators.md#catalog)): two for `date_tolerance`, one or two for a `num_*` sub-rule, one otherwise |
 | `operator_name` | ✔ | From the same catalog as parents; anything else is refused when the rule is read |
@@ -247,7 +246,7 @@ Details are in [reactions](reactions.md).
 
 - A message can carry a **link anchor** after a pipe: `"Please name your cover. |#cover"`. The host
   renders the anchor as a link to that tab or section.
-- Gate parents use self-describing log text: `"LOG: not a sick-leave request; checklist skipped"`.
+- Gate parents use self-describing log text: `"LOG: not a leased system; checklist skipped"`.
 - `description` is free text, in your own words, with no set form: it is how the next person learns why
   the rule exists, what it protects and who asked for it, so write one for every rule. Its first line leads
   the rule in Rule Manager's list (and the whole of it shows on hover), so make that line a short summary.

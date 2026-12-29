@@ -47,9 +47,8 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_operator` (
 
 -- The Practice Lane's data sources: the data a student's rules are run on, as the engine reads it (one
 -- record per source, {"order": {"total": 420}}). Each is one student's (student_email, the user acting),
--- who has at most one. A data source owns the practice rules that point at it
--- (logictapcraft_rule.practice_data_id): deleting it deletes them; deleting a rule keeps it. created_at is kept so
--- old ones can be cleared out.
+-- who has at most one, beside their practice rules (logictapcraft_rule.student_email): neither is deleted with the
+-- other. created_at is kept so old ones can be cleared out.
 CREATE TABLE IF NOT EXISTS `logictapcraft_practice_data` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `student_email` varchar(255) NOT NULL COMMENT 'The student whose data source it is: the user acting, any text but blank, never checked for a form',
@@ -61,13 +60,13 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_practice_data` (
   UNIQUE KEY `student_email` (`student_email`),
   CONSTRAINT `logictapcraft_practice_data_student` CHECK (TRIM(`student_email`) <> ''),
   CONSTRAINT `logictapcraft_practice_data_object` CHECK (JSON_TYPE(`data`) = 'OBJECT')
-) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin COMMENT='The Practice Lane''s data sources, one per student, each the owner of its practice rules';
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin COMMENT='The Practice Lane''s data sources, one per student';
 
 CREATE TABLE IF NOT EXISTS `logictapcraft_rule` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `active` tinyint NOT NULL DEFAULT '0' COMMENT 'ADD/REMOVE a rule from consideration: a rule starts off (left out of an insert, it is stored off); a row handed to the engine without it is refused by both Rule classes',
   `type` varchar(64) NOT NULL COMMENT 'A grouping the host targets, with area (free text, e.g. STATUS, FORM_LOAD)',
-  `area` varchar(128) NOT NULL COMMENT 'A grouping within type, with it naming one tap''s rules (free text, e.g. TIME_OFF_REQUEST, MANAGER_REVIEW)',
+  `area` varchar(128) NOT NULL COMMENT 'A grouping within type, with it naming one tap''s rules (free text, e.g. SOLAR_APPLICATION, MANAGER_REVIEW)',
   `sequence` smallint unsigned NOT NULL COMMENT 'Evaluation order within the Tap Rules (type, area): a whole number, 1 to n with no gap, unique in the set; required, no default. A set holds at most 999 rules (Rule::MOST_RULES); the room above is the stores'' own, to move a rule. A sub-rule''s sequence (5.1 under rule 5) is in sub_rule',
   `target` varchar(1000) NOT NULL COMMENT 'JSON array of strings; evaluated field(s)',
   `operator_id` int unsigned NOT NULL COMMENT 'References logictapcraft_operator.id',
@@ -84,11 +83,12 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_rule` (
   `updated_by` varchar(255) NOT NULL,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `practice_data_id` bigint unsigned DEFAULT NULL COMMENT 'The Practice Lane: the data source that owns this rule (deleted with it); NULL for every other rule. Not part of the rule: RuleRepository never reads or writes it',
+  `student_email` varchar(255) NOT NULL DEFAULT '' COMMENT 'The Practice Lane: the student whose rule this is, in the practice store; blank for every other rule. Not part of the rule: the rules'' own store never reads or writes it',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `type_area_sequence` (`type`, `area`, `sequence`),
+  -- In a practice store each student numbers their own sets; everywhere else student_email is blank, so (type, area, sequence) is used once.
+  UNIQUE KEY `type_area_sequence` (`type`, `area`, `student_email`, `sequence`),
   KEY `operator_id` (`operator_id`),
-  KEY `practice_data_id` (`practice_data_id`),
+  KEY `student_email` (`student_email`),
   CONSTRAINT `logictapcraft_sequence_positive` CHECK (`sequence` >= 1),
   CONSTRAINT `logictapcraft_tags_list` CHECK (JSON_TYPE(`tags`) = 'ARRAY'),
   -- A list, or one bare object (read as a list of one), or nothing: never a number, text or true.
@@ -98,11 +98,10 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_rule` (
   -- when an INSERT leaves it out. Left out, these are NULL, and the CHECK refuses the row.
   CONSTRAINT `logictapcraft_on_fail_required` CHECK (`on_fail` IS NOT NULL),
   CONSTRAINT `logictapcraft_on_pass_required` CHECK (`on_pass` IS NOT NULL),
-  CONSTRAINT `logictapcraft_ibfk_1` FOREIGN KEY (`operator_id`) REFERENCES `logictapcraft_operator` (`id`) ON DELETE RESTRICT,
-  CONSTRAINT `logictapcraft_practice_data_owns` FOREIGN KEY (`practice_data_id`) REFERENCES `logictapcraft_practice_data` (`id`) ON DELETE CASCADE
+  CONSTRAINT `logictapcraft_ibfk_1` FOREIGN KEY (`operator_id`) REFERENCES `logictapcraft_operator` (`id`) ON DELETE RESTRICT
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin
   -- Binary collation, no padding: (type, area) is matched exactly, as both engines compare, so "test",
-  -- "TEST " and "TÉST" are never "TEST" (the server default, utf8mb4_0900_ai_ci, would say they are).
+  -- "TEST " and "TÉST" are never "TEST" (the server default, utf8mb4_0900_ai_ci, would say "test" and "TÉST" are).
   COMMENT='Holds rules used to restrict actions on source data';
 
 -- Every rule's history, kept by the triggers below (never written by hand): one row per rule per save, the
@@ -192,37 +191,37 @@ INSERT INTO `logictapcraft_operator` (`id`, `name`, `type`, `description`, `argu
   (3, 'is_false', 'BOOLEAN', 'Checks if a field holds false: false, "false", 0 or "0"',
    '{"paths":{"target":{"count":[1],"expected":"is_false reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"is_false reads one data path: [\"source.field\"]"}},"criteria":{"form":"none","expected":"is_false takes no criteria"},"values":{"field":"boolean","reference":null}}'),
   (4, 'regex', 'STRING', 'Matches a field against a regex pattern',
-   '{"paths":{"target":{"count":[1],"expected":"regex reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"regex reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["pattern"],"expected":"one pattern or data reference: [\"^[A-Z]{3}$\"] or [\"{{ policy.code_pattern }}\"]","explain":false,"outside_pattern":"outside the regex syntax both ports share"},"values":{"field":"text","reference":"pattern_reference"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"regex reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"regex reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["pattern"],"expected":"one pattern or data reference: [\"^[A-Z]{3}$\"] or [\"{{ lender.code_pattern }}\"]","explain":false,"outside_pattern":"outside the regex syntax both ports share"},"values":{"field":"text","reference":"pattern_reference"}}'),
   (5, 'num_>', 'NUMERIC', 'Numeric greater than comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_> reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_> reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (6, 'num_>=', 'NUMERIC', 'Numeric greater than or equal comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_>= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_>= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (7, 'num_<', 'NUMERIC', 'Numeric less than comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_< reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_< reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (8, 'num_<=', 'NUMERIC', 'Numeric less than or equal comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (9, 'num_=', 'NUMERIC', 'Numeric equality comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (10, 'num_!=', 'NUMERIC', 'Numeric inequality comparison',
-   '{"paths":{"target":{"count":[1],"expected":"num_!= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ policy.max_days }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"num_!= reads one data path: [\"source.field\"]"},"depends":{"count":[1,2],"expected":"a numeric sub-rule takes one depends (with criteria) or two (compared, no criteria)"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number or data reference: [180] or [\"{{ lender.max_amount }}\"]","two_depends":{"form":"none","expected":"two depends are compared with each other, with no criteria"}},"values":{"field":"number","reference":"bound"}}'),
   (11, 'str_=', 'STRING', 'String equality comparison',
-   '{"paths":{"target":{"count":[1],"expected":"str_= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"str_= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["text","reference"],"expected":"one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"},"values":{"field":"text","reference":"text_reference"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"str_= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"str_= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["text","reference"],"expected":"one text or data reference: [\"LEASED\"] or [\"{{ lender.code }}\"]"},"values":{"field":"text","reference":"text_reference"}}'),
   (12, 'str_!=', 'STRING', 'String inequality comparison',
-   '{"paths":{"target":{"count":[1],"expected":"str_!= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"str_!= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["text","reference"],"expected":"one text or data reference: [\"SICK\"] or [\"{{ policy.code }}\"]"},"values":{"field":"text","reference":"text_reference"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"str_!= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"str_!= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["text","reference"],"expected":"one text or data reference: [\"LEASED\"] or [\"{{ lender.code }}\"]"},"values":{"field":"text","reference":"text_reference"}}'),
   (13, 'in_set', 'STRING', 'Checks if a value is within a given set',
-   '{"paths":{"target":{"count":[1],"expected":"in_set reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"in_set reads one data path: [\"source.field\"]"}},"criteria":{"form":"set","entries":["text","number","boolean","nothing","reference"],"expected":"a list of text, numbers, booleans, null and data references","each":"each entry is text, a number, a boolean, null or a data reference","text_safe_numbers":"a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""},"values":{"field":"set_value","reference":"set_reference"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"in_set reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"in_set reads one data path: [\"source.field\"]"}},"criteria":{"form":"set","entries":["text","number","boolean","reference"],"expected":"a list of one entry or more: text, numbers, booleans and data references","each":"each entry is text, a number, a boolean or a data reference","text_safe_numbers":"a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""},"values":{"field":"set_value","reference":"set_reference"}}'),
   (14, 'between', 'NUMERIC', 'Checks if a value falls within a range',
    '{"paths":{"target":{"count":[1],"expected":"between reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"between reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[2,2],"entries":["number","reference"],"expected":"[lower, upper], each a number or data reference","ascending":"the lower limit comes first: [lower, upper]"},"values":{"field":"number","reference":"range_bound"}}'),
   (15, 'date_tolerance', 'DATE', 'Returns true when the time between two dates, in days, is at least the minimum (and at most the maximum). Expects 2 dates; criteria: [min] or [min, max]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.',
    '{"paths":{"target":{"count":[2],"expected":"date_tolerance reads two dates: [\"source.from\", \"source.to\"]"},"depends":{"count":[2],"expected":"date_tolerance reads two dates: [\"source.from\", \"source.to\"]"}},"criteria":{"form":"list","length":[1,2],"entries":["number","reference"],"expected":"[min] or [lower, upper] days, each a number or data reference","ascending":"the lower limit comes first: [lower, upper] days"},"values":{"field":"date","reference":"range_bound"}}'),
   (16, 'not_in_set', 'STRING', 'Checks if a value NOT IN a given set',
-   '{"paths":{"target":{"count":[1],"expected":"not_in_set reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"not_in_set reads one data path: [\"source.field\"]"}},"criteria":{"form":"set","entries":["text","number","boolean","nothing","reference"],"expected":"a list of text, numbers, booleans, null and data references","each":"each entry is text, a number, a boolean, null or a data reference","text_safe_numbers":"a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""},"values":{"field":"set_value","reference":"set_reference"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"not_in_set reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"not_in_set reads one data path: [\"source.field\"]"}},"criteria":{"form":"set","entries":["text","number","boolean","reference"],"expected":"a list of one entry or more: text, numbers, booleans and data references","each":"each entry is text, a number, a boolean or a data reference","text_safe_numbers":"a number in a set is 0, or 0.000001 to 9007199254740991 either side of 0; write a larger or smaller one as text, \"9007199254740993\""},"values":{"field":"set_value","reference":"set_reference"}}'),
   (17, 'days_from_today_>=', 'DATE', 'Returns true when the calendar days from today to the date are at least the criteria. "Today" is the UTC calendar date. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.',
-   '{"paths":{"target":{"count":[1],"expected":"days_from_today_>= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"days_from_today_>= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"days_from_today_>= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"days_from_today_>= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
   (18, 'day_of_month_<=', 'DATE', 'Returns true when the day of the month of the date is at most the criteria. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.',
-   '{"paths":{"target":{"count":[1],"expected":"day_of_month_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"day_of_month_<= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"day_of_month_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"day_of_month_<= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
   (19, 'days_from_today_<=', 'DATE', 'Returns true when the calendar days from today to the date are at most the criteria. "Today" is the UTC calendar date. Expects 1 date; criteria: [N]. A date is YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, with no zone.',
-   '{"paths":{"target":{"count":[1],"expected":"days_from_today_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"days_from_today_<= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ policy.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
+   '{"paths":{"target":{"count":[1],"expected":"days_from_today_<= reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"days_from_today_<= reads one data path: [\"source.field\"]"}},"criteria":{"form":"list","length":[1,1],"entries":["number","reference"],"expected":"one number of days or data reference: [10] or [\"{{ lender.notice_days }}\"]"},"values":{"field":"date","reference":"bound"}}'),
   (20, 'is_empty', 'BOOLEAN', 'Checks that a field in the data holds nothing',
    '{"paths":{"target":{"count":[1],"expected":"is_empty reads one data path: [\"source.field\"]"},"depends":{"count":[1],"expected":"is_empty reads one data path: [\"source.field\"]"}},"criteria":{"form":"none","expected":"is_empty takes no criteria"},"values":{"field":"is_empty","reference":null}}'),
   (21, 'outside', 'NUMERIC', 'Checks if a value falls outside a range: below the lower limit or above the upper',
@@ -337,7 +336,6 @@ BEGIN
       OR (kind = 'reference' AND logictapcraft_is_reference(e))
       OR (kind = 'text' AND logictapcraft_is_text(e))
       OR (kind = 'boolean' AND logictapcraft_type(e) = 'BOOLEAN')
-      OR (kind = 'nothing' AND (logictapcraft_type(e) = 'NULL' OR (logictapcraft_type(e) = 'STRING' AND logictapcraft_text(e) = '')))
       OR (kind = 'pattern' AND logictapcraft_type(e) = 'STRING' AND logictapcraft_text(e) <> '') THEN
       RETURN TRUE;
     END IF;
@@ -418,16 +416,15 @@ BEGIN
   END IF;
   SET n = JSON_LENGTH(c);
   IF logictapcraft_text(JSON_EXTRACT(form, '$.form')) = 'set' THEN
+    IF n = 0 THEN RETURN logictapcraft_text(JSON_EXTRACT(form, '$.expected')); END IF;
     WHILE i < n DO
       SET e = JSON_EXTRACT(c, CONCAT('$[', i, ']'));
-      IF NOT (JSON_CONTAINS(kinds, '"nothing"') AND (logictapcraft_type(e) = 'NULL' OR (logictapcraft_type(e) = 'STRING' AND logictapcraft_text(e) = ''))) THEN
-        IF NOT logictapcraft_is_kind(e, kinds) THEN
-          SET problem = logictapcraft_entry_problem(e);
-          RETURN COALESCE(problem, CONCAT(logictapcraft_text(JSON_EXTRACT(form, '$.each')), ': ', logictapcraft_json(e)));
-        END IF;
-        IF logictapcraft_is_number(e) AND NOT logictapcraft_is_text_safe_number(e) THEN
-          RETURN logictapcraft_text(JSON_EXTRACT(form, '$.text_safe_numbers'));
-        END IF;
+      IF NOT logictapcraft_is_kind(e, kinds) THEN
+        SET problem = logictapcraft_entry_problem(e);
+        RETURN COALESCE(problem, CONCAT(logictapcraft_text(JSON_EXTRACT(form, '$.each')), ': ', logictapcraft_json(e)));
+      END IF;
+      IF logictapcraft_is_number(e) AND NOT logictapcraft_is_text_safe_number(e) THEN
+        RETURN logictapcraft_text(JSON_EXTRACT(form, '$.text_safe_numbers'));
       END IF;
       SET i = i + 1;
     END WHILE;
@@ -636,7 +633,7 @@ BEGIN
   CALL logictapcraft_history_keep(NEW.id, 'origin', NEW.active, NEW.type, NEW.area, NEW.sequence, NEW.target, NEW.operator_id, NEW.criteria, NEW.sub_rule, NEW.on_fail, NEW.on_pass, NEW.reaction, NEW.pass, NEW.fail, NEW.warn, NEW.description, NEW.tags, NEW.updated_by, NEW.updated_at, NEW.created_at);
 END$$
 
--- A rule changed: a revision, unless nothing of the rule changed (practice_data_id alone, who and when alone) and
+-- A rule changed: a revision, unless nothing of the rule changed (student_email alone, who and when alone) and
 -- this save has written it no row yet; once it has, every later step of the save updates that row.
 CREATE TRIGGER `logictapcraft_history_revision` AFTER UPDATE ON `logictapcraft_rule` FOR EACH ROW
 BEGIN

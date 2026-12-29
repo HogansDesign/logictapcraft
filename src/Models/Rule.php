@@ -544,14 +544,18 @@ final class Rule
     /**
      * A sub-rule's keys in the order every port and every store reads them: a row's own (the check, what
      * happens, the messages, the reaction), whatever order the store handed back (MySQL's JSON column sorts
-     * them). A key outside these follows, in its stored order. Mirrors Rule.SUB_RULE_ORDER in Rule.js.
+     * them). A key outside these follows, in its stored order, but for a whole number ("7"), which JavaScript
+     * puts first and so do we. Mirrors Rule.SUB_RULE_ORDER in Rule.js.
      */
     public const array SUB_RULE_ORDER = ['active', 'sequence', 'depends', 'operator_name', 'criteria', 'on_fail', 'on_pass', 'pass', 'fail', 'warn', 'reaction'];
 
     /** A reaction's keys in that order: what it does, where, when, to which. Mirrors Rule.REACTION_ORDER. */
     public const array REACTION_ORDER = ['action', 'scope', 'on_condition', 'ids'];
 
-    /** $object's keys in $order, then any other in its own order: the same values, only placed. */
+    /**
+     * $object's keys in $order, then any other in its own order: the same values, only placed. A key outside $order is placed
+     * as JavaScript places it, at any depth: one that is an array index ("7") comes before them all (jsOrdered()).
+     */
     private static function inOrder(stdClass $object, array $order): stdClass
     {
         $placed = new stdClass();
@@ -560,22 +564,19 @@ final class Rule
                 $placed->{$key} = $object->{$key};
             }
         }
-        foreach (get_object_vars($object) as $key => $value) {
-            if (!property_exists($placed, (string) $key)) {
-                $placed->{$key} = $value;
-            }
+        $others = array_diff_key(get_object_vars($object), array_flip($order));
+        if ($others === []) {
+            return $placed;
         }
-        return $placed;
+        return (object) self::inJsKeyOrder(get_object_vars($placed) + array_map(self::jsOrdered(...), $others));
     }
 
-    /** A sub-rule in SUB_RULE_ORDER, its own reactions (a list, or one bare object) in REACTION_ORDER. */
+    /** A sub-rule in SUB_RULE_ORDER, its own reactions (a list: validateSubRule() made one bare object a list of one) in REACTION_ORDER. */
     private static function subRuleInOrder(stdClass $sub): stdClass
     {
         $placed = self::inOrder($sub, self::SUB_RULE_ORDER);
         if (is_array($placed->reaction ?? null)) {
-            $placed->reaction = array_map(static fn(mixed $r): mixed => $r instanceof stdClass ? self::inOrder($r, self::REACTION_ORDER) : $r, $placed->reaction);
-        } elseif (($placed->reaction ?? null) instanceof stdClass) {
-            $placed->reaction = self::inOrder($placed->reaction, self::REACTION_ORDER);
+            $placed->reaction = array_map(static fn(stdClass $r): stdClass => self::inOrder($r, self::REACTION_ORDER), $placed->reaction);
         }
         return $placed;
     }
@@ -588,7 +589,7 @@ final class Rule
 
         if (is_string($input)) {
             $trimmed = trim($input);
-            // criteria text is always JSON ('[180]', '["policy.max_days"]'); the other columns are JSON
+            // criteria text is always JSON ('[180]', '["lender.max_amount"]'); the other columns are JSON
             // when they look like it, and refused below when they don't.
             if ($field === 'criteria' || preg_match('/^[{\["]/', $trimmed) === 1) {
                 self::refuseDeep($field, $trimmed);
@@ -662,7 +663,7 @@ final class Rule
      * Why a rule's tags are refused, or null when they are fine: [the tag's index, or null for the
      * list, why]. A list of at most MOST_TAGS, each text of 1 to TAG_MAX characters with no space at
      * either end (EDGE_SPACE) and no line break or control character, each once, compared without case
-     * (Payroll is payroll); case is kept as typed. The one copy of the rule, read by RuleValidator too.
+     * (Closing is closing); case is kept as typed. The one copy of the rule, read by RuleValidator too.
      * Mirrors Rule.tagsProblem in Rule.js.
      *
      * @return array{0: ?int, 1: string}|null
@@ -691,7 +692,7 @@ final class Rule
                 return [$i, 'a tag holds no line break or control character'];
             }
             // Without case as both ports' regex engines compare it (Unicode simple case folding, /iu), never a
-            // lowercase mapping that differs by language: Payroll is payroll, Café is CAFÉ.
+            // lowercase mapping that differs by language: Closing is closing, Café is CAFÉ.
             for ($j = 0; $j < $i; $j++) {
                 if (preg_match('/^' . preg_quote($tags[$j], '/') . '$/iuD', $tag) === 1) {
                     return [$i, 'each tag once, compared without case'];
@@ -880,7 +881,7 @@ final class Rule
 
     /**
      * A data path: source.field[.more], letters, digits, _ and -. The grammar of target and depends,
-     * and of what a criteria reference names inside its braces ("{{ policy.max_days }}").
+     * and of what a criteria reference names inside its braces ("{{ lender.max_amount }}").
      */
     public const string REFERENCE = '/^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/D';
 
@@ -911,13 +912,13 @@ final class Rule
      * | num_*                                    | [number or reference]; null in the two-depends form       |
      * | days_from_today_*, day_of_month_<=       | [number or reference]                                     |
      * | str_=, str_!=                            | [text or reference]                                       |
-     * | in_set, not_in_set                       | a list (may be empty) of text, numbers, booleans, null and references to lists, compared as text |
+     * | in_set, not_in_set                       | a list of one entry or more: text, numbers, booleans and references to lists, compared as text |
      * | between, outside                         | [lower, upper], each a number or reference; never reversed      |
      * | date_tolerance                           | [min] or [lower, upper], each a number or reference; never reversed |
      * | regex                                    | [pattern] or [reference], a reference's pattern checked when evaluated |
      *
      * A reference reads data: "{{ source.field }}", alone in its entry. Any other string is text the
-     * author typed, dots and all ("a@b.com"); it is not empty (but a set may name "" or null, nothing), holds no {{ or }} and has no surrounding space. A
+     * author typed, dots and all ("a@b.com"); it is not empty, holds no {{ or }} and has no surrounding space. A
      * number for a numeric operator is a number ([180], never ["180"]); a set's entries are all
      * compared as text.
      *
@@ -959,17 +960,17 @@ final class Rule
                 if ($depends === 2) {
                     return $criteria === null ? null : 'two depends are compared with each other, with no criteria';
                 }
-                return $one($isNumber, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one number or data reference: [180] or ["{{ policy.max_days }}"]');
+                return $one($isNumber, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one number or data reference: [180] or ["{{ lender.max_amount }}"]');
             case 'days_from_today_>=':
             case 'days_from_today_<=':
             case 'day_of_month_<=':
-                return $one($isNumber, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one number of days or data reference: [10] or ["{{ policy.notice_days }}"]');
+                return $one($isNumber, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one number of days or data reference: [10] or ["{{ lender.notice_days }}"]');
             case 'str_=':
             case 'str_!=':
-                return $one($isText, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one text or data reference: ["SICK"] or ["{{ policy.code }}"]');
+                return $one($isText, $isRef) ? null : self::criteriaShape($criteria, $entryProblem, 'one text or data reference: ["LEASED"] or ["{{ lender.code }}"]');
             case 'regex':
                 if (!is_array($criteria) || !array_is_list($criteria) || count($criteria) !== 1 || !is_string($criteria[0]) || $criteria[0] === '') {
-                    return 'one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ policy.code_pattern }}"]';
+                    return 'one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ lender.code_pattern }}"]';
                 }
                 // A reference's pattern is read, and held to the same syntax, when the rule is evaluated.
                 if ($isRef($criteria[0])) {
@@ -979,15 +980,12 @@ final class Rule
                 return $outside === null ? null : "outside the regex syntax both ports share: $outside";
             case 'in_set':
             case 'not_in_set':
-                if (!is_array($criteria) || !array_is_list($criteria)) {
-                    return 'a list of text, numbers, booleans, null and data references';
+                if (!is_array($criteria) || !array_is_list($criteria) || $criteria === []) {
+                    return 'a list of one entry or more: text, numbers, booleans and data references';
                 }
                 foreach ($criteria as $e) {
-                    if ($e === null || $e === '') {
-                        continue; // Nothing is a member an author may name.
-                    }
                     if (!$isRef($e) && !$isText($e) && !$isNumber($e) && !is_bool($e)) {
-                        return $entryProblem($e) ?? 'each entry is text, a number, a boolean, null or a data reference: ' . self::jsonText($e);
+                        return $entryProblem($e) ?? 'each entry is text, a number, a boolean or a data reference: ' . self::jsonText($e);
                     }
                     if ($isNumber($e) && !Values::isTextSafeNumber($e)) {
                         return self::SET_NUMBER_RANGE;

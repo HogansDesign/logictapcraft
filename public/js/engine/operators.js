@@ -87,14 +87,16 @@ export function createOperators({ paths, now, log }) {
 
     /**
      * The members a set's reference, "{{ source.field }}", gives: the items of the list it holds, at any
-     * depth; none for []. Every reference must be a list: one that is not in the data drops the rule
-     * naming the path (field_missing), one that holds an object, or a list with one in it, too
+     * depth. Every reference must be a list with something in it: one that is not in the data drops the rule
+     * naming the path (field_missing), one that holds nothing ([], null, "", a list of only those) does too, as
+     * a bound's does (LogicTapcraftUnreadableBound, blank_reference), one that holds an object, or a list with one in it, too
      * (field_not_a_value), one that holds anything else but a list was no set (field_not_a_set), and one
      * that holds a number outside isTextSafeNumber() is out of range (field_number_out_of_range).
      */
     function referenceMembers(path) {
         if (paths.missing([path]).length > 0) throw new LogicTapcraftMissingField([path]);
         const resolved = paths.get(path)[0];
+        if (isBlank(resolved)) throw new LogicTapcraftUnreadableBound(path);
         if (toFlatList(resolved).some(v => v !== null && typeof v === 'object')) throw notAValue([path]);
         if (!Array.isArray(resolved)) throw notASet([path]);
         if (holdsNumberOutOfTextRange(resolved)) throw numberOutOfRange([path]);
@@ -103,8 +105,8 @@ export function createOperators({ paths, now, log }) {
 
     /**
      * The set in_set / not_in_set compare with. Each criteria entry is a nested list, a reference to a
-     * list (its items), or a literal. A set with no members is a set: nothing is in it. Null (and
-     * logged) when criteria isn't a list.
+     * list (its items), or a literal. It is never empty: Rule refuses [], and an empty reference drops the
+     * rule. Null (and logged) when criteria isn't a list.
      */
     function comparisonSet(criteria, label) {
         if (!Array.isArray(criteria)) {
@@ -248,7 +250,8 @@ export function createOperators({ paths, now, log }) {
         "num_<=": (values, criteria) => numBinary(values, criteria, "num_<=", (a, b) => a <= b),
         "num_=":  (values, criteria) => numBinary(values, criteria, "num_=",  (a, b) => a === b),
         "num_!=": (values, criteria) => numBinary(values, criteria, "num_!=", (a, b) => a !== b),
-        // Set membership, compared as text. A field that is there and holds nothing is sought as nothing.
+        // Set membership, compared as text. A field that holds nothing never gets here: the rule has already
+        // dropped out, naming it.
         "in_set": (values, criteria) => {
             const item = setItem(values);
             const set = comparisonSet(criteria, "in_set");

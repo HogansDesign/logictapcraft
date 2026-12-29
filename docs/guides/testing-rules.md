@@ -2,11 +2,11 @@
 <!-- summary: Console runs, and scenarios kept as cases your CI runs end to end on the whole set, in both engines -->
 # Testing Rules
 
-_Last updated: 2026-12-24 16:09:55 CST_
+_Last updated: 2026-12-28 20:38:33 CST_
 
 Test a rule two ways: run it in the console against live rules with mock data (§1), and keep its
 scenarios (§2) as cases your CI runs on all of a tap's rules, in both engines. To check your own data
-sources, rule store, wiring and backend, see
+sources and backend, see
 [Testing your implementation](testing-your-implementation.md).
 
 ---
@@ -24,9 +24,9 @@ says `window.logicTapcraft = createLogicTapcraft(…)`, in a sandbox at least. `
 window.testApplication = {
     testing: true,
     datasets: {
-        request: { leave_type: "SICK", cover_named: false,
-                   start: "2026-11-12", return_date: "" },
-        office_policy: { max_days: 10 }
+        request: { payment_type: "LEASED", co_borrower_named: false,
+                   start: "2026-11-12", end: "" },
+        lender: { max_amount: 10 }
     }
 };
 logicTapcraft.testEvaluation("STATUS", "APPROVED");
@@ -44,9 +44,9 @@ run, named in `engine_error`). An inactive row is skipped, as in every evaluatio
 switched off, pass a copy with `active: 1`:
 
 ```javascript
-const draft = { type: "STATUS", area: "APPROVED", sequence: 1, active: 1, target: ["request.days"],
-                operator_name: "num_<=", criteria: ["{{ policy.max_days }}"],
-                on_fail: "RESTRICT", on_pass: "CONTINUE", pass: "Within the policy.", fail: "More days than the policy allows." };
+const draft = { type: "STATUS", area: "APPROVED", sequence: 1, active: 1, target: ["request.amount"],
+                operator_name: "num_<=", criteria: ["{{ lender.max_amount }}"],
+                on_fail: "RESTRICT", on_pass: "CONTINUE", pass: "Within the lender's limit.", fail: "More than the lender allows." };
 await logicTapcraft.testEvaluation("STATUS", "APPROVED", undefined, { rules: [draft] });  // undefined: the page's datasets
 ```
 
@@ -84,7 +84,7 @@ a change to any rule, message or reaction shows in the diff you review.
 
 ```text
 rules/
-├── APPROVED-01-max-days/rule_definition.json     one folder per rule: its export
+├── APPROVED-01-max-amount/rule_definition.json     one folder per rule: its export
 ├── APPROVED-02-cover-named/rule_definition.json
 ├── cases/STATUS/APPROVED.json                    the set's cases
 └── results/STATUS/APPROVED.json                  every case's whole result, recorded
@@ -105,6 +105,37 @@ too), and each case:
 | `expect` | What both engines reach: `success`, `conclusion_by`, `passed` per rule evaluated, the `reason` of each rule `dropped`, and the `reactions` triggered (`"<seq> <on_condition> <action> [<scope>] [<ids>]"`, a script's ids left out), in that order |
 | `page` | Optional, for your own browser checks: what the reactions do to the page (the runner reads none of it) |
 
+A whole cases file, for the two rules above, *the amount is within the lender's maximum* and *a cover is named*. `passed` is a plain
+list, one `true` or `false` for each rule that was judged, in sequence order; a rule that dropped out is not in it, and gives its reason to
+`dropped` instead. `success` stays `true` in the last case: a rule that could not be checked blocks nothing.
+
+<!-- checked: cases/STATUS/APPROVED.json -->
+```json
+{
+  "today": "2026-11-08",
+  "cases": [
+    {
+      "name": "within the maximum, a cover named",
+      "data_sources": {"request": {"amount": 8000, "cover": "Sam"}, "lender": {"max_amount": 10000}},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true, true], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "over the maximum, a cover named",
+      "rule": "APPROVED-01-max-amount",
+      "data_sources": {"request": {"amount": 12000, "cover": "Sam"}, "lender": {"max_amount": 10000}},
+      "expect": {"success": false, "conclusion_by": 1, "passed": [false, true], "dropped": [], "reactions": []}
+    },
+    {
+      "name": "the lender could not be loaded",
+      "rule": "APPROVED-01-max-amount",
+      "data_sources": {"request": {"amount": 12000, "cover": "Sam"}},
+      "unavailable": {"lender": "fetch_failed"},
+      "expect": {"success": true, "conclusion_by": null, "passed": [true], "dropped": ["source_unavailable"], "reactions": []}
+    }
+  ]
+}
+```
+
 **Nothing skips:** a set with no cases file, a cases file with no set, a case out of this shape and a
 set with nothing recorded each fail, naming what to add. Record the results with
 `LOGICTAPCRAFT_CASES_RECORD=1`, the first time and whenever a rule changes on purpose, and review what it
@@ -116,7 +147,7 @@ in a test; give fakes to record what a rule asked for.
 
 ```text
 vendor/bin/logictapcraft-cases rules/             every case, to its expect and its recorded result
-vendor/bin/logictapcraft-cases --record rules/    records each set's results, and checks every expect
+vendor/bin/logictapcraft-cases --record rules/    records each set's results, and checks every expect; a file it can't write fails
 ```
 
 It prints each check and the verdict (`RULE CASES OK (3 of 3 passed)`), and exits `0` when every check
@@ -130,22 +161,7 @@ passes, `1` when one fails, `2` when it is asked wrongly (no folder, an option i
 }
 ```
 
-No call reaction reaches a handler there. **With PHPUnit**, extend `RuleCasesTestCase` once, in your
-own suite, to give fakes through `handlers()` or to run the cases beside your other tests:
-
-```php
-use LogicTapcraft\Testing\RuleCasesTestCase;
-
-final class RulesTest extends RuleCasesTestCase
-{
-    protected function rulesFolder(): string
-    {
-        return __DIR__ . '/../../rules';
-    }
-}
-```
-
-`LOGICTAPCRAFT_CASES_RECORD=1 vendor/bin/phpunit --filter RulesTest` records.
+No call reaction reaches a handler there.
 
 **In JavaScript**, `checkCases()` (`/logictapcraft/testing/ruleCases.js`) runs the same files through the
 JS engine, holding every case to the same `expect` and the same recorded results (the call receipts
@@ -170,8 +186,4 @@ console.log(formatReport(report));
 process.exitCode = report.ok ? 0 : 1;
 ```
 
-The package's [worked examples](../../examples/) are a rules folder laid out so: four
-sets, `STATUS · APPROVED`, `STATUS · READY_FOR_PAYROLL` (a `call` to a handler of the host's, its receipt
-`501` as no handler runs in a case), `ACTION · FORM_LOAD` (two rules acting together) and `ACTION · REVIEW_OPEN`
-(a `script` that posts from the page to an address a data source holds), and the kit's own
-`ExampleRuleCasesTest` runs them.
+Each of the [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources#the-sources) ships its rules in a folder laid out so.

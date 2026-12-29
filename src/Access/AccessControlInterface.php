@@ -20,7 +20,7 @@ namespace LogicTapcraft\Access;
  *
  * | Section  | Asked by                                                        |
  * |----------|-----------------------------------------------------------------|
- * | demo     | the demo's server side (the host's own routes for it)           |
+ * | demo     | Backend\Routes, for what a page that runs rules asks: evaluation, its Tap Rules, its data sources, its hits |
  * | practice | PracticeController, PracticeDataController, PracticeSourcesController, PracticeSandboxController (the Practice Lane) |
  * | rules    | EditorController, RuleApiController (the Rule Editor, rule administration) |
  *

@@ -2,7 +2,7 @@
 <!-- summary: The result shape, `engine_error`, what fails open or closed and why, and what a caller must do -->
 # Results and Failure Semantics
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 23:51:40 CST_
 
 ---
 
@@ -17,13 +17,14 @@ _Last updated: 2026-12-24 13:03:49 CST_
   evaluations: [              // one per active rule that survived evaluation, in sequence order
     { id, type, area, sequence, passed, on_fail, on_pass, target, operator,
       criteria, pass, fail, warn, sub_rule: [...], reaction }   // as stored; what the target read is
-                                                                // in the DEBUG log, never the result
+                                                                // in the DEBUG log, never repeated here
   ],                          // sub_rule: [] unless the parent passed; then one entry per sub-rule
                               // that did not drop, in its sequence order: the sub-rule as stored (its
                               // sequence its name, 5.1), plus passed and inactive. Its keys come in
                               // one order whatever order the store kept them in (a MySQL JSON column
                               // sorts them): active, sequence, depends, operator_name, criteria,
-                              // on_fail, on_pass, pass, fail, warn, reaction, then any other; a
+                              // on_fail, on_pass, pass, fail, warn, reaction, then any other (a
+                              // whole-number key, "7", first); a
                               // reaction's: action, scope, on_condition, ids. An
                               // inactive one is never evaluated: passed true by default, inactive true,
                               // and it triggers no reaction and no warning
@@ -68,9 +69,9 @@ engine_error: {
   dropped: [                                                         // [] when the whole run never ran
     { rule: { id: 12, sequence: 3 },                                 // a sub-rule: its own sequence, 3.1
       reason: "source_unavailable",
-      message: "data source \"policy\" is unavailable (no_record; loaded with {\"foreign_key\":\"northshore\"}); it reads \"policy.max_days\"",
-      context: { source: "policy", source_reason: "no_record", detail: null,
-                 criteria: { foreign_key: "northshore" }, reads: ["policy.max_days"] } },
+      message: "data source \"lender\" is unavailable (no_record; loaded with {\"foreign_key\":\"northshore\"}); it reads \"lender.max_amount\"",
+      context: { source: "lender", source_reason: "no_record", detail: null,
+                 criteria: { foreign_key: "northshore" }, reads: ["lender.max_amount"] } },
     …
   ]
 }
@@ -81,7 +82,7 @@ engine_error: {
 | `row_refused` | `Rule` refused the stored row (a message missing included); `rule.id` and `rule.sequence` are `null` when not a whole number | `column`: the column the refusal names, or `null` |
 | `source_unavailable` | It reads a source that can't be had: no record, down, refused, or not JSON | `source`, `source_reason` (`not_authorized`, `no_record`, `fetch_failed`, `invalid_data_format`, `invalid_criteria`, `not_found`; in the browser, a backend's own `error_code` too), `detail` (in the browser, a backend's text only when its reason is one of `DataSourceException`'s, else only with debug on), `criteria` it was loaded with (in both engines, an object's keys that are whole numbers come first, in order, as JavaScript keeps them), the paths it `reads` |
 | `field_missing` | Its target, or a sub-rule's `depends`, names a field that is not in the data (not for `exists`, for which that is the answer) | `fields`: the ones not there |
-| `field_blank` | Its target, or a sub-rule's `depends`, names a field that holds nothing: `null`, `""`, blank text, `[]` or a list of only those ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists`, `is_empty`, `in_set` or `not_in_set`) | `fields`: the ones that hold nothing |
+| `field_blank` | Its target, or a sub-rule's `depends`, names a field that holds nothing: `null`, `""`, blank text, `[]` or a list of only those ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists` or `is_empty`) | `fields`: the ones that hold nothing |
 | `field_not_a_value` | Its target, or a sub-rule's `depends`, names a field that holds an object, or a list with one in it ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists` or `is_empty`) | `fields`: the ones that hold an object |
 | `field_not_a_pattern` | A `regex` pattern read from a `{{ }}` reference is outside the regex syntax both ports share, or the shared guard refuses it ([operators](operators.md#regex-patterns)) | `fields`: the reference's path |
 | `range_reversed` | A `between`, `outside` or `date_tolerance` range read from `{{ }}` references puts its lower limit above its upper: never swapped ([operators](operators.md#ranges)) | `fields`: the references the range reads |
@@ -91,9 +92,9 @@ engine_error: {
 | `field_not_a_number` | A `num_*`, `between` or `outside` target, or a sub-rule's `depends`, names a field that holds something that is not a number, or a `{{ }}` bound resolved to one ([operators](operators.md#numbers)) | `fields`: the fields, or the bound's path |
 | `field_number_out_of_range` | A `str_*`, `in_set`, `not_in_set` or `regex` target, `depends` or `{{ }}` reference holds a number outside `0.000001` to `9007199254740991` either side of 0, which is never written as text ([operators](operators.md#numbers-as-text)) | `fields`: the fields, or the reference's path |
 | `field_not_a_date` | A date operator's target, or a sub-rule's `depends`, names a field that holds something that is not a date ([operators](operators.md#dates)) | `fields`: the ones that are not dates |
-| `field_not_a_set` | A `{{ }}` reference in an `in_set` or `not_in_set` criteria holds anything but a list (a single value, `null`, `""`) ([operators](operators.md#sets)) | `fields`: the reference's path |
+| `field_not_a_set` | A `{{ }}` reference in an `in_set` or `not_in_set` criteria holds a single value, not a list ([operators](operators.md#sets)) | `fields`: the reference's path |
 | `field_missing` (a set's reference) | A `{{ }}` reference in an `in_set` or `not_in_set` criteria is not in the data ([operators](operators.md#sets)) | `fields`: the reference's path |
-| `blank_reference` | A `{{ }}` reference resolved to nothing ([operators](operators.md#a-reference-that-resolves-to-nothing)); not a set's | `path` |
+| `blank_reference` | A `{{ }}` reference resolved to nothing, an empty list in a set included ([operators](operators.md#a-reference-that-resolves-to-nothing)) | `path` |
 | `unsupported_operator` | The operator is not in the engine | `operator` |
 | `target_not_array` | The JS engine's alone: its target is not a list | `target` |
 | `evaluation_failed` | Anything else it threw, a `regex` match the engine could not finish among them ([operators](operators.md#regex-patterns)) | — |
@@ -101,12 +102,12 @@ engine_error: {
 An entry's `message` is the engine's own words; `context` is `{}` when there is nothing more to say.
 The two ports build the same entries, `target_not_array` apart.
 
-**Your own words for a dropped rule.** The engine names a field by its data path (`"policy.max_days" is
+**Your own words for a dropped rule.** The engine names a field by its data path (`"lender.max_amount" is
 blank`), the same in every host. To show your users your own words, key them on `reason` and the path in
 `context`, never on the message's text:
 
 ```javascript
-const labels = { 'policy.max_days': "the office's maximum days off", 'request.start': 'the first day off' };
+const labels = { 'lender.max_amount': "the most a loan may be", 'request.start': 'the start date' };
 const say = (entry) => {
     const path = entry.context.path ?? entry.context.fields?.[0];
     const label = labels[path];
@@ -182,7 +183,7 @@ const mayGoOn = result.success && !result.engine_error && result.evaluations.len
 ```
 
 Do it on the server: a browser's answer is the user's to change. And say *not checked*, never *refused*, when it was the
-second or the third that failed: there is nothing for the person to fix. The price is yours to weigh: a tap closed this
+second or the third that failed: no rule told the person no. The price is yours to weigh: a tap closed this
 way stops everyone while a source it reads is down.
 
 It closes on what could not be checked, never on a mistake in a rule: a rule written `LOG`, one left switched off beside others,
@@ -218,8 +219,8 @@ whose rules have all been switched off.
    exactly the silent failure this contract exists to prevent.
 3. **An ACTION call site reads only `engine_error`.** It has no verdict to act on, because reactions
    fire inside the engine.
-4. **Never present `engine_error` as a restriction.** There is no rule behind it and nothing for the
-   user to fix.
+4. **Never present `engine_error` as a restriction.** No rule told the user no: a check
+   could not be made.
 
 ### Report to three audiences
 

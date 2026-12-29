@@ -14,7 +14,7 @@
  *   editor      where the Rule Editor's routes are: {editor}/rules, /operators, /save, /history, /delete,
  *               /deploy, /redeploy and /hits
  *   practice    where the Practice Lane's routes are: the editor's over the practice store
- *               ({practice}/rules, /operators, /save, /history, /delete), its data source (/data, /import),
+ *               ({practice}/rules, /operators, /save, /history, /delete), its data source (/data, /import), Reset All (/reset),
  *               its Tapcraft Sources (/sources, /source), its sandbox (/sandbox, /sandbox_data,
  *               /sandbox_evaluate, /sandbox_transfer), Run it (/evaluate) and, with hits on, its runs
  *               (/record_hits). Left out, a PracticeLane must be given its endpoint in code
