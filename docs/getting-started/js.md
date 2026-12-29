@@ -2,7 +2,7 @@
 <!-- summary: Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor -->
 # Getting Started: JavaScript
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 09:13:42 CST_
 
 The JavaScript engine runs rules in the browser, with no round trip, and fires the rules'
 **reactions** on the page (hide, remove, make read-only, run a script). It ships inside the Composer
@@ -28,15 +28,15 @@ as shown below the table:
 | `/logictapcraft/transport/` | `httpTransport.js`, the shipped transport: the engine's data-source requests sent to your backend ([JS engine › httpTransport](../reference/js-engine.md#httptransport)) |
 | `/logictapcraft/css/` | The theme's colour tokens and the read-only field styles (starter code; [theming](../guides/theming.md)) |
 | `/logictapcraft/editor/` | The Rule Editor (starter code), mounted in a page of yours |
-| `/logictapcraft/testing/` | The adopter kit's checks: `checkBackend()` ([testing your implementation › Your backend](../guides/testing-your-implementation.md#your-backend-javascript)) and `checkCases()`, `ruleCases.js` ([testing rules › cases](../guides/testing-rules.md#cases-your-scenarios-run-end-to-end)) |
-| `/logictapcraft/demo/`, `/logictapcraft/modules/` | The demo, and its Time Off Request form as a page module |
+| `/logictapcraft/testing/` | Checks you can run on your own: `checkBackend()` ([testing your implementation › Your backend](../guides/testing-your-implementation.md#your-backend-javascript)) and `checkCases()`, `ruleCases.js` ([testing rules › cases](../guides/testing-rules.md#cases-your-scenarios-run-end-to-end)) |
+| `/logictapcraft/demo/` | The demo, and its screen, Acme Solar's loan application, as a page module (`solar-application/`) |
 
 **To try it now, with PHP alone,** link the folder into a web folder of yours and serve that, from your project's root:
 
 ```bash
-mkdir -p web
-ln -s ../vendor/hogansdesign/logictapcraft/public web/logictapcraft
-php -S 127.0.0.1:8080 -t web
+mkdir -p public
+ln -s ../vendor/hogansdesign/logictapcraft/public public/logictapcraft
+php -S 127.0.0.1:8080 -t public
 ```
 
 Where a link won't do (Windows, or a deploy that drops them), copy the folder, and again after every update.
@@ -46,7 +46,7 @@ Where a link won't do (Windows, or a deploy that drops them), copy the folder, a
 
 ## 3. Evaluate a rule in the page
 
-One module, one call. The host adapter says where rules come from; nothing is read from `window`. Save this as `web/page.html` and open
+One module, one call. The host adapter says where rules come from; nothing is read from `window`. Save this as `public/page.html` and open
 `http://127.0.0.1:8080/page.html`:
 
 <!-- checked: page.html -->
@@ -56,18 +56,18 @@ One module, one call. The host adapter says where rules come from; nothing is re
 
   // Your rules, from wherever you keep them. Here, one in memory.
   const rules = [{
-    active: 1, type: 'FORM_LOAD', area: 'TIME_OFF_REQUEST', sequence: 1,
-    target: ['request.days'], operator_name: 'num_<=', criteria: ['{{ policy.max_days }}'],
-    on_fail: 'RESTRICT', on_pass: 'CONTINUE', fail: 'More days at once than your office allows.',
-    pass: 'Within what your office allows.',
+    active: 1, type: 'LENDER_SELECTED', area: 'SOLAR_APPLICATION', sequence: 1,
+    target: ['loan.amount'], operator_name: 'num_<=', criteria: ['{{ lender.most_it_lends }}'],
+    on_fail: 'RESTRICT', on_pass: 'CONTINUE', fail: 'More than this lender lends on one loan.',
+    pass: 'Within what this lender lends.',
   }];
 
   const logicTapcraft = createLogicTapcraft({
     rules: async (type, area) => rules.filter(r => r.type === type && r.area === area),
   });
 
-  const result = await logicTapcraft.evaluate('FORM_LOAD', 'TIME_OFF_REQUEST', {
-    request: { days: 12 }, policy: { max_days: 10 },
+  const result = await logicTapcraft.evaluate('LENDER_SELECTED', 'SOLAR_APPLICATION', {
+    loan: { amount: 68000 }, lender: { most_it_lends: 60000 },
   });
 
   console.log(result.success ? 'goes through' : `stopped: ${result.conclusion_notice}`);
@@ -79,11 +79,17 @@ In the browser's console (F12, then Console) it logs:
 
 <!-- checked: output -->
 ```text
-stopped: More days at once than your office allows.
+stopped: More than this lender lends on one loan.
 ```
 
-A rule that could not run never blocks: `engine_error` can come with `success: true`, so check it
-whatever the verdict. The result is the same shape the PHP
+A rule that could not run never blocks, so that one broken rule, or a source that is down, never stops
+everyone: `engine_error` can come with `success: true`, so check it whatever the verdict
+([where unchecked must mean no](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why)).
+
+**Ask again on the server before anything is saved or sent.** The user owns the browser, and can change the
+data, the rules and the answer; the [PHP engine](php.md) on your server gives the answer that counts.
+
+The result is the same shape the PHP
 engine returns ([results](../reference/results-and-failure-semantics.md)): both engines reach the
 same verdict on the same rules and data.
 
@@ -92,7 +98,7 @@ same verdict on the same rules and data.
 | You need | Use | Where |
 |---|---|---|
 | Rules from your backend | `createLogicTapcraft({ rules })`: an async `(type, area) => rows` that asks your backend, as §3's does from memory. Or `{ transport }`: the shipped `RuleManager` sends it `get_tap_rules` for each set; the shipped `httpTransport(config)` posts it to `endpoints.tapRules`, where the package's `TapRulesController` answers from your rule cache or your store ([RuleManager](../reference/js-engine.md#rulemanager)) | [JS engine](../reference/js-engine.md#createlogictapcrafthost) |
-| Data from your backend | `endpoints.dataSource` in your `logictapcraft.config.js`, the shipped `httpTransport(config)` as `transport`, then `logicTapcraft.load(source, key)`, one per source, each key read from what is already known | [JS engine › httpTransport](../reference/js-engine.md#httptransport), [Data sources](../reference/data-sources.md), [the demo's form, step by step](../guides/integrating-a-host.md#the-demos-form-wired-the-same-way) |
+| Data from your backend | `endpoints.dataSource` in your `logictapcraft.config.js`, the shipped `httpTransport(config)` as `transport`, then `logicTapcraft.load(source, key)`, one per source, each key read from what is already known | [JS engine › httpTransport](../reference/js-engine.md#httptransport), [Data sources](../reference/data-sources.md), [a page of your own, step by step](../guides/integrating-a-host.md#a-page-of-your-own-step-by-step) |
 | Public data, ready now: weather, recalls, exchange rates and more | The Tapcraft Sources, registered on your server; the page loads one as any other: `logicTapcraft.load('illness', 'Texas')` | [Data sources › ready to tap](../reference/data-sources.md#ready-to-tap-the-tapcraft-sources), [try one](php.md#4-let-a-rule-read-the-real-world) |
 | Show, hide or lock fields | Reactions on a rule; they act on the page (`document`) | [Reactions](../reference/reactions.md) |
 | What to do with the answer | `RESTRICT` stops, `WARN` informs, `LOG` records | [Integrating a host](../guides/integrating-a-host.md) |
@@ -112,7 +118,7 @@ set a few to match your app ([theming](../guides/theming.md)). Its server side i
 `Controllers\EditorController`, which asks your access control first (`AccessControlInterface`,
 [access](../reference/php-config.md#access)): anyone it lets in can change rules. See
 [Rule Manager](../guides/rule-manager.md) and
-[integrating a host § 7](../guides/integrating-a-host.md#7-mount-the-rule-editor). It works with a screen reader
+[integrating a host § 7](../guides/integrating-a-host.md#7-mount-the-rule-editor); to see it on your own machine in a few minutes, [switch it on](../reference/php-config.md#switch-it-on). It works with a screen reader
 and the keyboard ([accessibility](../guides/accessibility.md)).
 
 ## Next

@@ -2,7 +2,7 @@
 <!-- summary: How both engines reach the same verdict, the semantics they share, where they differ, why a bad rule is refused -->
 # Two Engines, One Verdict
 
-_Last updated: 2026-12-24 11:06:36 CST_
+_Last updated: 2026-12-28 23:51:40 CST_
 
 Logic Tapcraft has two engines, JavaScript in the browser and PHP on the server. On the same rule and the
 same data they reach the same verdict, and on a rule that is wrong they refuse it in the same words. This
@@ -31,7 +31,7 @@ do what the other can't, it is [stated below](#where-the-engines-differ).
 | A field not in the data, or holding nothing | The rule drops out, naming the field; it neither passes nor fails. `exists` is the exception: whether there is a value is its question ([operators](../reference/operators.md#a-field-not-in-the-data-or-holding-nothing)) |
 | A number | One grammar: a JSON number, or text that is a plain decimal number. No hex, no `Infinity`, no `"1,000"`; anything else drops the rule ([numbers](../reference/operators.md#numbers)) |
 | True or false | `true`, `false`, `1`, `0`, `"true"`, `"false"`, `"1"`, `"0"`, and nothing else ([booleans](../reference/operators.md#booleans)) |
-| A set | A list. Members compare as text, and nothing (`null`, `""`) is one member, never the text `"null"` ([sets](../reference/operators.md#sets)) |
+| A set | A list with something in it. Members compare as text, and a blank (`null`, `""`) is never one, nor the text `"null"` ([sets](../reference/operators.md#sets)) |
 | A date | A date or a date-time with no zone, computed as UTC: no time zone or daylight-saving rule applies ([dates](../reference/operators.md#dates)) |
 | A list of one value | That value |
 | Order and verdict | Rules in sequence; a rule's sub-rules only when it holds; the first failed `RESTRICT` decides ([evaluation model](evaluation-model.md)) |

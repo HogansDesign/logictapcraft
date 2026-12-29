@@ -17,7 +17,7 @@ use RuntimeException;
 interface Feed
 {
     /**
-     * The provider's data for one of the source's keys ("harbor"), in the source's clean shape.
+     * The provider's data for one of the source's keys ("copperleaf"), in the source's clean shape.
      *
      * @param int $timeout the longest each request to the provider may take, in seconds: a download of several requests
      *        gives each the whole of it

@@ -2,7 +2,7 @@
 <!-- summary: Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run -->
 # Rule Authoring
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 20:38:33 CST_
 
 This guide covers how to decide whether something belongs in a rule, how to state it as a
 rule in the rule's own syntax, and how to run it against data. Delivering the rule is covered in [delivering rules](delivering-rules.md). The engine's
@@ -12,7 +12,7 @@ vocabulary is in [operators](../reference/operators.md) and [data sources](../re
 
 ## 1. Does it belong in a rule?
 
-**A rule may** compare the host's own workflow data against the host's own enumerations, at a
+**A rule may** compare the host's own data, or what its data sources bring, against values the host defines, at a
 wired area. It may:
 - block or warn on a status move (`STATUS`);
 - make fields read-only, hide or remove them, or run a script (`ACTION`).
@@ -38,7 +38,7 @@ Look for a rule with the same type and area, and the same target field or the sa
 
 | Situation | Do |
 |---|---|
-| The same precondition already exists (for example "sick-leave requests at Approved") | **Add a sub-rule** to it |
+| The same precondition already exists (for example "leased systems at Approved") | **Add a sub-rule** to it |
 | The same target, but a different threshold or message | **Change** that rule |
 | A new precondition, or a new unconditional requirement | **New rule** |
 
@@ -49,10 +49,10 @@ one over: say what a good request looks like.
 
 | The business asks | State it as | Shape |
 |---|---|---|
-| Block when this **or** that: *"over ten days, or no office named"* | Two things, each true on its own: *the request is ten days or less*; *an office is named* | Two rules, or two sub-rules under one gate |
-| Block when this **and** that: *"sick leave with no doctor's note"* | One thing, true in some cases: *when the leave is sick leave, a doctor's note is attached* | A `LOG` gate on the first (*is it sick leave?*), with a sub-rule requiring the opposite of the second (*a note is attached*) |
-| Require this **or** that: *"a doctor's note or a manager's approval"* | — | Not expressible across two fields. On one field, `in_set` lists the values allowed; [one more case](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express) has a gate |
-| Only when this **and** that: *"sick leave, in the Harbor office"* | — | Ask the host for a **composite key** (see [evaluation model](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express)) |
+| Block when this **or** that: *"over $100,000, or no lender picked"* | Two things, each true on its own: *the loan is $100,000 or less*; *a lender is picked* | Two rules, or two sub-rules under one gate |
+| Block when this **and** that: *"a leased system with no lease agreement"* | One thing, true in some cases: *when the system is leased, a lease agreement is attached* | A `LOG` gate on the first (*is it leased?*), with a sub-rule requiring the opposite of the second (*an agreement is attached*) |
+| Require this **or** that: *"a paystub or a manager's approval"* | One thing, needed only without the other: *if there is no paystub, there must be a manager's approval* | A `LOG` gate on the first being missing, with a sub-rule requiring the second ([how](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express)). On one field, `in_set` lists the values allowed |
+| Only when this **and** that: *"a leased system, still in Draft"* | — | Ask the host for a **composite key** (see [evaluation model](../concepts/evaluation-model.md#what-a-rule-can-and-cannot-express)) |
 
 If you know De Morgan's laws, this is them at work.
 
@@ -71,31 +71,32 @@ one of them on save and shows what is wrong beside the field.
 |---|---|---|
 | Type, area | Where the rule runs: the grouping the host evaluates | `STATUS`, `APPROVED` |
 | Sequence | Its place in the area: a whole number no other rule there uses | `4` |
-| Target | The data checked: a list of data paths | `["request.days"]` |
+| Target | The data checked: a list of data paths | `["request.amount"]` |
 | Operator | The check, from the [catalog](../reference/operators.md#catalog) | `num_<=` |
-| Criteria | What the data is compared with, in the operator's notation | `["{{ policy.max_days }}"]` |
+| Criteria | What the data is compared with, in the operator's notation | `["{{ lender.max_amount }}"]` |
 | On fail, on pass | What happens: `RESTRICT`, `WARN` or `LOG`; `CONTINUE` or `WARN` | `RESTRICT`, `CONTINUE` |
-| Fail, warn, pass | What the user sees. `fail` and `pass` always; `warn` whenever a `WARN` can happen | `"More days than the policy allows."` |
+| Fail, warn, pass | What the user sees. `fail` and `pass` always; `warn` whenever a `WARN` can happen | `"More than the lender allows."` |
 | Sub-rules | Checks that run only when this rule passes, each with its own outcome | see [§3](#3-state-it-as-what-must-be-true) |
 
 ### The syntax rules
 
 1. **A data path is `source.field`.** It names a data source, then walks into it as into a JSON
-   object, one dot per step: `employee.hire_year`, `items.0` for a list's first item, `items.1`
+   object, one dot per step: `application.install_year`, `items.0` for a list's first item, `items.1`
    for its second (never `items.01`: that names no item, and the rule drops out as not in the data).
    Letters, digits, `_` and `-`; at least one dot.
-2. **Target and depends are always data.** A list of paths, never braces: `["request.days"]`.
-3. **Criteria is always JSON.** Double quotes, brackets, no trailing comma: `[180]`, `["SICK"]`.
-4. **A number is a JSON number.** `[180]`, never `["180"]`.
-5. **Text is exactly what you type,** in double quotes, dots and all: `["SICK"]`, `["a@b.com"]`,
+2. **Target and depends are always data.** A list of paths, never braces: `["request.amount"]`.
+3. **Criteria is always JSON.** Double quotes, brackets, no trailing comma: `[180]`, `["LEASED"]`.
+4. **A number is a JSON number.** `[180]` or `[19.99]`, never `["180"]`: PHP and JavaScript treat numbers and text
+   differently, so you say which you mean, and both give the same answer.
+5. **Text is exactly what you type,** in double quotes, dots and all: `["LEASED"]`, `["a@b.com"]`,
    `["v1.2"]`. Never empty, no space at either end: `[""]` is refused, since a field that holds nothing
    drops its rule before any comparison.
-6. **Data in criteria is `{{ source.field }}`,** written as the whole entry: `["{{ policy.max_days }}"]`.
+6. **Data in criteria is `{{ source.field }}`,** written as the whole entry: `["{{ lender.max_amount }}"]`.
    Anything without the braces is text.
 7. **A pattern is one entry, matched against the whole value,** in the [shared regex syntax](../reference/operators.md#regex-patterns):
-   `["[A-Z]{3}"]`, or read from the data, `["{{ policy.code_pattern }}"]`, held to the same syntax when the
+   `["[A-Z]{3}"]`, or read from the data, `["{{ lender.code_pattern }}"]`, held to the same syntax when the
    rule runs.
-8. **A set compares as text:** `["SICK", 3, "{{ policy.allowed }}"]` matches `"3"` and `3` alike.
+8. **A set compares as text:** `["LEASED", 3, "{{ lender.allowed }}"]` matches `"3"` and `3` alike.
 9. **A field the rule reads must be in the data and hold something.** If it isn't there, or holds
    nothing (`null`, `""`, blank text, `[]`), the engine can't check the rule: it drops out, named in
    `engine_error`, and doesn't block. Only `exists` answers both, by failing; `is_empty` passes on a field
@@ -107,20 +108,23 @@ one of them on save and shows what is wrong beside the field.
 | Operator | Write | For example |
 |---|---|---|
 | `exists`, `is_empty`, `is_true`, `is_false` | nothing: leave criteria empty | |
-| `num_>` `num_>=` `num_<` `num_<=` `num_=` `num_!=` | one number or data reference | `[180]`, `["{{ policy.max_days }}"]` |
-| `str_=`, `str_!=` | one text or data reference | `["SICK"]`, `["{{ policy.code }}"]` |
-| `regex` | one pattern, or one data reference | `["\\d{5}"]`, `["{{ policy.code_pattern }}"]` |
-| `in_set`, `not_in_set` | a list of text, numbers, `true`/`false`, `null` and references to lists; `[]` is the empty set, and `null` or `""` names a field left empty | `["SICK", "VACATION"]`, `["{{ policy.allowed }}"]`, `["SICK", null]` |
-| `between`, `outside` | `[lower, upper]`, the lower limit first, each a number or data reference | `[1, 5]`, `[1, "{{ policy.max }}"]` |
-| `date_tolerance` | `[min]` or `[lower, upper]` days, the lower limit first, each a number or data reference | `[10]`, `[0, "{{ policy.ship_days }}"]` |
-| `days_from_today_>=`, `days_from_today_<=`, `day_of_month_<=` | one number or data reference | `[10]`, `["{{ policy.notice_days }}"]` |
+| `num_>` `num_>=` `num_<` `num_<=` `num_=` `num_!=` | one number or data reference | `[180]`, `["{{ lender.max_amount }}"]` |
+| `str_=`, `str_!=` | one text or data reference | `["LEASED"]`, `["{{ lender.code }}"]` |
+| `regex` | one pattern, or one data reference | `["\\d{5}"]`, `["{{ lender.code_pattern }}"]` |
+| `in_set`, `not_in_set` | a list of one entry or more: text, numbers, `true`/`false` and references to lists. Never `[]`, `null` or `""`: to ask about a field left empty, use `is_empty` | `["LEASED", "FINANCED"]`, `["{{ lender.allowed }}"]` |
+| `between`, `outside` | `[lower, upper]`, the lower limit first, each a number or data reference | `[1, 5]`, `[1, "{{ lender.max }}"]` |
+| `date_tolerance` | `[min]` or `[lower, upper]` days, the lower limit first, each a number or data reference | `[10]`, `[0, "{{ order.ship_days }}"]` |
+| `days_from_today_>=`, `days_from_today_<=`, `day_of_month_<=` | one number or data reference | `[10]`, `["{{ lender.notice_days }}"]` |
+
+**"Today" is the UTC date.** In the Americas it turns to tomorrow before the day is over (6 or 7 pm in Chicago), so a rule that counts from today is a day ahead from
+then until midnight ([dates](../reference/operators.md#dates)).
 
 A numeric sub-rule with **two** depends compares them with each other and takes no criteria.
 
 ### Ranges: order is important
 
 `between`, `outside` and `date_tolerance` take a range as a list, `[lower, upper]`, the lower limit first, each limit
-a number or a reference: `[1, 5]`, `[0, "{{ policy.ship_days }}"]`. It is never swapped: written the other way round it
+a number or a reference: `[1, 5]`, `[0, "{{ order.ship_days }}"]`. It is never swapped for you, since Tapcraft doesn't guess what a rule meant: written the other way round it
 is refused when you save, and read the other way round from the data it drops the rule, naming the
 references ([ranges](../reference/operators.md#ranges)).
 
@@ -155,20 +159,20 @@ out, and `engine_error` says why). The two operators differ in the unknown, and 
 
 | Written | Refused with | Write instead |
 |---|---|---|
-| target `request.days` | `a non-empty array of data paths` | `["request.days"]` |
-| target `["amount"]` | `each path is source.field: letters, digits, _ and -` | `["request.days"]` |
-| target `["{{ request.days }}"]` | the same: target is already data | `["request.days"]` |
+| target `request.amount` | `a non-empty array of data paths` | `["request.amount"]` |
+| target `["amount"]` | `each path is source.field: letters, digits, _ and -` | `["request.amount"]` |
+| target `["{{ request.amount }}"]` | the same: target is already data | `["request.amount"]` |
 | `["180"]` for a number | `a number is written as a number: [180], not ["180"]` | `[180]` |
-| `["policy.max_days"]` for a number | `a data reference is written "{{ policy.max_days }}", not "policy.max_days"` | `["{{ policy.max_days }}"]` |
-| `[SICK]`, `['SICK']`, `[“SICK”]` | `not valid JSON` | `["SICK"]` |
-| `[" SICK"]`, `[" "]` | `text has no surrounding space` | `["SICK"]` |
+| `["lender.max_amount"]` for a number | `a data reference is written "{{ lender.max_amount }}", not "lender.max_amount"` | `["{{ lender.max_amount }}"]` |
+| `[LEASED]`, `['LEASED']`, `[“LEASED”]` | `not valid JSON` | `["LEASED"]` |
+| `[" LEASED"]`, `[" "]` | `text has no surrounding space` | `["LEASED"]` |
 | `[""]` | `the empty text "": an empty value drops its rule, so it is never compared` | For "must be empty", use `is_empty`, with no criteria |
 | `["v{{ d.major }}.0"]` | `a data reference is written alone in its entry` | Not expressible: compare the field itself |
-| `["{{ max }}"]` | `a data reference names a path, {{ source.field }}` | `["{{ policy.max }}"]` |
+| `["{{ max }}"]` | `a data reference names a path, {{ source.field }}` | `["{{ lender.max }}"]` |
 | `[1]` on `exists` | `exists takes no criteria` | leave it empty |
-| `"[A-Z]{3}"` on `regex` | `one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ policy.code_pattern }}"]` | `["[A-Z]{3}"]` |
+| `"[A-Z]{3}"` on `regex` | `one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ lender.code_pattern }}"]` | `["[A-Z]{3}"]` |
 | `["\\p{L}+"]` on `regex` | `outside the regex syntax both ports share: the escape \p` | `["[A-Za-z]+"]` |
-| `["policy.days"]` on `days_from_today_<=` | `a data reference is written "{{ policy.days }}", not "policy.days"` | `["{{ policy.days }}"]` |
+| `["lender.days"]` on `days_from_today_<=` | `a data reference is written "{{ lender.days }}", not "lender.days"` | `["{{ lender.days }}"]` |
 
 ### Silent mistakes
 
@@ -183,8 +187,9 @@ so a check you need must be one that can run.
 | A rule left switched off | The rule is listed | It never runs, nor do its sub-rules | Switch it on once its cases pass |
 | Every rule of an area switched off | Every request goes through | Nothing was checked; the engine logs one ERROR line per evaluation ([an empty area](../reference/results-and-failure-semantics.md#an-empty-area-is-policy-not-oversight)) | Leave one rule on, or find such areas with [diagnostics](diagnostics.md#an-area-whose-last-active-rule-was-switched-off) |
 | A `RESTRICT` that reads data that can be missing or blank | The set passes | The rule dropped out, named in `engine_error`; a `RESTRICT` that dropped out blocks nothing | Where missing data must stop the work, add an `exists` `RESTRICT` on that field, earlier in the sequence. When the whole source is down that rule drops out too: only your app, reading `engine_error`, can stop the work then |
+| A list of what is allowed that comes back empty, `[]` | Nobody is allowed, so the work stops | The rule dropped out: an empty list gives it nothing to compare, and a `RESTRICT` that dropped out blocks nothing | An `exists` `RESTRICT` on the list itself, earlier in the sequence ([sets](../reference/operators.md#sets)) |
 | `LOG` on a check that must stop the work | `These Tap Rules Passed.` | The rule failed and only recorded it, as `LOG` means; `failed_without_blocking` counts it | `RESTRICT` |
-| `["policy.allowed_types"]` on `in_set` or `str_=` | The rule runs | It compared the letters `policy.allowed_types`, never the data. (On a number operator the same entry is refused, above) | `["{{ policy.allowed_types }}"]`. The editor cautions as you type |
+| `["lender.allowed_types"]` on `in_set` or `str_=` | The rule runs | It compared the letters `lender.allowed_types`, never the data. (On a number operator the same entry is refused, above) | `["{{ lender.allowed_types }}"]`. The editor cautions as you type |
 
 The [Practice Lane](practice-lane.md#run-it) shows three of these as you practise: **Nothing ran** when no
 rule is switched on, **Passed, but not every rule was checked** when a rule dropped out, and what failed
@@ -198,12 +203,13 @@ without blocking.
 - **Write `fail` and `pass` for the person who reads them,** in their words, not the data's. A screen reader
   reads them aloud as written: plain words, no symbols standing in for meaning ([accessibility](accessibility.md)).
 - **Say in the description why the rule exists:** what it protects and who asked for it. The next person
-  to change it needs that.
+  to change it needs that, and the more sub-rules it has the more they need it: a few minutes spent here can save
+  them hours of digging.
 - **Every `WARN` carries `warn` text.** Check this at every level and at every sub-rule. A
   `warn` of `"null"` or whitespace counts as blank.
 - **A message tells the user what to fix and where.** Add a tab or section anchor:
   `"Name the colleague covering for you. |#cover"`.
-- **A gate's `fail` text says that the rule was skipped:** `"LOG: not a sick-leave request;
+- **A gate's `fail` text says that the rule was skipped:** `"LOG: not a leased system;
   checklist skipped"`.
 - **Order by priority: the most critical first.** Every active rule in an area runs, top to bottom by
   `sequence`, and a passing rule's sub-rules run under it by theirs. Order changes no verdict, but it
@@ -215,10 +221,10 @@ without blocking.
   | Sequence | Rule | Why here |
   |---|---|---|
   | 1 | The start date is there (`RESTRICT`) | Nothing else matters without it |
-  | 2 | A cover colleague is named (`LOG` gate) | Its sub-rules check the cover |
-  | 2.1 | The cover colleague has agreed (`RESTRICT`) | The gate's most critical check |
+  | 2 | A co-borrower is named (`LOG` gate) | Its sub-rules check the co-borrower |
+  | 2.1 | The co-borrower has agreed (`RESTRICT`) | The gate's most critical check |
   | 2.2 | The agreement is confirmed (`WARN`) | Worth a warning, not a stop |
-  | 3 | The days are within policy (`WARN`) | Least critical |
+  | 3 | The amount is within the lender's review limit (`WARN`) | Least critical |
 
   `2.1` is sub-rule 1 of rule 2: a sub-rule's sequence is its place, stored as it is shown, its whole
   part its rule's (2.1, 2.2, … up to 2.9; past nine they take two places, 2.01 … 2.10, and past 99
@@ -234,7 +240,7 @@ against data you write, in the browser console, and read what the engine logged.
 reachable there, as `window.logicTapcraft` ([how](testing-rules.md#1-console-live-rules-mock-data)):
 
 ```javascript
-await logicTapcraft.testEvaluation('STATUS', 'APPROVED', { request: { days: 12 }, policy: { max_days: 15 } });
+await logicTapcraft.testEvaluation('STATUS', 'APPROVED', { request: { amount: 12 }, lender: { max_amount: 15 } });
 ```
 
 - **ERROR** lines say which rules dropped out because the engine couldn't check them (a field not in
@@ -249,8 +255,7 @@ Levels, the run's lines and what each means are in [DevLogger](dev-logger.md); t
 scenarios are in [testing rules](testing-rules.md). Switch a rule on only after its cases pass, and
 only in environments that already have every operator, data source and hook it needs.
 
-## Worked examples
+## Rules to start from
 
-The [examples](../../examples/README.md) folder holds complete rules, each with its
-cases: a date window, a role-based read-only lock behind a gate, a script reaction that shows a banner
-from the record's data, and a `call` that hands the result to a handler of the host's.
+Each of the [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources#the-sources) (weather alerts, drug shortages, car
+recalls and their fellows) ships with a complete set of rules for its data. Take a copy and make it yours.

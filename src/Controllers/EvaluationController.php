@@ -26,9 +26,9 @@ use Throwable;
  * Server-side evaluation, framework-agnostic: a host mounts handle() at `POST /evaluate`.
  * The host's route checks who is asking first: an evaluation loads the sources it names and runs the host's handlers.
  *
- *   {"type": "FORM_LOAD", "area": "TIME_OFF_REQUEST",
- *    "data_sources": {"request": {"days": 6}},              registered as given
- *    "load": {"policy": {"foreign_key": "harbor"}}}         fetched through DataSourceService first
+ *   {"type": "FORM_LOAD", "area": "SOLAR_APPLICATION",
+ *    "data_sources": {"request": {"amount": 6}},              registered as given
+ *    "load": {"lender": {"foreign_key": "copperleaf"}}}         fetched through DataSourceService first
  *
  * A source the host registered is had only through load (its validate() first): data_sources naming one
  * is a VALIDATION_ERROR, so a caller never stands in for it. data_sources carries what is being checked.

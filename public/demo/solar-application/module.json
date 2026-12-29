@@ -1,0 +1,114 @@
+{
+  "tap": {
+    "type": "LTC_DEMO_LENDER_SELECTED",
+    "area": "SOLAR_APPLICATION"
+  },
+  "page": {
+    "application": "rosa-whitaker",
+    "user": "luis"
+  },
+  "sources": [
+    {
+      "name": "application",
+      "color": "var(--ltc-source-1, #466a90)",
+      "short": "Application",
+      "label": "The application",
+      "key": "page.application",
+      "origin": "Every solar loan application, by borrower.",
+      "loads": "the one on the screen"
+    },
+    {
+      "name": "lender",
+      "color": "var(--ltc-source-4, #6b6194)",
+      "short": "Lender",
+      "label": "The lender",
+      "key": "page.lender",
+      "origin": "Every lender Acme Solar works with, and its settings.",
+      "loads": "the one picked"
+    },
+    {
+      "name": "battery",
+      "color": "var(--ltc-source-3, #3b7163)",
+      "short": "Battery",
+      "label": "The battery bank",
+      "key": "application.install.battery",
+      "origin": "The battery banks Acme Solar sells.",
+      "loads": "the one on the application"
+    },
+    {
+      "name": "person",
+      "color": "var(--ltc-source-5, #9a5a42)",
+      "short": "Person",
+      "label": "The signed-in person",
+      "key": "page.user",
+      "origin": "The company's staff directory, kept by the office manager.",
+      "loads": "whoever is signed in"
+    }
+  ],
+  "data_fields": [
+    {
+      "path": "application.borrower.phone",
+      "label": "The borrower's phone number"
+    },
+    {
+      "path": "application.loan.percent_of_tax_value",
+      "label": "Owed on the home, this loan included (% of the tax appraisal)"
+    },
+    {
+      "path": "application.loan.starts_on",
+      "label": "What the loan rests on: the tax appraisal or a certified one"
+    },
+    {
+      "path": "application.loan.going_to",
+      "label": "Where the loan is going: to a lender or to Closing"
+    },
+    {
+      "path": "application.appraisal.date",
+      "label": "Date of the certified appraisal"
+    },
+    {
+      "path": "application.appraisal.amount",
+      "label": "Appraised amount ($)"
+    },
+    {
+      "path": "application.appraisal.certificate_id",
+      "label": "Appraisal certificate ID"
+    },
+    {
+      "path": "application.appraisal.issuer_license_id",
+      "label": "The appraisal issuer's license ID"
+    },
+    {
+      "path": "lender.appraisal_standard.oldest",
+      "label": "Oldest appraisal the lender takes (days from today)"
+    },
+    {
+      "path": "lender.appraisal_standard.tax_value_up_to",
+      "label": "The most that may be owed while the certified appraisal is on its way (%)"
+    },
+    {
+      "path": "lender.battery_promotion.days_left",
+      "label": "Days left of the lender's battery promotion"
+    },
+    {
+      "path": "battery.price",
+      "label": "Price of the battery bank ($)"
+    },
+    {
+      "path": "person.reports_to",
+      "label": "Who the signed-in person reports to"
+    },
+    {
+      "path": "person.approves_up_to",
+      "label": "The most the signed-in person may approve ($)"
+    },
+    {
+      "path": "application.install.price",
+      "label": "Price of the solar ($)"
+    },
+    {
+      "path": "person.moves_to_closing",
+      "label": "What the signed-in person may move to Closing"
+    }
+  ]
+}

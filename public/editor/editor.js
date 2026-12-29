@@ -70,14 +70,14 @@ const CRITERIA_FORMS = {
     exists: ['', 'Not used: leave it empty. exists asks "is it filled in?": a field that is empty, or not in the data, is a no.'],
     boolean: ['', 'Not used: leave it empty. Reads true, false, 1, 0, "true" or "false"; anything else drops the rule, naming it. For words such as "Yes" or "Y", use str_= or in_set.'],
     empty: ['', 'Not used: leave it empty. is_empty asks "was it left empty?": a field that is not in the data is unknown, so the rule drops out.'],
-    number: ['[180]', 'One number, or one value read from the data: [180] or ["{{ policy.max_days }}"].'],
-    days: ['[10]', 'One number of days, or one value read from the data: [10] or ["{{ policy.notice_days }}"].'],
-    text: ['["SICK"]', 'One text you type, dots and all, or one value read from the data: ["SICK"], ["a@b.com"] or ["{{ policy.code }}"]. A field that holds nothing is never compared: the rule drops out, naming it.'],
-    set: ['["SICK", "VACATION"]', 'A list of text you type, numbers, true/false and lists read from the data: ["SICK", 3, "19.99", "{{ policy.allowed }}"]. Every entry is compared as text, so 3 and "3" match. What {{ }} reads must be a list ([] when it is empty), or the rule drops out, naming it. [] is the empty set; null or "" in the list is nothing, for a field left empty.'],
-    range: ['[1, 5]', 'Order is important: [lower, upper], the lower limit first, each a number or a value read from the data ("{{ policy.min }}"). Caution: between includes both limits. On [1, 5], 1 and 5 pass. A range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
-    outside: ['[1, 5]', 'Order is important: [lower, upper], the lower limit first, each a number or a value read from the data ("{{ policy.min }}"). Caution: outside is strict. On [1, 5], 1 and 5 fail; only below 1 or above 5 passes. A range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
-    tolerance: ['[3]', '[min] days, or [lower, upper] days, the lower limit first; each a number or a value read from the data ("{{ policy.days }}"). Order is important: a range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
-    pattern: ['["[A-Z]{3}"]', 'One pattern in a list: ["[A-Z]{3}"], or one read from the data: ["{{ policy.code_pattern }}"] (held to the same syntax when the rule runs; outside it, the rule drops out, naming it). The whole value must match. Only the regex syntax both engines share is accepted: characters, ., classes such as [A-Z] and \\d \\w \\s (ASCII letters and digits), groups, (?: ), (?= ), (?! ), | and counts such as {3}. Escape a symbol with \\ to match it. It is always typed text, never read from the data.'],
+    number: ['[180]', 'One number, or one value read from the data: [180] or ["{{ lender.max_amount }}"].'],
+    days: ['[10]', 'One number of days, or one value read from the data: [10] or ["{{ lender.notice_days }}"].'],
+    text: ['["LEASED"]', 'One text you type, dots and all, or one value read from the data: ["LEASED"], ["a@b.com"] or ["{{ lender.code }}"]. A field that holds nothing is never compared: the rule drops out, naming it.'],
+    set: ['["LEASED", "FINANCED"]', 'A list of text you type, numbers, true/false and lists read from the data: ["LEASED", 3, "19.99", "{{ lender.allowed }}"]. Every entry is compared as text, so 3 and "3" match. What {{ }} reads must be a list with something in it, or the rule drops out, naming it. A field that holds nothing is never compared: the rule drops out, naming it. To ask whether a field is filled in, use exists or is_empty.'],
+    range: ['[1, 5]', 'Order is important: [lower, upper], the lower limit first, each a number or a value read from the data ("{{ lender.min }}"). Caution: between includes both limits. On [1, 5], 1 and 5 pass. A range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
+    outside: ['[1, 5]', 'Order is important: [lower, upper], the lower limit first, each a number or a value read from the data ("{{ lender.min }}"). Caution: outside is strict. On [1, 5], 1 and 5 fail; only below 1 or above 5 passes. A range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
+    tolerance: ['[3]', '[min] days, or [lower, upper] days, the lower limit first; each a number or a value read from the data ("{{ lender.days }}"). Order is important: a range written the other way round is refused, and one that reads the other way round from the data drops the rule, naming it: it is never swapped.'],
+    pattern: ['["[A-Z]{3}"]', 'One pattern in a list: ["[A-Z]{3}"], or one read from the data: ["{{ lender.code_pattern }}"] (held to the same syntax when the rule runs; outside it, the rule drops out, naming it). The whole value must match. Only the regex syntax both engines share is accepted: characters, ., classes such as [A-Z] and \\d \\w \\s (ASCII letters and digits), groups, (?: ), (?= ), (?! ), | and counts such as {3}. Escape a symbol with \\ to match it. It is always typed text, never read from the data.'],
 };
 /** Each operator's criteria form, a key of CRITERIA_FORMS: every operator names one (editor.test.js). */
 export const OPERATOR_FORM = {
@@ -92,7 +92,7 @@ const criteriaForm = (operator) => CRITERIA_FORMS[OPERATOR_FORM[operator] || 'no
 const LOOKS_LIKE_A_PATH = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
 
 /**
- * A caution for criteria text that reads like a data path without its {{ }}: as typed, "policy.max_days"
+ * A caution for criteria text that reads like a data path without its {{ }}: as typed, "lender.max_amount"
  * is compared as those very letters, never read from the data. A hint only, never a refusal: typed text
  * may hold dots on purpose (example.com). A pattern (regex) is always typed text, so it gets none.
  * value is the criteria as the form holds it (JSON text, or a sub-rule's decoded value).
@@ -226,7 +226,7 @@ const TAG_ERRORS = {
     [`each tag is 1 to ${Rule.TAG_MAX} characters`]: `A tag is 1 to ${Rule.TAG_MAX} characters.`,
     'a tag has no space at either end': 'This tag has a space at its start or end: remove it.',
     'a tag holds no line break or control character': 'A tag holds no line break or control character.',
-    'each tag once, compared without case': 'This tag is already on the rule (tags compare without case: Payroll is payroll).',
+    'each tag once, compared without case': 'This tag is already on the rule (tags compare without case: Closing is closing).',
 };
 /** A rule's tags as a list: none when it holds no list. */
 const tagsOf = (rule) => (Array.isArray(rule?.tags) ? rule.tags : []);
@@ -312,7 +312,7 @@ const blankRule = (type, area, sequence) => ({
 export const RULE_KEYS = Object.freeze(['active', 'type', 'area', 'sequence', 'target', 'operator_name', 'criteria',
     'on_fail', 'on_pass', 'fail', 'pass', 'warn', 'sub_rule', 'reaction', 'description', 'tags']);
 /** A store's own record of a row, never part of the rule: Export leaves them out, Import sets them aside. */
-const STORE_KEYS = ['id', 'created_at', 'updated_at', 'updated_by', 'practice_data_id'];
+const STORE_KEYS = ['id', 'created_at', 'updated_at', 'updated_by', 'student_email'];
 
 /** A sub-rule's keys as Export writes them, in the template's order. */
 const SUB_RULE_KEYS = ['active', 'sequence', 'depends', 'operator_name', 'criteria', 'on_fail', 'on_pass', 'fail', 'pass', 'warn', 'reaction'];
@@ -650,6 +650,7 @@ export class LogicTapcraftEditor {
         this.keepsHistory = false; // whether the store keeps each rule's history (the server says, with the rules)
         this.deploys = false;   // whether the server has the rule cache, so Deploy and Re-Deploy are offered (it says, with the rules)
         this.history = null;    // the open rule's history, once asked for: {entries, at, stash}; see renderHistory()
+        this.refusals = [];     // the danger toasts of saves refused, until one succeeds
         this.loaded = null;     // the version Load this version put in the form, unsaved: {version}, until Save or Cancel
         // No rule is listed until the author narrows the list (a search, a type, an area or a tag); then every
         // rule that matches, switched on or off.
@@ -1320,7 +1321,7 @@ export class LogicTapcraftEditor {
         return el('div', { class: 'ltc-field', dataset: { path: 'tags' } },
             el('span', { class: 'ltc-label' }, 'Tags'),
             el('div', { class: 'ltc-tag-box', role: 'group', 'aria-label': 'Tags' }, tagsOf(d).map(chip), entry),
-            el('span', { class: 'ltc-help-text', id: helpId }, `Words or short phrases to find the rule by (Payroll, time off): up to ${Rule.MOST_TAGS}, each up to ${Rule.TAG_MAX} characters. In the list, a tag shows every rule that has it.`),
+            el('span', { class: 'ltc-help-text', id: helpId }, `Words or short phrases to find the rule by (Closing, tax value): up to ${Rule.MOST_TAGS}, each up to ${Rule.TAG_MAX} characters. In the list, a tag shows every rule that has it.`),
             said,
             errors.map(k => el('span', { class: 'ltc-error' }, k === 'tags' ? this.errors[k] : `${tagsOf(d)[Number(k.slice(5))] ?? ''}: ${this.errors[k]}`)));
     }
@@ -1522,10 +1523,10 @@ export class LogicTapcraftEditor {
             // or Delete that could only be pressed in vain.
             el('div', { class: 'ltc-form-actions' },
                 locked ? null : el('button', { class: 'ltc-btn ltc-btn-primary ltc-save', type: 'submit', title: 'Save: store this rule. Unsaved changes keep this button turning' }, 'Save'),
-                // Closed while browsing, the author's own draft comes back first, so unsaved changes are asked about.
+                // Unsaved changes are asked about first (open()). Closed while browsing, the author's own draft comes back before that.
                 el('button', { class: 'ltc-btn ltc-keep', type: 'button', onclick: () => {
                     if (this.browsing()) { this.backToCurrent(); this.open(null); return; }
-                    this.dirty = false; this.open(null);
+                    this.open(null);
                 } }, locked ? 'Close' : 'Cancel'),
                 // Deploy changes no rule, so a read-only rule has it too: its set, as saved, to the next evaluation. Hidden
                 // while the history is stepped through: an earlier version on show is never what would be deployed.
@@ -2077,7 +2078,7 @@ export class LogicTapcraftEditor {
         if (this.unsettled && this.misread) {
             this.refreshForm();
             this.toErrors();
-            this.toast('A sub-rule\'s place can\'t be read, so the rule was not saved.', 'danger');
+            this.refuse('A sub-rule\'s place can\'t be read, so the rule was not saved.');
             return;
         }
         // A tag still in its box goes with the rule; one the rule would refuse is said, never dropped.
@@ -2085,7 +2086,7 @@ export class LogicTapcraftEditor {
             this.aboutOpen = true;
             this.refreshForm();
             this.root.querySelector('.ltc-tag-entry').focus();
-            this.toast('The tag in its box can\'t be added, so the rule was not saved.', 'danger');
+            this.refuse('The tag in its box can\'t be added, so the rule was not saved.');
             return;
         }
         const rule = this.payload();
@@ -2096,7 +2097,7 @@ export class LogicTapcraftEditor {
             this.errors = { sequence: full ? fullSetText(rule.type, rule.area) : `The sequence is a whole number from 1 to ${Rule.MOST_RULES} (the evaluation order).` };
             this.refreshForm();
             this.toErrors();
-            this.toast(full ? 'Its Tap Rules are full: no rule can join them.' : 'The rule needs its sequence: where it runs in its type and area.', 'danger');
+            this.refuse(full ? 'Its Tap Rules are full: no rule can join them.' : 'The rule needs its sequence: where it runs in its type and area.');
             return;
         }
         const problems = this.scriptProblems(rule);
@@ -2105,7 +2106,7 @@ export class LogicTapcraftEditor {
             this.unfoldErrored();
             this.refreshForm();
             this.toErrors();
-            this.toast('A script does not parse, so the rule was not saved.', 'danger');
+            this.refuse('A script does not parse, so the rule was not saved.');
             return;
         }
         // A save from the form is a move: the server gives the rule its sequence and shifts the others.
@@ -2118,11 +2119,11 @@ export class LogicTapcraftEditor {
             this.unfoldErrored();
             this.refreshForm();
             this.toErrors();
-            this.toast(body.error, 'danger');
+            this.refuse(body.error);
             return;
         }
         if (status !== 200) {
-            this.toast(body.error || `Saving failed (${status}).`, 'danger');
+            this.refuse(body.error || `Saving failed (${status}).`);
             return;
         }
         const saved = asLists(body.rule);
@@ -2159,11 +2160,19 @@ export class LogicTapcraftEditor {
         this.openId = null;
         this.draft = null;
         this.render();
+        // What refused it before is put right: its notices go, and any other danger toast stays.
+        for (const refusal of this.refusals.splice(0)) refusal.remove();
         // Every move, the editor's and any the server made against the store, so nothing moves unseen.
         const moved = [...moves, ...(body.renumbered || [])].map(m => m.message);
         const shifted = body.shifted?.length ? ` Moved to make room: ${shiftedText(body.shifted)}.` : '';
         this.toast(`Rule ${saved.id} saved.${moved.length ? ` ${moved.join(' ')}` : ''}${shifted}`, moved.length ? 'warning' : 'success');
         if (body.warning) this.toast(body.warning, 'warning');
+    }
+
+    /** Says why a save was refused or failed: a danger toast that also goes once a save succeeds (save()). */
+    refuse(message) {
+        const node = this.toast(message, 'danger');
+        if (node) this.refusals.push(node);
     }
 
     async toggleActive(rule, active) {
@@ -2252,7 +2261,8 @@ export class LogicTapcraftEditor {
 
     /**
      * A notice in the corner, said to a screen reader once (its role is its only live region). A danger toast
-     * stays until its × dismisses it: what went wrong is never taken away before it is read.
+     * stays until its × dismisses it: what went wrong is never taken away before it is read. It is answered, so
+     * a refused save's can go once a save succeeds (refuse()).
      */
     toast(message, kind = 'info') {
         if (!message) return;
@@ -2261,7 +2271,7 @@ export class LogicTapcraftEditor {
             const node = el('div', { class: `ltc-toast ltc-toast-${kind}`, role: 'alert' }, el('span', {}, message),
                 el('button', { class: 'ltc-icon-btn ltc-toast-close', type: 'button', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: () => node.remove() }));
             this.toasts.append(node);
-            return;
+            return node;
         }
         const node = el('div', { class: `ltc-toast ltc-toast-${kind}`, role: 'status' }, message);
         this.toasts.append(node);

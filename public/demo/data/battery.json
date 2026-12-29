@@ -1,0 +1,26 @@
+{
+  "none": {
+    "name": "No battery bank",
+    "runs": "",
+    "batteries": 0,
+    "price": 0
+  },
+  "essentials": {
+    "name": "Essentials",
+    "runs": "Fridge, lights and Wi-Fi for most of a day",
+    "batteries": 1,
+    "price": 14000
+  },
+  "comfort": {
+    "name": "Comfort",
+    "runs": "Adds the TV and a window AC, for half a day",
+    "batteries": 2,
+    "price": 26000
+  },
+  "whole-home": {
+    "name": "Whole home",
+    "runs": "Nearly everything, for about 8 hours",
+    "batteries": 3,
+    "price": 37000
+  }
+}

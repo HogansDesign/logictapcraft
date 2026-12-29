@@ -27,15 +27,28 @@ use RuntimeException;
  * the call left it, and every rule it deleted loses its history; each is trimmed to its origin and its last
  * MOST_REVISIONS revisions.
  *
+ * As a practice store (StudentRulesInterface) it keeps whose each rule is beside the rules ($students). A call made for
+ * one student (within()) sets every other rule aside while it runs, so all of the above holds of that student's
+ * rules alone, and puts them back before anything is kept.
+ *
  * JsonFileRuleRepository keeps the rules in a file; a subclass of your own may keep them in memory.
  */
-abstract class ArrayRuleRepository implements RuleRepositoryInterface, RuleHistoryInterface
+abstract class ArrayRuleRepository implements StudentRulesInterface, RuleHistoryInterface
 {
     /** @var array<int, array<string, mixed>> id => the rule, in editor form */
     protected array $rules = [];
 
     /** @var array<int, list<array{id: int, kind: 'origin'|'revision', rule: array<string, mixed>}>> rule id => its history, oldest first */
     protected array $history = [];
+
+    /** @var array<int, string> rule id => the student whose rule it is, in a practice store; a rule of no student has no entry */
+    protected array $students = [];
+
+    /** The student the call is for (within()); null for every rule. */
+    private ?string $student = null;
+
+    /** @var array<int, array<string, mixed>> the rules set aside while a call for one student runs */
+    private array $aside = [];
 
     /** The id the next history entry is given. */
     protected int $nextHistoryId = 1;
@@ -118,13 +131,25 @@ abstract class ArrayRuleRepository implements RuleRepositoryInterface, RuleHisto
             $this->open($writes);
             // All at once, or none: a write refused part-way leaves the rules as they were.
             $before = $this->rules;
+            if ($this->student !== null) {
+                $this->aside = array_filter($before, fn(int $id): bool => ($this->students[$id] ?? null) !== $this->student, ARRAY_FILTER_USE_KEY);
+                $this->rules = array_diff_key($before, $this->aside);
+            }
             try {
                 $result = $work();
             } catch (\Throwable $e) {
                 $this->rules = $before;
                 throw $e;
+            } finally {
+                $aside = $this->aside;
+                $this->aside = [];
+            }
+            if ($this->student !== null) {
+                $this->students += array_fill_keys(array_keys(array_diff_key($this->rules, $before)), $this->student);
+                $this->rules += $aside;
             }
             if ($writes) {
+                $this->students = array_intersect_key($this->students, $this->rules);
                 $this->keepHistory($before);
                 $this->persist();
             }
@@ -132,6 +157,41 @@ abstract class ArrayRuleRepository implements RuleRepositoryInterface, RuleHisto
         } finally {
             $this->close();
             $this->depth--;
+        }
+    }
+
+    public function forStudent(string $student): StudentRulesInterface
+    {
+        PracticeData::requireStudent($student);
+        return new StudentRules($this, $student);
+    }
+
+    public function clearStudent(string $student): int
+    {
+        PracticeData::requireStudent($student);
+        return $this->within($student, fn(): int => $this->unit(true, function (): int {
+            $held = count($this->rules);
+            $this->rules = [];
+            return $held;
+        }));
+    }
+
+    /**
+     * Runs $work, calls of this store, on one student's rules alone (StudentRules).
+     *
+     * @internal
+     * @template T
+     * @param callable(): T $work
+     * @return T
+     */
+    public function within(string $student, callable $work): mixed
+    {
+        $outer = $this->student;
+        $this->student = $student;
+        try {
+            return $work();
+        } finally {
+            $this->student = $outer;
         }
     }
 
@@ -312,10 +372,10 @@ abstract class ArrayRuleRepository implements RuleRepositoryInterface, RuleHisto
         });
     }
 
-    /** The highest id in the store; 0 when there is none. */
+    /** The highest id in the store, every student's rules counted; 0 when there is none. */
     protected function highestId(): int
     {
-        return $this->rules === [] ? 0 : max(array_keys($this->rules));
+        return max([0, ...array_keys($this->rules), ...array_keys($this->aside)]);
     }
 
     private function highest(string $type, string $area): int

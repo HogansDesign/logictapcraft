@@ -15,7 +15,7 @@ namespace LogicTapcraft\Repositories;
  * deletes its history.
  *
  * The shipped stores keep it: RuleRepository through the schema file's triggers, JsonFileRuleRepository in its
- * file. A store of your own may implement it too; RuleHistoryContractTestCase in the adopter kit holds it to this.
+ * file. A store of your own may implement it too, keeping what is said here.
  */
 interface RuleHistoryInterface
 {

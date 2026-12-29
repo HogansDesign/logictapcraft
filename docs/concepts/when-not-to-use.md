@@ -2,7 +2,7 @@
 <!-- summary: The narrow job Tapcraft does, when logic belongs in code instead, and the tools it is not -->
 # When Not to Use Logic Tapcraft
 
-_Last updated: 2026-12-20 10:47:51 CST_
+_Last updated: 2026-12-28 09:13:42 CST_
 
 Logic Tapcraft does one narrow job. Most logic belongs in code, reviewed and released with the code around
 it. This page states the job, the test for whether a check is a rule, and the tools Tapcraft is not.
@@ -47,7 +47,7 @@ which conditions a rule can express is in [the evaluation model](evaluation-mode
 | Pricing, tax tables, calculations | Code, or a lookup table | No rule computes a value |
 | Business users building applications | A no-code platform | Authors change bounded rules at areas IT has wired; IT writes the data sources and the handlers |
 
-The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.6/about/neighbours.md).
+The tools by name, and when each is the better choice: [Logic Tapcraft and its neighbours](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.9/about/neighbours.md).
 
 ## Without a deploy, not without review
 
@@ -65,7 +65,7 @@ The case is well made, and it applies here too:
 | The case | What Tapcraft does about it |
 |---|---|
 | Business users rarely write rules from scratch; developers end up maintaining them in a weaker language ([Fowler](https://martinfowler.com/bliki/RulesEngine.html)) | Authors edit bounded rules at areas IT has wired; anything larger stays in code |
-| Moving logic out of code moves it away from the tools that keep code correct ([Soft Coding](https://thedailywtf.com/articles/Soft_Coding), [the configuration complexity clock](http://mikehadlow.blogspot.com/2012/05/configuration-complexity-clock.html)) | Rules are kept as files, reviewed, and tested as cases, as code is |
+| Moving logic out of code moves it away from the tools that keep code correct ([Soft Coding](https://thedailywtf.com/articles/Soft_Coding), [the configuration complexity clock](http://mikehadlow.blogspot.com/2012/05/configuration-complexity-clock.html)) | Rules can be kept as files, reviewed, and tested as cases, as code is |
 | Chained rules are hard to reason about and debug ([Fowler](https://martinfowler.com/bliki/RulesEngine.html)) | No chaining inside a tap: rules run in sequence, and each result names the rule that decided |
 
 Where those answers do not fit a case, the case against is right about it: write the code.

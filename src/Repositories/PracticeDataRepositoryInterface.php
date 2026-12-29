@@ -12,8 +12,8 @@ use stdClass;
 /**
  * Storage for the Practice Lane's data sources: the data a student's rules are run on, as the engine
  * reads it (one record per source, {"order": {"total": 420}}), kept beside the practice store's rules.
- * Each data source belongs to one student (student_email, the user acting), who has at most one. A data
- * source owns the rules attached to it (attachRule()): deleting it deletes them; deleting a rule keeps it.
+ * Each data source belongs to one student (student_email, the user acting), who has at most one, beside
+ * their rules (StudentRulesInterface): neither is kept or deleted by the other.
  *
  * Its data crosses this boundary decoded with objects kept (stdClass), so an empty record {} stays {}.
  * A student is any text but blank (PracticeData::studentProblem()), never checked for a form.
@@ -34,11 +34,6 @@ interface PracticeDataRepositoryInterface
      */
     public function save(stdClass $data, string $student): array;
 
-    /**
-     * Attaches a practice rule to the student's data source: deleted with it. A rule has one data source:
-     * one attached to another student's is taken from theirs (the practice store's rules are shared; the
-     * last to attach one owns it). Refused when the student has none, and when the practice store holds no
-     * rule $ruleId (PracticeData::noSuchRule()): never a quiet no-op.
-     */
-    public function attachRule(string $student, int $ruleId): void;
+    /** Deletes the student's data source. Whether they had one. */
+    public function delete(string $student): bool;
 }

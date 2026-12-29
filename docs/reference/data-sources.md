@@ -2,14 +2,14 @@
 <!-- summary: The sources ready to tap, a source is JSON, one that can't be had, paths, kinds, the loader's backend contract -->
 # Data Sources
 
-_Last updated: 2026-12-24 13:03:49 CST_
+_Last updated: 2026-12-28 19:08:35 CST_
 
 Rules read data through dot-notation paths into named **data sources**. The host registers those
 sources before it evaluates. The engine itself fetches nothing on its own initiative: it reads what
 was registered, plus anything a loader fetched at the host's request.
 
 **A source's name** starts with a letter, ends with a letter or a digit, and holds only letters, digits,
-`_` and `-` between: `policy`, `user_authorization`, `office-policy`, `d`. Such a name reads the same as a
+`_` and `-` between: `lender`, `user_authorization`, `lender-settings`, `d`. Such a name reads the same as a
 key of the data in PHP and in JavaScript. PHP's `DataSourceService::register()` and JS's `load()` and
 `addDataSource()` refuse any other, in the same words: *Invalid data source name: "x_": it starts with a
 letter, ends with a letter or a digit, and holds only letters, digits, _ and - between.*
@@ -50,7 +50,7 @@ its text, and `NaN` is not read as 0.
 Logic Tapcraft reads and answers JSON only. XML, SOAP and other markup are not supported, and will not
 be: a source whose system answers in another form converts it to JSON in its `fetch()`.
 
-![The Practice Lane's DataSource Editor on the respiratory illness source. On the left, one value per row with its type, such as illness.state, Texas, Text, and illness.flu.percent, 5, Number. On the right, the JSON those rows build: an illness record holding state, week_ending and is_reported, and a record each for flu, covid and rsv.](../images/data-source.png)
+![The Practice Lane's DataSource Editor on the respiratory illness source. On the left, one value per row with its type, such as illness.state, Texas, Text, and illness.flu.percent, 6.3, Number. On the right, the JSON those rows build: an illness record holding state, week_ending and is_reported, and a record each for flu, covid and rsv.](../images/data-source.png)
 
 *A data source, both ways: the paths a rule reads on the left, the JSON they come from on the right. Shape yours like this and a rule can read it. This is the [Practice Lane's](../guides/practice-lane.md) DataSource Editor.*
 
@@ -67,8 +67,8 @@ one named.
 
 | Where it is checked | A source that is not JSON |
 |---|---|
-| PHP `DataSourceService::load()`, on every answer, fresh or from the cache | Throws `DataSourceException` (`invalid_data_format`): `The data source "policy" answered in the wrong form: a data source is JSON, and policy.office is text that is not valid Unicode`. Nothing is cached; `POST /evaluate` evaluates without it ([below](#a-source-that-cant-be-had)) |
-| PHP `LogicTapcraftService`, for data handed to it directly | The source is left out, and the rules that read it drop out (`source_unavailable`), each with the message `data source "request" is unavailable (invalid_data_format: request.days is NaN, not a finite number); it reads "request.days"` |
+| PHP `DataSourceService::load()`, on every answer, fresh or from the cache | Throws `DataSourceException` (`invalid_data_format`): `The data source "lender" answered in the wrong form: a data source is JSON, and lender.code is text that is not valid Unicode`. Nothing is cached; `POST /evaluate` evaluates without it ([below](#a-source-that-cant-be-had)) |
+| PHP `LogicTapcraftService`, for data handed to it directly | The source is left out, and the rules that read it drop out (`source_unavailable`), each with the message `data source "request" is unavailable (invalid_data_format: request.amount is NaN, not a finite number); it reads "request.amount"` |
 | JS `evaluate()`, for every source set (`setDataSources()`, `addDataSource()`, `load()`, its `sources` argument) | The same, the same message |
 
 <!-- /audience -->
@@ -96,7 +96,7 @@ answer into JSON in `fetch()`. It either answers the data source or throws `Data
 why not ([PHP engine › DataSourceInterface](php-engine.md#datasourceinterface)). `load()` checks only
 that the answer is JSON. A source you register is had only that way: `POST /evaluate` refuses a request
 whose `data_sources` names it, so a caller can never send its data in place of `validate()` and `fetch()`
-([HTTP API › POST /evaluate](http-api.md#post-evaluate)). The adopter kit holds a source of yours to all of this
+([HTTP API › POST /evaluate](http-api.md#post-evaluate)). The data source check holds a source of yours to all of this
 ([testing your implementation](../guides/testing-your-implementation.md#your-data-sources)), and your backend's
 answers to the engine ([your backend](../guides/testing-your-implementation.md#your-backend-javascript)).
 
@@ -114,10 +114,10 @@ a third party that is down costs the rules that depend on it, never the user's w
 | The request is refused, or names no source | `invalidCriteria` (with its errors), `notFound` | — | `invalid_criteria`, `not_found` |
 
 Each rule that drops out is an entry of `engine_error.dropped` ([the shape](results-and-failure-semantics.md#engine_error))
-with as much as the engine knows: `reason: "source_unavailable"`, a `context` of `{ source: "policy",
+with as much as the engine knows: `reason: "source_unavailable"`, a `context` of `{ source: "lender",
 source_reason: "no_record", detail: null, criteria: { foreign_key: "northshore" }, reads:
-["policy.max_days"] }`, and the message *data source "policy" is unavailable (no_record; loaded with
-{"foreign_key":"northshore"}); it reads "policy.max_days"*. What it was loaded with reads the same in both
+["lender.max_amount"] }`, and the message *data source "lender" is unavailable (no_record; loaded with
+{"foreign_key":"northshore"}); it reads "lender.max_amount"*. What it was loaded with reads the same in both
 ports, written as JavaScript writes JSON: `5.0` is `5`, text as it is (a line separator too), keys that
 are array indexes first, and a number past what both write as text `<number out of range>`. A rule reads a source through its `target`, a sub-rule's `depends`, and any
 `{{ }}` reference in its criteria. In JS the source stays unavailable to every evaluation until it is
@@ -133,16 +133,16 @@ or a change the page makes to its own objects meanwhile, is read by the next eva
 
 ```javascript
 logicTapcraft.setDataSources({
-    request:  { days: 3, start: "2026-11-12" },
-    employee: { years: 4, office: "harbor" }
+    request:  { amount: 3, start: "2026-11-12" },
+    person:   { years: 4, team: "north" }
 });
-// target ["request.days"] → 3
+// target ["request.amount"] → 3
 // target ["request.missing_key"] → not in the data: the rule drops out, naming it
 ```
 
 | Rule | Detail |
 |---|---|
-| A path not in the data drops its rule out, naming it (`field_missing`) | So does a field that is there and holds nothing (`null`, `""`, blank text, `[]`): `field_blank`, or holds an object: `field_not_a_value`. Only `exists` answers these, and `is_empty`, `in_set` and `not_in_set` a field that is there and holds nothing. See [operators](operators.md#a-field-not-in-the-data-or-holding-nothing) |
+| A path not in the data drops its rule out, naming it (`field_missing`) | So does a field that is there and holds nothing (`null`, `""`, blank text, `[]`): `field_blank`, or holds an object: `field_not_a_value`. Only `exists` answers all of these; `is_empty` answers any field that is there. See [operators](operators.md#a-field-not-in-the-data-or-holding-nothing) |
 | A number is a JSON number, or its text: `12`, `"12"`, `" 12 "`, `"1e3"` | Not hex, binary, octal, `Infinity`, a thousands comma or a Unicode space; anything else a `num_*`, `between` or `outside` rule reads drops it, `field_not_a_number`. See [operators › Numbers](operators.md#numbers) |
 | A long identifier is text: `"9007199254740993"`, not `9007199254740993` | A number a `str_*`, set or `regex` rule reads is written as text only from `0.000001` to `9007199254740991` either side of 0; outside it the rule drops, `field_number_out_of_range`. See [operators › Numbers as text](operators.md#numbers-as-text) |
 | A date is text with no zone: `2026-11-15` or `2026-11-15 20:00:00` | Tapcraft converts no time. A source holding timestamps converts them to the business's time and writes them so; anything else a date operator reads drops its rule, `field_not_a_date`. See [operators › Dates](operators.md#dates) |
@@ -157,12 +157,12 @@ logicTapcraft.setDataSources({
 | Kind | Fetched by | Cached | Example |
 |---|---|---|---|
 | **Base** | The host, on every evaluation | — | `request`: the serialized form |
-| **Loader** | `logicTapcraft.load(name, key, {params})`, or `logicTapcraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `office_policy` (office + region → merged policy); `user_authorization` (current user → roles/groups/titles matrix) |
-| **Lazy** | The call site, only while an active rule in that area reads it | Usually not (`{cache: false}`) | `employee_documents` (a doctor's note on file); `payroll_entries` (`leave_paid`) |
-| **Shelved** | A timer, through a feed, into your own cache; the tap reads that copy | On the server, by its own tuning. In JS, load it with `{cache: false}`: the page would keep the first answer, its age hidden | `closure`: the days each office is closed, as the city publishes them ([below](#a-source-on-someone-elses-service)) |
-| **Alias** | The same loader registered under a second key | As the loader | `host_office_policy`: `office_policy` for the office the employee visits |
-| **Composite** | Built at the call site | — | `status_change = { from, to, scope }`, with `scope = "SICK:APPROVED"` |
-| **Derived keys** | Computed onto a base source, never saved | — | `employee.service_months`, `request.balance_after` |
+| **Loader** | `logicTapcraft.load(name, key, {params})`, or `logicTapcraft.dataLoader.fetch()`, through the backend | Per source, key and params, for the life of the page | `lender` (lender + region → merged settings); `user_authorization` (current user → roles/groups/titles matrix) |
+| **Lazy** | The call site, only while an active rule in that area reads it | Usually not (`{cache: false}`) | `borrower_documents` (a paystub on file); `closing_entries` (`fee_paid`) |
+| **Shelved** | A timer, through a feed, into your own cache; the tap reads that copy | On the server, by its own tuning. In JS, load it with `{cache: false}`: the page would keep the first answer, its age hidden | `appraisal`: the day each home was appraised, as the appraiser publishes it ([below](#a-source-on-someone-elses-service)) |
+| **Alias** | The same loader registered under a second key | As the loader | `second_lender`: `lender` for a second one, to compare |
+| **Composite** | Built at the call site | — | `status_change = { from, to, scope }`, with `scope = "LEASED:APPROVED"` |
+| **Derived keys** | Computed onto a base source, never saved | — | `borrower.months_at_address`, `loan.balance_after` |
 
 **Registering an existing loader's data under a new key is not a new data source.** It is the same
 loader, with your own data in the same shape, so it needs only a row in the host's source list.
@@ -193,7 +193,7 @@ from the data.
 <!-- audience: adopter -->
 ## A source on someone else's service
 
-A rule can read what another organization publishes (a city's office closures, a weather service, a
+A rule can read what another organization publishes (an appraiser's reports, a weather service, a
 regulator's list) as it reads your own data. A tap should not have to wait on that service, nor fail because it is
 down, so most split the work: **a timer downloads, a tap only reads.**
 
@@ -214,13 +214,13 @@ and each tap waits out the timeout. When that matters, use the timer, below.
 ```
 
 **The source is a known structure, decided beforehand.** The feed turns the provider's answer into it, so a rule
-names the same paths whatever the provider's form is, and on a quiet day too: an empty list, never a missing one.
+names the same paths whatever the provider's form is, and when there is nothing to say too: an empty list or a blank, never a missing field.
 
 ```text
-closure   { updated_at: "2026-11-15 12:00:00", is_stale: false, dates: ["2026-11-26", "2026-12-25"] }
+appraisal   { updated_at: "2026-11-15 12:00:00", is_stale: false, date: "2026-10-01" }
 
-target  request.start      not_in_set  ["{{ closure.dates }}"]   RESTRICT
-target  closure.is_stale   is_false                              WARN
+target  appraisal.date       days_from_today_>=  [-180]   RESTRICT
+target  appraisal.is_stale   is_false                     WARN
 ```
 
 The pieces are in `LogicTapcraft\DataSources\Common`, and `FileCache` beside it in `LogicTapcraft\DataSources`. You write two small classes, and the rest is ready-made:
@@ -239,11 +239,11 @@ The pieces are in `LogicTapcraft\DataSources\Common`, and `FileCache` beside it 
 ```php
 $cache = new FileCache('/var/lib/your-app/cache');              // a folder your app and the timer both write to
 $shelf = new Shelf($cache);
-$source = new OfficeClosureSource($shelf, ['harbor', 'lakeside']);
+$source = new AppraisalSource($shelf, ['whitaker', 'okafor']);
 
 // in your timer's script
-(new Refresher($shelf, new Breaker($cache), $logger))->refresh($source, new CityClosures($http));
-// ['harbor' => 'refreshed', 'lakeside' => 'failed']; 'resting' while the Breaker is open
+(new Refresher($shelf, new Breaker($cache), $logger))->refresh($source, new AppraiserFeed($http));
+// ['whitaker' => 'refreshed', 'okafor' => 'failed']; 'resting' while the Breaker is open
 
 // in your app
 $dataSources->register($source);
@@ -262,9 +262,9 @@ $dataSources->register($source);
 - **Run the timer on one machine,** more often than `freshFor`. Two at once only download twice.
 - **The provider's terms are yours to read,** and so is what its data is fit for.
 
-The whole source is the package's `testing/Examples/OfficeClosureSource.php`. It implements `ShelvedSource` itself, so that every part shows:
-copy it to see how one works, or extend `ShelvedSourceBase` and write less. Hold yours to the
-[adopter kit](../guides/testing-your-implementation.md#your-data-sources).
+Extend `ShelvedSourceBase` and write only your own parts; Tapcraft Sources' are whole ones to read
+([Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources)). Hold yours to the
+[data source check](../guides/testing-your-implementation.md#your-data-sources).
 
 <!-- /audience -->
 <!-- audience: adopter -->
@@ -273,12 +273,12 @@ copy it to see how one works, or extend `ShelvedSourceBase` and write less. Hold
 One contract, both sides:
 
 ```text
-JS:  logicTapcraft.load('holidays', 'harbor')
+JS:  logicTapcraft.load('appraisal', 'whitaker')
        → the host's transport: {action: "fetch_requested_data_source", dataset_name, foreign_key, ...params}
-         (the shipped httpTransport POSTs it to the config's endpoints.dataSource, {name} = holidays)
-       → the host's backend: POST /data-source/holidays  {"foreign_key": "harbor"}
-PHP:     → DataSourceService::load('holidays', ['foreign_key' => 'harbor'])
-           → the registered DataSourceInterface for "holidays" (an HR system endpoint, a CSV folder, a calendar)
+         (the shipped httpTransport POSTs it to the config's endpoints.dataSource, {name} = appraisal)
+       → the host's backend: POST /data-source/appraisal  {"foreign_key": "whitaker"}
+PHP:     → DataSourceService::load('appraisal', ['foreign_key' => 'whitaker'])
+           → the registered DataSourceInterface for "appraisal" (an appraiser's endpoint, a CSV folder, a file of records)
            → validated, cached by every input, plain JSON back: {success, data}
 ```
 
@@ -306,12 +306,13 @@ PHP:     → DataSourceService::load('holidays', ['foreign_key' => 'harbor'])
   `FileDataSource` for a folder of JSON or CSV files (or one JSON file of records by key), or its own `DataSourceInterface` implementation
   (see [PHP engine › DataSourceInterface](php-engine.md#datasourceinterface)).
 - Both caches key on every input: the browser's (source, key and params) and the service's
-  (`getCacheKey()`). Clear any cache derived from rules when a rule is saved.
+  (`getCacheKey()`). A cache of your own that holds rules is yours to clear when a rule is saved;
+  the shipped [rule cache](php-config.md#the-rule-cache) waits for the author's Deploy.
 - PHP evaluations read data through the same service, so both engines see the same answer.
 - **A rule reads what the registered source answers, never what is behind it.** Where the data lives
   (a folder, a bucket, a system's endpoint) is the integration's business: move it, and change the
   registration, never a rule. An integration may also reshape what it fetches, such as a file of
-  recurring holidays (`"on": "12-25"`) answered as this year's `dates`; the rules then name `dates`.
+  every appraisal a home has had, answered as the newest one's `date`; the rules then name `date`.
   Before writing a rule against a source, look at what it answers: `listPaths()` in the JS engine lists
   every path a rule can name in it ([listing a source's paths](js-engine.md#listing-a-sources-paths)).
 

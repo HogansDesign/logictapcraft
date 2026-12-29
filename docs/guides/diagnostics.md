@@ -2,7 +2,7 @@
 <!-- summary: Why a rule didn't fire: configuration hazards, caches, comparing environments -->
 # Diagnostics
 
-_Last updated: 2026-12-18 19:09:01 CST_
+_Last updated: 2026-12-28 20:38:33 CST_
 
 Rules are configuration, read from a store any tool can write to, so the engine has to survive whatever a
 rule store holds. Each hazard on this page
@@ -103,7 +103,8 @@ WHERE go.id IS NULL;
 
 ### An area whose last active rule was switched off
 
-The area then passes every transition, and the only signal is one console line. A renamed area
+The area then passes every transition, and the only signal is one line at ERROR, in the browser's console
+or your server's log. A renamed area
 string has the same effect.
 
 ```sql
@@ -123,7 +124,7 @@ A rule that reads a field the data no longer sends drops out of every evaluation
 the verdict goes: `engine_error.dropped` lists it (`field_missing`), saying *"This check cannot run
 because "request.start" is not in the data."* (`exists` is the exception: a missing field
 is its answer.) A field the data still sends but leaves empty drops the rule the same way, as
-`field_blank` (`is_empty` passes, and `in_set` and `not_in_set` judge it). Rules store paths as strings, and the stored text may be encoded. Before renaming a field, or adding
+`field_blank` (`is_empty` alone passes). Rules store paths as strings, and the stored text may be encoded. Before renaming a field, or adding
 a key whose name starts with an existing key's name, search the rules:
 
 ```sql
@@ -134,7 +135,7 @@ WHERE target LIKE '%request.start%'
    OR criteria LIKE '%request.start%';
 ```
 
-Scripts are stored base64-encoded, so search their reviewed `reaction-{n}.js` sources in git
+Scripts are stored base64-encoded, so this search can't see into them: search the sources you keep of them
 as well.
 
 ### Caches
@@ -165,7 +166,7 @@ LEFT JOIN {schema}.logictapcraft_operator go ON go.id = gr.operator_id
 ORDER BY gr.type, gr.area, gr.sequence;
 ```
 
-- Hash the operator **name**, not its id.
+- Hash the operator **name**, not its id, which can differ in each environment.
 - Exclude `id`, `description`, `updated_by` and the timestamps, which differ for legitimate reasons.
 - Match rows on Type · Area · Sequence · Target.
 - **Run identical statement text on both environments.** A hash over JSON depends on MySQL's

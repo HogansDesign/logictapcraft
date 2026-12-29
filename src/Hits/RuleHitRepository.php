@@ -10,6 +10,7 @@ namespace LogicTapcraft\Hits;
 use InvalidArgumentException;
 use PDO;
 use LogicTapcraft\Config\LogicTapcraftConfig;
+use LogicTapcraft\Repositories\PracticeData;
 use LogicTapcraft\Repositories\RuleRepository;
 use Throwable;
 
@@ -25,9 +26,15 @@ use Throwable;
  *
  * report() reads the hits of the window (hit_at, indexed) grouped by rule, joined to the rules as they stand, and the
  * active rules with no hit in it (each by rule_hit_at).
+ *
+ * In a practice store, forStudent() holds both to one student's rules: a page's run names theirs alone, and the report
+ * reads their rules and the runs that met one (a run that met no rule is nobody's, so it is not counted).
  */
-final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterface
+final class RuleHitRepository implements StudentHitsInterface, RuleHitsReportInterface
 {
+    /** The student whose rules it counts (forStudent()); null for the whole store, which never names the student_email column. */
+    private ?string $student = null;
+
     /**
      * @param int $keepDays the days a run is kept: whole days, 1 to LogicTapcraftConfig::MOST_KEEP_DAYS
      * @throws InvalidArgumentException when a table name is not a plain name, or $keepDays is out of range
@@ -48,6 +55,32 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
             throw new InvalidArgumentException("Invalid keepDays: $keepDays (whole days, 1 to " . LogicTapcraftConfig::MOST_KEEP_DAYS . ')');
         }
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    }
+
+    public function forStudent(string $student): self
+    {
+        PracticeData::requireStudent($student);
+        $theirs = clone $this;
+        $theirs->student = $student;
+        return $theirs;
+    }
+
+    /** The condition that holds the rules (r) to the student's; '' for the whole store. */
+    private function mine(): string
+    {
+        return $this->student === null ? '' : ' AND r.student_email = :student_email';
+    }
+
+    /**
+     * A read of the report, held to the student's rules where the statement asks mine().
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rows(string $sql): array
+    {
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($this->student === null ? [] : ['student_email' => $this->student]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function record(Run $run): void
@@ -112,8 +145,9 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
         $ids = array_values(array_unique(array_map(static fn(Hit $hit): int => $hit->ruleId, $hits)));
         $known = $this->pdo->prepare(
             "SELECT id FROM `{$this->ruleTable}` WHERE type = ? AND area = ? AND id IN (" . implode(', ', array_fill(0, count($ids), '?')) . ')'
+            . ($this->student === null ? '' : ' AND student_email = ?')
         );
-        $known->execute([$run->type, $run->area, ...$ids]);
+        $known->execute([$run->type, $run->area, ...$ids, ...($this->student === null ? [] : [$this->student])]);
         $strangers = array_values(array_diff($ids, array_map(intval(...), $known->fetchAll(PDO::FETCH_COLUMN))));
         if ($strangers !== []) {
             sort($strangers);
@@ -138,20 +172,22 @@ final class RuleHitRepository implements RuleHitsInterface, RuleHitsReportInterf
         $this->purge();
         $since = "NOW(3) - INTERVAL $days DAY";
 
-        $window = $this->pdo->query("SELECT COUNT(*) AS runs, (SELECT MIN(ran_at) FROM `{$this->runTable}`) AS recording_since FROM `{$this->runTable}` WHERE ran_at >= $since")
-            ->fetch(PDO::FETCH_ASSOC);
-        $neverCount = (int) $this->pdo->query("SELECT COUNT(*) FROM `{$this->ruleTable}` r WHERE r.active = 1 AND " . $this->noHitSince($since))->fetchColumn();
-        $never = $this->pdo->query(
-            "SELECT r.id, r.type, r.area, r.sequence, r.description FROM `{$this->ruleTable}` r WHERE r.active = 1 AND " . $this->noHitSince($since)
+        $window = $this->rows($this->student === null
+            ? "SELECT COUNT(*) AS runs, (SELECT MIN(ran_at) FROM `{$this->runTable}`) AS recording_since FROM `{$this->runTable}` WHERE ran_at >= $since"
+            : "SELECT COUNT(DISTINCT IF(h.hit_at >= $since, h.run_id, NULL)) AS runs, MIN(h.hit_at) AS recording_since
+               FROM `{$this->hitTable}` h JOIN `{$this->ruleTable}` r ON r.id = h.rule_id WHERE 1 = 1{$this->mine()}")[0];
+        $neverCount = (int) $this->rows("SELECT COUNT(*) AS n FROM `{$this->ruleTable}` r WHERE r.active = 1{$this->mine()} AND " . $this->noHitSince($since))[0]['n'];
+        $never = $this->rows(
+            "SELECT r.id, r.type, r.area, r.sequence, r.description FROM `{$this->ruleTable}` r WHERE r.active = 1{$this->mine()} AND " . $this->noHitSince($since)
             . ' ORDER BY r.type, r.area, r.sequence LIMIT ' . self::MOST_ROWS
-        )->fetchAll(PDO::FETCH_ASSOC);
+        );
 
-        $rules = array_map(self::ruleRow(...), $this->pdo->query(
+        $rules = array_map(self::ruleRow(...), $this->rows(
             "SELECT h.rule_id, r.type, r.area, r.sequence, COUNT(*) AS hits, SUM(h.outcome = 'PASS') AS passed, SUM(h.outcome = 'FAIL') AS failed,
                     SUM(h.outcome = 'DROPPED') AS dropped, SUM(h.blocked) AS blocked, ROUND(AVG(h.elapsed_us)) AS avg_us, MAX(h.elapsed_us) AS max_us
              FROM `{$this->hitTable}` h JOIN `{$this->ruleTable}` r ON r.id = h.rule_id
-             WHERE h.hit_at >= $since GROUP BY h.rule_id, r.type, r.area, r.sequence"
-        )->fetchAll(PDO::FETCH_ASSOC));
+             WHERE h.hit_at >= $since{$this->mine()} GROUP BY h.rule_id, r.type, r.area, r.sequence"
+        ));
         $byRule = array_column($rules, null, 'rule_id');
 
         /** @var array<int, array{sub_rule: float, sub_outcome: string, count: int, sub_failures: int}> $firstMisses the top sub-rule under each rule */

@@ -2,9 +2,12 @@
 <!-- summary: What Tapcraft is, its two packages, what it is for, what sets it apart, who does what, its principles, the two ports -->
 # Logic Tapcraft — Overview
 
-_Last updated: 2026-12-21 21:21:43 CST_
+_Last updated: 2026-12-28 22:55:33 CST_
 
 Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+
+**You bring the words. Tapcraft brings the structure.** Logic is logic, whatever language your software is written in. Tapcraft gives you
+one way to write down what must be true, and turns it into control over your business.
 
 **It comes as two packages:**
 
@@ -19,9 +22,9 @@ Its rules run in sequence, a rule's sub-rules only when it holds, each reading t
 supplied; together they reach one verdict, block, warn or proceed, with the reactions that follow, on
 the page or in a handler of the host's on the server, which can reach any system the host connects.
 
-![The demo's Time Off Request form: Sam Rivera asks for 6 days of vacation. Beside it, Tapcraft says the request would go through with 1 warning, longer than quick approval, because request.days is 6 and policy.review_days is 5; below that, the rules it ran.](../images/demo-form.png)
+![The demo, Acme Solar's loan application: Luis, a sales agent, has just picked First Westmark Bank for Rosa Whitaker's $42,000 loan. Tapcraft's answer is up: First Westmark Bank can't be picked yet, and the application still needs the borrower's phone number and a certified appraisal, each a link to its place on the page.](../images/demo-form.png)
 
-*The demo that ships: the form on the left is the app's, the answer on the right is the rules'. Each warning names the rule and the values behind it.*
+*The demo that ships: the application is the app's, the list is the rules'. Everything still needed, at once, by that lender's own settings.*
 
 **Why it exists.** What a point in a running process should accept changes more often than the code
 around it. IT taps the point once; after that a rule is added, changed or switched off as configuration, tried
@@ -30,14 +33,14 @@ documentation) that runs inside the host's own application, not a hosted service
 job: [when not to use Logic Tapcraft](when-not-to-use.md).
 
 > **About the examples.** The examples are illustrations, credited to no one: a deploy step, a data
-> import, a checkout and, through most of these pages, the demo's time-off request. They show how a host
+> import, a checkout and, through most of these pages, the demo's loan application. They show how a host
 > shapes its data for the engine. The engine knows nothing about any of them.
 
 ---
 
 ## What it is for
 
-**You already have this form. Now change its rules without waiting for a release.**
+**You may already have one of these. Tap it, and its rules can change without waiting for a release.**
 
 | You already have | Now a rule on it can ask | Ready to tap |
 |---|---|---|
@@ -54,6 +57,12 @@ worked rules to run and change. [What a rule reads in each](../reference/data-so
 **Your own data works the same way.** Whatever your app can load, a rule can read: a customer's limit before a checkout, a change
 record before a deploy, a moderation score before a model's answer is shown. Your developers tap the point once. After that,
 the people who own the rule change it: a new limit, a new warning, a date it starts.
+
+**So do your AI's answers, and your machine learning's.** You've already spent the money, on an AI subscription or on machine learning of
+your own. Tapcraft is free, and it puts what you paid for to work: your AI or your machine learning rates and ranks, your rules decide what
+happens next. Have a job write its scores, its ranks or its lists to a JSON file, and a `FileDataSource` hands them to your rules, one source
+or several together ([data sources](../reference/data-sources.md)). A record the job has not reached yet has no score, and the rules that
+read it drop out rather than block: [your app decides what happens then](../reference/results-and-failure-semantics.md#what-fails-open-what-fails-closed-and-why).
 
 ## What it does
 
@@ -87,19 +96,16 @@ itself and the data to a handler the host registered by name, and the handler ac
 ```text
  a data source              the Tap Rules                      the host's handler
 ┌───────────────────┐      ┌───────────────────────────┐      ┌─────────────────────────┐
-│ office:           │ ───▶ │ exists office.payroll_    │ ───▶ │ notifyOfficePayroll     │ ───▶ the office's
-│  payroll_webhook: │      │   webhook? passes         │      │   (reaction, data):     │      payroll system
+│ office:           │ ───▶ │ exists office.closing_    │ ───▶ │ notifyOfficeClosing     │ ───▶ the office's
+│  closing_webhook: │      │   webhook? passes         │      │   (reaction, data):     │      closing system
 │  "https://…"      │      │ verdict settled, then     │      │ makes the request,      │
-└───────────────────┘      │ call notifyOfficePayroll  │      │ queues or retries it    │
+└───────────────────┘      │ call notifyOfficeClosing  │      │ queues or retries it    │
                            └───────────────────────────┘      └─────────────────────────┘
 ```
 
-It is a worked example with its cases,
-[`READY_FOR_PAYROLL-01-notify-office-payroll`](../../examples/READY_FOR_PAYROLL-01-notify-office-payroll/rule_description.md).
 Only the PHP engine hands a call to a handler ([`call`](../reference/reactions.md#call-host-handlers)); in the
 browser, a `script` reaction runs on the page and can make the request itself, to an address a data source
-holds, never waited for: the worked example
-[`REVIEW_OPEN-01-post-review-opened`](../../examples/REVIEW_OPEN-01-post-review-opened/rule_description.md).
+holds, never waited for ([scripts](../reference/reactions.md#scripts)).
 
 ## What sets it apart
 
@@ -145,8 +151,8 @@ approves a change is the adopter's to decide.
 | **Silence is the defect** | An unchecked transition must never look the same as a checked one |
 | **One bad rule disarms only itself** | A rule that can't be evaluated drops out of the set. The rest of the set still enforces |
 | **Rules are configuration, switched on or off** | Software stands on code, configuration and data; a rule is configuration, stored in a database or in files, beside the host's code and reading the host's data. It is written through the Rule Editor's checks, never in SQL, and has no draft or approval state: switched off until it is ready, and off again if it misbehaves. With the rule cache on, a switch, like any save, reaches production when the author deploys the rule's set. See [delivering rules](../guides/delivering-rules.md) |
-| **A fixed vocabulary** | Operators and data sources form a vetted contract. Needing a new one is a signal to rethink the check, not to grow the engine. See [extending the engine](../guides/extending-the-engine.md) |
-| **Own data, own enumerations** | Rules compare the host's own workflow data against values the host defines |
+| **A fixed vocabulary** | Operators and data sources form a vetted contract, kept fixed so that anyone can review a rule by reading its configuration, not code. Needing a new one is a signal to rethink the check, not to grow the engine. See [extending the engine](../guides/extending-the-engine.md) |
+| **Own data, own enumerations** | Rules compare the host's own data, or what its data sources bring, against values the host defines |
 
 ## Two engines, one contract
 
@@ -155,7 +161,7 @@ Tapcraft ships two engines that implement the same rule semantics:
 | Port | Where it runs | Use |
 |---|---|---|
 | [JavaScript](../reference/js-engine.md) | In the browser | Real-time gates, warnings and UI reactions with no round trip |
-| [PHP](../reference/php-engine.md) | Server side, behind the HTTP API | Rule CRUD, data-source fetches, and server-side evaluation for clients that have no browser |
+| [PHP](../reference/php-engine.md) | Server side, behind the HTTP API | Rule CRUD, data-source fetches, and the evaluation that counts: whoever uses the browser can change its answer, so ask again here before anything is saved or sent. Clients with no browser ask here too |
 
 The two ports reach the same verdict on the same rules and data. The contract between them is data,
 not code: a rule's stored form ([rule schema](../reference/rule-schema.md)) and its cases

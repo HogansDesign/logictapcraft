@@ -14,7 +14,7 @@ import { LogicTapcraftError } from './engine/errors.js';
  */
 class Rule {
     // type and area are free-text groupings the host chooses: it asks for a tap's rules by
-    // (type, area), e.g. FORM_LOAD · TIME_OFF_REQUEST. Neither is a fixed list.
+    // (type, area), e.g. FORM_LOAD · SOLAR_APPLICATION. Neither is a fixed list.
 
     /** Exactly the operators engine/operators.js implements, in catalog order. */
     static OPERATOR_ENUM = [
@@ -132,7 +132,8 @@ class Rule {
     /**
      * A sub-rule's keys in the order every port and every store reads them: a row's own (the check, what
      * happens, the messages, the reaction), whatever order the store handed back (MySQL's JSON column sorts
-     * them). A key outside these follows, in its stored order. Rule::SUB_RULE_ORDER.
+     * them). A key outside these follows, in its stored order, but for a whole number ("7"), which JavaScript
+     * puts first. Rule::SUB_RULE_ORDER.
      */
     static SUB_RULE_ORDER = ['active', 'sequence', 'depends', 'operator_name', 'criteria', 'on_fail', 'on_pass', 'pass', 'fail', 'warn', 'reaction'];
 
@@ -388,7 +389,7 @@ class Rule {
 
     /**
      * A JSON column as a value; nothing (null, '', 'null') is null. criteria text is always JSON
-     * ('[180]', '["policy.max_days"]'); the other columns' text is decoded when it starts like JSON
+     * ('[180]', '["lender.max_amount"]'); the other columns' text is decoded when it starts like JSON
      * ({, [ or "). target, sub_rule and reaction are then validated; criteria is held to its
      * operator's grammar by the constructor (Rule.criteriaProblem).
      */
@@ -462,7 +463,7 @@ class Rule {
      * Why a rule's tags are refused, or null when they are fine: [the tag's index, or null for the
      * list, why]. A list of at most MOST_TAGS, each text of 1 to TAG_MAX characters with no space at
      * either end (EDGE_SPACE) and no line break or control character, each once, compared without case
-     * (Payroll is payroll); case is kept as typed. The one copy of the rule, read by the editor too.
+     * (Closing is closing); case is kept as typed. The one copy of the rule, read by the editor too.
      * Mirrors Rule::tagsProblem in Rule.php.
      */
     static tagsProblem(tags) {
@@ -475,7 +476,7 @@ class Rule {
             if (Rule.EDGE_SPACE.test(tag)) return [i, 'a tag has no space at either end'];
             if (Rule.TAG_BREAK.test(tag)) return [i, 'a tag holds no line break or control character'];
             // Without case as both ports' regex engines compare it (Unicode simple case folding, iu), never a
-            // lowercase mapping that differs by language: Payroll is payroll, Café is CAFÉ.
+            // lowercase mapping that differs by language: Closing is closing, Café is CAFÉ.
             const quote = (text) => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
             if (tags.slice(0, i).some(earlier => new RegExp(`^${quote(earlier)}$`, 'iu').test(tag))) {
                 return [i, 'each tag once, compared without case'];
@@ -638,7 +639,7 @@ class Rule {
 
     /**
      * A data path: source.field[.more], letters, digits, _ and -. The grammar of target and depends,
-     * and of what a criteria reference names inside its braces ("{{ policy.max_days }}").
+     * and of what a criteria reference names inside its braces ("{{ lender.max_amount }}").
      */
     static REFERENCE = /^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/;
 
@@ -667,7 +668,7 @@ class Rule {
      * What is wrong with an operator's criteria, or null when nothing is. The grammar is the same in
      * both ports (Rule::criteriaProblem in Rule.php has the table) and the editor's validator uses it.
      * A reference reads data: "{{ source.field }}", alone in its entry. Any other string is text the
-     * author typed, dots and all ("a@b.com"); it is not empty (but a set may name "" or null, nothing), holds no {{ or }} and has no surrounding space. A
+     * author typed, dots and all ("a@b.com"); it is not empty, holds no {{ or }} and has no surrounding space. A
      * number for a numeric operator is a number ([180], never ["180"]); a set's entries are all
      * compared as text.
      *
@@ -725,17 +726,17 @@ class Rule {
                 if (depends === 2) {
                     return criteria === null ? null : 'two depends are compared with each other, with no criteria';
                 }
-                return one(isNumber, isRef) ? null : shape('one number or data reference: [180] or ["{{ policy.max_days }}"]');
+                return one(isNumber, isRef) ? null : shape('one number or data reference: [180] or ["{{ lender.max_amount }}"]');
             case 'days_from_today_>=':
             case 'days_from_today_<=':
             case 'day_of_month_<=':
-                return one(isNumber, isRef) ? null : shape('one number of days or data reference: [10] or ["{{ policy.notice_days }}"]');
+                return one(isNumber, isRef) ? null : shape('one number of days or data reference: [10] or ["{{ lender.notice_days }}"]');
             case 'str_=':
             case 'str_!=':
-                return one(isText, isRef) ? null : shape('one text or data reference: ["SICK"] or ["{{ policy.code }}"]');
+                return one(isText, isRef) ? null : shape('one text or data reference: ["LEASED"] or ["{{ lender.code }}"]');
             case 'regex': {
                 if (!isList || criteria.length !== 1 || typeof criteria[0] !== 'string' || criteria[0] === '') {
-                    return 'one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ policy.code_pattern }}"]';
+                    return 'one pattern or data reference: ["^[A-Z]{3}$"] or ["{{ lender.code_pattern }}"]';
                 }
                 // A reference's pattern is read, and held to the same syntax, when the rule is evaluated.
                 if (isRef(criteria[0])) return null;
@@ -744,13 +745,12 @@ class Rule {
             }
             case 'in_set':
             case 'not_in_set':
-                if (!isList) {
-                    return 'a list of text, numbers, booleans, null and data references';
+                if (!isList || criteria.length === 0) {
+                    return 'a list of one entry or more: text, numbers, booleans and data references';
                 }
                 for (const e of criteria) {
-                    if (e === null || e === '') continue; // Nothing is a member an author may name.
                     if (!isRef(e) && !isText(e) && !isNumber(e) && typeof e !== 'boolean') {
-                        return entryProblem(e) ?? `each entry is text, a number, a boolean, null or a data reference: ${Rule.jsonText(e)}`;
+                        return entryProblem(e) ?? `each entry is text, a number, a boolean or a data reference: ${Rule.jsonText(e)}`;
                     }
                     if (isNumber(e) && !isTextSafeNumber(e)) {
                         return Rule.SET_NUMBER_RANGE;

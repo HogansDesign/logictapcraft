@@ -49,9 +49,16 @@ use stdClass;
  * (a rule parked past its set's end, the rest shifted and stamped) folds into one entry per rule, and calls
  * logictapcraft_history_settle() as it ends, which drops an entry the call left unchanged and trims each rule to
  * its origin and its last 50 revisions.
+ *
+ * As a practice store (StudentRulesInterface), forStudent() is this store with every statement held to that student's
+ * rows (the student_email column) and every rule added given it. The store itself never names the column, so a rules
+ * database built before it had one needs no change.
  */
-final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterface
+final class RuleRepository implements StudentRulesInterface, RuleHistoryInterface
 {
+    /** The student whose rules this is (forStudent()); null for the whole store, which never names the student_email column. */
+    private ?string $student = null;
+
     /** The change this connection is making, while a write runs (asOneChange()). */
     private ?string $change = null;
 
@@ -75,15 +82,46 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 
+    public function forStudent(string $student): StudentRulesInterface
+    {
+        PracticeData::requireStudent($student);
+        $theirs = clone $this;
+        $theirs->student = $student;
+        return $theirs;
+    }
+
+    public function clearStudent(string $student): int
+    {
+        PracticeData::requireStudent($student);
+        return $this->inOneTransaction(function () use ($student): int {
+            $clear = $this->pdo->prepare("DELETE FROM `{$this->ruleTable}` WHERE student_email = :student_email");
+            $clear->execute(['student_email' => $student]);
+            return $clear->rowCount();
+        });
+    }
+
+    /** The condition that holds a statement to the student's rows, led by $lead; '' for the whole store. $of is the table's alias and dot. */
+    private function mine(string $of = '', string $lead = ' AND'): string
+    {
+        return $this->student === null ? '' : "$lead {$of}student_email = :student_email";
+    }
+
+    /** @return array<string, string> what mine() binds, and the column an added rule is given; [] for the whole store */
+    private function whose(): array
+    {
+        return $this->student === null ? [] : ['student_email' => $this->student];
+    }
+
     public function all(): array
     {
-        $rows = $this->pdo->query(
+        $stmt = $this->pdo->prepare(
             "SELECT g.*, o.name AS operator_name FROM `{$this->ruleTable}` g
-             LEFT JOIN `{$this->operatorTable}` o ON o.id = g.operator_id
+             LEFT JOIN `{$this->operatorTable}` o ON o.id = g.operator_id{$this->mine('g.', ' WHERE')}
              ORDER BY g.type, g.area, g.sequence, g.id"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        );
+        $stmt->execute($this->whose());
 
-        return array_map(self::fromRow(...), $rows);
+        return array_map(self::fromRow(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     public function tapRules(string $type, string $area): array
@@ -91,10 +129,10 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         $stmt = $this->pdo->prepare(
             "SELECT g.*, o.name AS operator_name FROM `{$this->ruleTable}` g
              LEFT JOIN `{$this->operatorTable}` o ON o.id = g.operator_id
-             WHERE g.type = :type AND g.area = :area AND g.active = 1
+             WHERE g.type = :type AND g.area = :area{$this->mine('g.')} AND g.active = 1
              ORDER BY g.sequence, g.id"
         );
-        $stmt->execute(['type' => $type, 'area' => $area]);
+        $stmt->execute(['type' => $type, 'area' => $area] + $this->whose());
 
         return array_map(self::forEngine(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -122,6 +160,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
 
     public function history(int $ruleId): array
     {
+        if ($this->student !== null && $this->find($ruleId) === null) {
+            return [];   // another student's rule is one this store does not hold
+        }
         $stmt = $this->pdo->prepare(
             "SELECT h.*, o.name AS operator_name FROM `{$this->historyTable}` h
              LEFT JOIN `{$this->operatorTable}` o ON o.id = h.operator_id
@@ -146,9 +187,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         $stmt = $this->pdo->prepare(
             "SELECT g.*, o.name AS operator_name FROM `{$this->ruleTable}` g
              LEFT JOIN `{$this->operatorTable}` o ON o.id = g.operator_id
-             WHERE g.id = :id$lock"
+             WHERE g.id = :id{$this->mine('g.')}$lock"
         );
-        $stmt->execute(['id' => $id]);
+        $stmt->execute(['id' => $id] + $this->whose());
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $row === false ? null : self::fromRow($row);
@@ -177,14 +218,15 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
         $id = (int) ($rule['id'] ?? 0);
         if ($id > 0) {
             $set = implode(', ', array_map(static fn(string $c): string => "`$c` = :$c", self::COLUMNS));
-            $stmt = $this->pdo->prepare("UPDATE `{$this->ruleTable}` SET $set, `updated_at` = CURRENT_TIMESTAMP WHERE id = :id");
-            $stmt->execute($values + ['id' => $id]);
+            $stmt = $this->pdo->prepare("UPDATE `{$this->ruleTable}` SET $set, `updated_at` = CURRENT_TIMESTAMP WHERE id = :id{$this->mine()}");
+            $stmt->execute($values + ['id' => $id] + $this->whose());
             if ($stmt->rowCount() === 0 && $this->current($id) === null) {
                 throw new RuntimeException("Rule $id does not exist");
             }
         } else {
-            $columns = implode(', ', array_map(static fn(string $c): string => "`$c`", self::COLUMNS));
-            $params = implode(', ', array_map(static fn(string $c): string => ":$c", self::COLUMNS));
+            $values += $this->whose();
+            $columns = implode(', ', array_map(static fn(string $c): string => "`$c`", array_keys($values)));
+            $params = implode(', ', array_map(static fn(string $c): string => ":$c", array_keys($values)));
             $this->pdo->prepare("INSERT INTO `{$this->ruleTable}` ($columns) VALUES ($params)")->execute($values);
             $id = (int) $this->pdo->lastInsertId();
         }
@@ -220,9 +262,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
     public function sequenceTaken(string $type, string $area, int $sequence, ?int $exceptId = null): bool
     {
         $stmt = $this->pdo->prepare(
-            "SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area AND sequence = :sequence AND id <> :except"
+            "SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} AND sequence = :sequence AND id <> :except"
         );
-        $stmt->execute(['type' => $type, 'area' => $area, 'sequence' => $sequence, 'except' => $exceptId ?? 0]);
+        $stmt->execute(['type' => $type, 'area' => $area, 'sequence' => $sequence, 'except' => $exceptId ?? 0] + $this->whose());
 
         return (int) $stmt->fetchColumn() > 0;
     }
@@ -328,31 +370,33 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
 
     public function counts(): array
     {
-        $rules = (int) $this->pdo->query("SELECT COUNT(*) FROM `{$this->ruleTable}`")->fetchColumn();
-        $active = (int) $this->pdo->query("SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE active = 1")->fetchColumn();
-        return ['rules' => $rules, 'active' => $active];
+        $rules = $this->pdo->prepare("SELECT COUNT(*) FROM `{$this->ruleTable}`{$this->mine('', ' WHERE')}");
+        $rules->execute($this->whose());
+        $active = $this->pdo->prepare("SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE active = 1{$this->mine()}");
+        $active->execute($this->whose());
+        return ['rules' => (int) $rules->fetchColumn(), 'active' => (int) $active->fetchColumn()];
     }
 
     public function highestSequence(string $type, string $area): int
     {
-        $stmt = $this->pdo->prepare("SELECT COALESCE(MAX(sequence), 0) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area");
-        $stmt->execute(['type' => $type, 'area' => $area]);
+        $stmt = $this->pdo->prepare("SELECT COALESCE(MAX(sequence), 0) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()}");
+        $stmt->execute(['type' => $type, 'area' => $area] + $this->whose());
         return (int) $stmt->fetchColumn();
     }
 
     /** The highest sequence in (type, area), every rule counted, read with a lock inside a write; 0 when there is none. */
     private function highest(string $type, string $area): int
     {
-        $stmt = $this->pdo->prepare("SELECT COALESCE(MAX(sequence), 0) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area FOR UPDATE");
-        $stmt->execute(['type' => $type, 'area' => $area]);
+        $stmt = $this->pdo->prepare("SELECT COALESCE(MAX(sequence), 0) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} FOR UPDATE");
+        $stmt->execute(['type' => $type, 'area' => $area] + $this->whose());
         return (int) $stmt->fetchColumn();
     }
 
     /** The place of the rule at $sequence among the rest of (type, area): 1 + how many come before it. */
     private function rankOf(string $type, string $area, int $id, int $sequence): int
     {
-        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area AND id <> :id AND sequence < :sequence FOR UPDATE");
-        $stmt->execute(['type' => $type, 'area' => $area, 'id' => $id, 'sequence' => $sequence]);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} AND id <> :id AND sequence < :sequence FOR UPDATE");
+        $stmt->execute(['type' => $type, 'area' => $area, 'id' => $id, 'sequence' => $sequence] + $this->whose());
         return (int) $stmt->fetchColumn() + 1;
     }
 
@@ -363,8 +407,8 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
      */
     private function closeUpWithout(string $type, string $area, int $exceptId): int
     {
-        $select = $this->pdo->prepare("SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area AND id <> :except ORDER BY sequence ASC FOR UPDATE");
-        $select->execute(['type' => $type, 'area' => $area, 'except' => $exceptId]);
+        $select = $this->pdo->prepare("SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} AND id <> :except ORDER BY sequence ASC FOR UPDATE");
+        $select->execute(['type' => $type, 'area' => $area, 'except' => $exceptId] + $this->whose());
         $update = $this->pdo->prepare("UPDATE `{$this->ruleTable}` SET sequence = :to, sub_rule = :sub_rule WHERE id = :id");
         $n = 0;
         foreach ($select->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -385,9 +429,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
     private function shift(string $type, string $area, int $at, int $by, int $exceptId): void
     {
         $select = $this->pdo->prepare($by > 0
-            ? "SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area AND sequence >= :at AND id <> :except ORDER BY sequence DESC FOR UPDATE"
-            : "SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area AND sequence > :at AND id <> :except ORDER BY sequence ASC FOR UPDATE");
-        $select->execute(['type' => $type, 'area' => $area, 'at' => $at, 'except' => $exceptId]);
+            ? "SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} AND sequence >= :at AND id <> :except ORDER BY sequence DESC FOR UPDATE"
+            : "SELECT id, sequence, sub_rule FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} AND sequence > :at AND id <> :except ORDER BY sequence ASC FOR UPDATE");
+        $select->execute(['type' => $type, 'area' => $area, 'at' => $at, 'except' => $exceptId] + $this->whose());
         $update = $this->pdo->prepare("UPDATE `{$this->ruleTable}` SET sequence = :to, sub_rule = :sub_rule WHERE id = :id");
         foreach ($select->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $to = (int) $row['sequence'] + $by;
@@ -428,10 +472,10 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
     private function lockSets(array $sets): void
     {
         usort($sets, static fn(array $a, array $b): int => self::inSetOrder($a[0], $a[1], 0, $b[0], $b[1], 0));
-        $lock = $this->pdo->prepare("SELECT id FROM `{$this->ruleTable}` WHERE type = :type AND area = :area ORDER BY sequence FOR UPDATE");
+        $lock = $this->pdo->prepare("SELECT id FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} ORDER BY sequence FOR UPDATE");
         foreach (array_unique(array_map(static fn(array $s): string => json_encode($s, JSON_THROW_ON_ERROR), $sets)) as $set) {
             [$type, $area] = json_decode($set, true, 2, JSON_THROW_ON_ERROR);
-            $lock->execute(['type' => $type, 'area' => $area]);
+            $lock->execute(['type' => $type, 'area' => $area] + $this->whose());
             $lock->fetchAll();
         }
     }
@@ -445,9 +489,9 @@ final class RuleRepository implements RuleRepositoryInterface, RuleHistoryInterf
     private function sequences(array $sets): array
     {
         $out = [];
-        $stmt = $this->pdo->prepare("SELECT id, type, area, sequence FROM `{$this->ruleTable}` WHERE type = :type AND area = :area FOR UPDATE");
+        $stmt = $this->pdo->prepare("SELECT id, type, area, sequence FROM `{$this->ruleTable}` WHERE type = :type AND area = :area{$this->mine()} FOR UPDATE");
         foreach ($sets as [$type, $area]) {
-            $stmt->execute(['type' => $type, 'area' => $area]);
+            $stmt->execute(['type' => $type, 'area' => $area] + $this->whose());
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $out[(int) $row['id']] = [(string) $row['type'], (string) $row['area'], (int) $row['sequence']];
             }

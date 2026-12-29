@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 James F. Hogan, Jr. */
+
+/*
+ * STARTER CODE: the evaluation pop-up (evaluation-notice.js). Its colours are the LogicTapcraft theme's tokens where the
+ * page links the theme, else its own.
+ */
+.ltc-notice {
+    box-sizing: border-box; width: min(40rem, 94vw); max-height: 90vh; padding: 1.25rem 1.5rem 1.4rem; overflow: auto;
+    border: 1px solid var(--ltc-border, #e0ded8); border-radius: .6rem; background: var(--ltc-surface, #fdfcfa); color: var(--ltc-text, #2b2d31); font: inherit;
+}
+.ltc-notice::backdrop { background: var(--ltc-backdrop); }
+.ltc-notice.ltc-notice-stopped { border-top: .5rem solid var(--ltc-stop, #b23f33); }
+dialog.ltc-notice h2 { margin: 0 0 .3rem; font-size: 1.4rem; }
+dialog.ltc-notice h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
+dialog.ltc-notice ul { margin: 0; padding-left: 1.4rem; }
+dialog.ltc-notice li { margin: .35rem 0; overflow-wrap: anywhere; }
+dialog.ltc-notice a { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+dialog.ltc-notice .ltc-notice-foot { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }

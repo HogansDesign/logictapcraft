@@ -1,11 +1,11 @@
 <!-- audience: adopter · depth: reference -->
-<!-- summary: The PHP configuration: its keys, debug, access, the rule store, the rule cache, rule hits, the data sources' cache -->
+<!-- summary: The PHP configuration: its keys, the parts on or off, debug, access, the rule store, the cache, the log, rule hits -->
 # PHP Configuration
 
-_Last updated: 2026-12-24 13:03:49 CST_
-The PHP side's settings for one environment: where the rules are kept and where the data-source files
-are. What caches the data sources' answers is your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
-cache, handed to `dataSources()`. It is the counterpart of the JS engine's
+_Last updated: 2026-12-28 23:51:40 CST_
+The PHP side's settings for one environment: where the rules and the data-source files are kept, which parts are on, where it
+caches and where it logs. The last two may be your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
+cache and PSR-3 logger instead. It is the counterpart of the JS engine's
 [`logictapcraft.config.js`](js-engine.md#tapcraft-configuration). Keep one copy per environment, out of
 git, started from the package's
 [`templates/logictapcraft.config.php.dist`](../../templates/logictapcraft.config.php.dist).
@@ -21,7 +21,7 @@ $services = new Services($config, pdo: $connectMysql);   // the connector only w
 
 $rules = $services->rules();                       // a RuleRepositoryInterface
 $data = $services->dataSources($logger, $cache);   // a DataSourceService on your PSR-16 cache (none: one for the request)
-$data->register(new FileDataSource('policy', $services->dataSourceFolder(), 'policy.json', recordKey: 'foreign_key'));
+$data->register(new FileDataSource('lender', $services->dataSourceFolder(), 'lender.json', recordKey: 'foreign_key'));   // the folder must be there
 ```
 
 The package includes no file of yours: your app `require`s its config and hands the array over.
@@ -40,10 +40,16 @@ The package includes no file of yours: your app `require`s its config and hands 
 | `reserved` | `['prefix' => 'LTC_', 'editable' => false]`, both settings: the reserved sets ([below](#reserved-sets)) | `LTC_`, closed to authors |
 | `ruleCache` | `['enabled' => true, 'ttl' => 86400]`, both settings: Tap Rules read from your cache first, deployed by the rule author ([below](#the-rule-cache)). The template ships it off, a day's `ttl` ready | off: every evaluation reads the store |
 | `hits` | `['keepDays' => 90, 'php' => true, 'practice' => false]`, all three settings: each evaluation recorded, a run and a hit per parent rule, in MySQL beside the rules ([below](#rule-hits)). The template ships it closed in a comment | nothing recorded |
+| `editor` | `true` or `false`: the Rule Editor on or off ([below](#the-parts-on-or-off)) | `true` |
+| `sources` | `false`, or each [Tapcraft Source](https://github.com/HogansDesign/logictapcraft-sources) you want, by its name with its settings; they ask other services over the internet ([below](#tapcraft-sources)) | `false` |
+| `cache` | `['store' => 'files', 'folder' => '/path']` or `['store' => 'redis', 'host' => '…', 'port' => 6379, 'database' => 0, 'password' => '…']`: where [the backend](#the-backend) caches | you give it your own PSR-16 cache |
+| `log` | `['folder' => '/path']`: where [the backend](#the-backend)'s log is written, a file for each level | you give Tapcraft your own PSR-3 logger |
 
 | Setting | Kind |
 |---|---|
 | `file`, `folder` | A path: text, not blank |
+| `host` | Text, not blank |
+| `port`, `database` | A whole number, never text: 1 to 65535, and 0 or more |
 | `dsn` | A PDO DSN that starts `mysql:` |
 | `user` | Text, not blank |
 | `password` | Text, which may be empty; read it from the environment (`getenv()`), never write it in the file. A refusal never shows it |
@@ -53,11 +59,15 @@ a file the web server serves hands out your rules or your data to anyone who ask
 
 Read `user` and `password` with a bare `getenv()`: a variable that is not set is `false`, which is refused naming the setting. A fallback such as `?: ''` would turn a missing variable into a blank one.
 
-**The template** keeps the MySQL store open, its user and password read from `LOGICTAPCRAFT_DB_USER` and `LOGICTAPCRAFT_DB_PASSWORD`, and the files store in a `/* … */` comment: for a host that keeps no database, put the MySQL store's array in a comment and open the files one. Keep one `rules` key open, since a second would replace the first.
+**The template** keeps everything in files under `storage/`, beside the config: the rules, the Practice Lane, the cache and the log. It reads as it is, with no
+database, no Redis, no environment variable and no internet. MySQL (`rules`, `practice`) and Redis (`cache`) are each in a `/* … */` comment beside the
+files array they replace: open one and delete the array above it, since PHP reads the last of two keys with one name. Their secrets come from
+`LOGICTAPCRAFT_DB_USER`, `LOGICTAPCRAFT_DB_PASSWORD` and `LOGICTAPCRAFT_REDIS_PASSWORD`.
 
 **Strict.** An unknown key, a store that isn't one (`'Files'` is not `'files'`), a setting missing or
 of the wrong kind, or a store whose PHP extension isn't loaded (`mysql` needs `pdo_mysql`) is refused
-with an `InvalidArgumentException` naming it. Nothing is defaulted.
+with an `InvalidArgumentException` naming it, so a mistake is met when the app starts, never in a verdict. Nothing is repaired; what a
+setting you may leave out means is said where it is described.
 
 **A practice store is never the rules store.** The Practice Lane's store is a scratch space its authors change
 and empty freely, so `fromArray()` refuses a `practice` that is the `rules` store: `Invalid LogicTapcraft config
@@ -104,6 +114,8 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 
 | Level | Line | Context | When |
 |---|---|---|---|
+| CRITICAL | `An exception was not caught; the request failed.` | `exception` | The backend: a failure nothing else caught, answered `500 FAILED` |
+| CRITICAL | `A fatal PHP error stopped the request.` | `type`, `debug` (`message`, `file`, `line`) | The backend: PHP itself stopped (memory or time run out), answered `500 FAILED` |
 | ERROR | `LogicTapcraft could not evaluate: proceeding UNCHECKED.` | `type`, `area`, `message`, `exception` | Nothing was checked: the rule store failed, or a throw past the rules. Alert on `UNCHECKED` |
 | ERROR | `LogicTapcraft Tap Rules are EMPTY: nothing was enforced. The area has no rules, or all are inactive.` | `type`, `area` | A set with no active rules |
 | ERROR | `Rule could not be evaluated and was SKIPPED; the rest of the set still applies.`, `Rule could not be read and was SKIPPED; …`, `sub_rule could not be evaluated and was SKIPPED; its siblings still apply.` | `rule` (`id`, `sequence`), `reason`, `context` | A rule or sub-rule dropped out, as in `engine_error.dropped` |
@@ -114,6 +126,9 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | ERROR | `A data source request failed outside its source; it is answered fetch_failed.` | `source`, `exception` | `POST /data-source/{name}`: anything else failed |
 | ERROR | `Data source broke its contract: validate() threw something other than a DataSourceException.` (or `getCacheTTL()`, `getCacheKey()`, `fetch()`) | `source`, `exception` | Your source threw a foreign exception; answered `fetch_failed` |
 | ERROR | `A data source could not be refreshed; its last copy stands.` | `source`, `key`, `exception` or `reason` | The `Refresher`: your feed threw, answered what is not JSON, or the cache kept nothing |
+| ERROR | `A Tapcraft Source could not be set up; the rest goes on without it.` | `source`, `exception` | Their package: that source, or a setting of it, is wrong in the config's `sources`; the others are there |
+| ERROR | `Tapcraft Sources could not be set up; the rest goes on without them.` | `exception` | The backend: their package is not installed, or your front file gives `TapcraftSources::of()` no logger and one is wrong; none of them is there |
+| WARNING | `The config's sources is on, but nothing here builds them: give the front door its tapcraftSources.` | | The backend: `sources` names some, and your front file or `Routes` was given nothing to build them |
 | ERROR | `A call reaction handler failed; the verdict stands.` | `type`, `area`, `handler`, `sequence`, `exception` | Your handler threw |
 | ERROR | `LogicTapcraft editor request failed`, `LogicTapcraft practice request failed`, `LogicTapcraft practice data request failed`, `LogicTapcraft practice Tapcraft Source request failed`, `LogicTapcraft practice sandbox request failed`, `LogicTapcraft rule API request failed` | `method`, `action` (the API: `path`), `exception`; the editor's adds `section` and `user`, the practice data's `user` | A request answered 500 |
 | ERROR | `LogicTapcraft practice could not put its rules back.` | `user`, `ids`, `exception` | An import or a Transfer a copy failed part-way, and putting its rules back failed too: the rules `ids` may be left in the practice store. Logged beside the failure answered |
@@ -134,9 +149,10 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | WARNING | `LogicTapcraft editor change hook failed` | `section`, `event`, `id`, `exception` | Your change hook threw; the save stands |
 | INFO | `Tap Rules evaluated.` | `type`, `area`, `success`, `conclusion_by`, `rules`, `warnings`, `engine_error` | Every `POST /evaluate` whose Tap Rules could be read; one whose store failed writes the `UNCHECKED` line in its place |
 | INFO | `LogicTapcraft rule saved.`, `LogicTapcraft rule deleted.` | `section`, `id`, `type`, `area`, `sequence`, `user` | Every rule saved or deleted through the editor, the Practice Lane or the rule API |
+| INFO | `LogicTapcraft practice reset: a student's rules and data deleted.` | `user`, `rules`, `data` | Every Reset All in the Practice Lane |
 | INFO | `LogicTapcraft Tap Rules deployed.`, `LogicTapcraft Tap Rules all deployed.` | `section`, `user`; Deploy's `type`, `area` | Every Deploy and Re-Deploy |
 | DEBUG | `Tap Rules read from the rule cache.`, `Tap Rules read from the store and kept in the rule cache.` | `type`, `area`, `rules`; the second `ttl` | Each tap's rules read with the rule cache on |
-| DEBUG | `Rule evaluated:`, `sub_rule evaluated:` | `rule`, `operator`, `target` or `depends`, `read`, `criteria`, `passed`, `checked` (the check in words: `request.days num_<= [10]`), `references` (the value behind each `{{ }}` reference) when its criteria hold one, and `message` (the text its outcome shows: its `warn` on a `WARN` branch, else its `pass` or `fail`) | Each rule and sub-rule that ran |
+| DEBUG | `Rule evaluated:`, `sub_rule evaluated:` | `rule`, `operator`, `target` or `depends`, `read`, `criteria`, `passed`, `checked` (the check in words: `request.amount num_<= [10]`), `references` (the value behind each `{{ }}` reference) when its criteria hold one, and `message` (the text its outcome shows: its `warn` on a `WARN` branch, else its `pass` or `fail`) | Each rule and sub-rule that ran |
 | DEBUG | `Rule is inactive and was skipped: an inactive rule never runs.`, `sub_rule is inactive: presented as a pass, never evaluated.` | `rule` | Each one switched off |
 | DEBUG | `The rule dropped, in full:` | the `engine_error.dropped` entry | Beside each SKIPPED line |
 | DEBUG | `A data source could not be loaded: what it was asked with.` | `type`, `area`, `source`, `criteria`, `detail`, `exception` | Beside its ERROR line |
@@ -161,7 +177,7 @@ shipped starter code asks an `Access\AccessControlInterface` first, and refuses 
 
 | Section | Asked by |
 |---|---|
-| `demo` (`AccessControlInterface::DEMO`) | your demo's server side, if you mount one |
+| `demo` (`AccessControlInterface::DEMO`) | [the backend](#the-backend), for what a page that runs rules asks: `/evaluate`, `/tap-rules`, `/hits`, `/data-source/{name}` |
 | `practice` (`::PRACTICE`) | `PracticeController`, `PracticeDataController`, `PracticeSourcesController`, `PracticeSandboxController`: [the Practice Lane](../guides/practice-lane.md) |
 | `rules` (`::RULES`) | `EditorController`, `RuleApiController`: [Rule Manager](../guides/rule-manager.md) and [rule administration](http-api.md#rule-administration) |
 
@@ -201,14 +217,14 @@ A refusal is `{error, error_code}`: `NO_USER` (`The host did not supply the curr
 when `user()` is `''`, `USER_TOO_LONG` (`The host supplied a user of 300 characters; at most 255 are kept (updated_by).`)
 when it is longer than 255 characters, `NOT_ALLOWED` (`The user "student@logictapcraft.pkg" may not use the rules section.`)
 otherwise. `LogicTapcraftConfig::accessSettings($config['access'])` checks the `access` value alone, for a page that gates
-by the same settings without the rest of the config. `EvaluationController` asks nothing: where Tap Rules
-are evaluated is yours to choose.
+by the same settings without the rest of the config. `EvaluationController` asks nothing of its own: where Tap Rules
+are evaluated is yours to choose, and the backend asks for it.
 
 ## Reserved sets
 
 A rule whose type **or** area starts the reserved prefix is in one of Tapcraft's own sets of Tap Rules: the demo's
-(`LTC_DEMO_FORM_LOAD · TIME_OFF_REQUEST`), or a Tapcraft Source's worked rules (`LTC_NWS_ALERTS · APPROVAL`). Name your own sets without it. The Practice Lane's store names no
-reserved sets: a copy imported there (`LTC_DEMO_FORM_LOAD_COPY`) is the author's to change.
+(`LTC_DEMO_LENDER_SELECTED · SOLAR_APPLICATION`), or a Tapcraft Source's worked rules (`LTC_NWS_ALERTS · APPROVAL`). Name your own sets without it. The Practice Lane's store names no
+reserved sets: a copy imported there (`LTC_DEMO_LENDER_SELECTED_COPY`) is the author's to change.
 
 | Setting | Kind | What it does |
 |---|---|---|
@@ -228,8 +244,8 @@ $controller = new EditorController($services->rules(), $access, $services->logge
 | Asked for | Builds |
 |---|---|
 | `rules()` | `Repositories\JsonFileRuleRepository` on the file (`files`), or `Repositories\RuleRepository` on the PDO your `pdo` connector answers (`mysql`); once |
-| `practice()` | the practice store, built as `rules()` builds the rules' (a MySQL one through the same `pdo` connector, handed the practice store's settings); once. Refused when the config names no `practice` |
-| `practiceData()` | the Practice Lane's data sources (one per user, `find($student)`, `save($data, $student)`, `attachRule($student, $ruleId)`), beside the practice store: `Repositories\PracticeDataRepository` on a connection of its own, your connector handed the practice store's settings (`mysql`), or `Repositories\JsonFilePracticeDataRepository` on `<file>.data.json` beside its file (`files`, `JsonFilePracticeDataRepository::besideRules()`), given the practice store's rules; once. A student is any UTF-8 text but blank, of at most 255 characters (the `student_email` column's width, `PracticeData::studentProblem()`); `attachRule()` refuses a rule the practice store does not hold (`Rule N is not in the practice store: only a rule the store holds is attached to a data source.`), never a quiet no-op. Refused when the config names no `practice` |
+| `practice()` | the practice store, built as `rules()` builds the rules' (a MySQL one through the same `pdo` connector, handed the practice store's settings); once: a `Repositories\StudentRulesInterface`, whose `forStudent($student)` is the store as one student has it, their rules alone, and `clearStudent($student)` deletes them. Refused when the config names no `practice` |
+| `practiceData()` | the Practice Lane's data sources (one per user, `find($student)`, `save($data, $student)`, `delete($student)`), beside the practice store: `Repositories\PracticeDataRepository` on the connection your connector answers, handed the practice store's settings (`mysql`), or `Repositories\JsonFilePracticeDataRepository` on `<file>.data.json` beside its file (`files`, `JsonFilePracticeDataRepository::besideRules()`); once. A student is any UTF-8 text but blank, of at most 255 characters (the `student_email` column's width, `PracticeData::studentProblem()`). Refused when the config names no `practice` |
 | `dataSources($logger, $cache)` | a `DataSourceService` with no sources (you register yours) on your PSR-16 cache, or with none on a `DataSources\MemoryCache` for the request |
 | `dataSourceFolder()` | the folder as it is on disk; refused when it isn't one |
 | `access($who)` | `Access\ConfiguredAccessControl` on the config's `access`, acting as whoever `$who` answers ([access](#access)); refused when the config names no `access` |
@@ -238,18 +254,186 @@ $controller = new EditorController($services->rules(), $access, $services->logge
 | `tapRules($cache, $logger)` | where evaluations read Tap Rules: `ruleCache(…)` when on, else `rules()`. Pass it to `EvaluationController` and `TapRulesController` |
 | `ruleHits()` | `Hits\RuleHitRepository` in the rules store's database, keeping `hits.keepDays`, when the config has `hits`, else `null`; once ([rule hits](#rule-hits)) |
 | `phpHits()` | `ruleHits()` when `hits.php` is on, else `null`: pass it to `EvaluationController` as `hits:` |
-| `practiceHits()` | `Hits\RuleHitRepository` in the practice store's database when `hits.practice` is on, else `null`; once: pass it to `PracticeController` |
+| `practiceHits()` | `Hits\RuleHitRepository` in the practice store's database when `hits.practice` is on, else `null`; once: pass it to `PracticeController`, which shows each student the hits on their own rules (`Hits\StudentHitsInterface`) |
 | `ruleHitsReport()`, `practiceHitsReport()` | each store's recorder as its report (`Hits\RuleHitsReportInterface`), or `null`: pass it to that store's `EditorController` as `hitsReport:` (`PracticeController` passes its own) |
 
-A request that never reads a rule opens nothing. **The package opens no connection of its own.** The
+A request that never reads a rule opens nothing. **The engine opens no connection of its own.** The
 `pdo` connector is your function (`$connectMysql` above): it is handed a store's settings and answers
-the connection. Each MySQL repository asks it once, when first used: `rules()`, `practice()` and
-`practiceData()` each hold a connection of their own, so the Practice Lane on MySQL opens two, one for its
-rules and one for its data sources, both with the practice store's settings. Each hit recorder holds one more, so
-a record never shares a transaction with a rule's save.
+the connection. Each MySQL repository and each hit recorder asks it once, when first used: `rules()`, `practice()`,
+`practiceData()`, `ruleHits()` and `practiceHits()`. Whether they share one is your connector's to say: the sample above opens one
+for each; [the backend's](#the-backend) `Stores` keeps one for each database. Either is sound: a request saves a rule or records a
+run, never both.
 
 A config that names `mysql` with no connector is refused when the rules are first asked for; a
 connector that answers something other than a `PDO` is refused too.
+
+## The parts, on or off
+
+| Part | On when | In the template |
+|---|---|---|
+| The Rule Editor | `editor` is `true`, or left out | on |
+| [The Practice Lane](../guides/practice-lane.md) | the config names a `practice` store | on, in files |
+| [Tapcraft Sources](#tapcraft-sources) | `sources` names one; they are a package of their own, and need the internet | off |
+
+[The backend](#the-backend) obeys them. **A part that is off is not there:** its addresses answer `404`, `{"error": "Not Found"}`, to everyone.
+
+| Off | What is gone |
+|---|---|
+| The Rule Editor | `/editor/*`, and rule administration with it (`/rules`, `/rule`, `/operators`, `/health`): nothing can change a rule over HTTP. The rules go on being read and evaluated |
+| The Practice Lane | `/practice/*` |
+| Tapcraft Sources | none is set up or asked: a rule that reads one drops out, and the Practice Lane offers none |
+
+The engine and the controllers never read these switches. If you route to the controllers yourself, read `$config->editor` and `$config->sources` there.
+
+### Tapcraft Sources
+
+Once their package is installed (`composer require "hogansdesign/logictapcraft-sources:^0.2@beta"`), name each source you want in `sources`:
+
+```php
+'sources' => [
+    'weather' => ['contact' => 'YourApp (you@example.com)', 'counties' => ['TX' => ['Travis', 'Hays']]],
+    'rates' => [],
+],
+```
+
+| | |
+|---|---|
+| Which there are, and what each takes | [Their pages](https://github.com/HogansDesign/logictapcraft-sources#the-sources). A name or a setting that is wrong is refused, naming it, by their package: Tapcraft checks only that each name has an array |
+| Their cache, log and rule store | The ones this file names |
+| Kept fresh | By a timer of yours, for those that need one: `vendor/bin/logictapcraft-sources refresh logictapcraft.config.php weather` |
+| One can't be set up (a setting wrong), or none can (not installed) | An error in your log, naming the one, and everything else goes on, the other sources too: a rule that reads one drops out, and `/evaluate` still refuses a caller who sends data under a name your config gives |
+
+## The backend
+
+`backend/` holds the pieces that obey this configuration, so you need not write them: starter code (`LogicTapcraft\Backend\`), used
+where Composer puts it, or copied and made yours. The engine never depends on it.
+
+| Class | What it does |
+|---|---|
+| `FrontDoor` | Answers a whole request from your config: opens the log and the stores, hands the address to `Routes`, sends the answer as JSON. For a host with no framework |
+| `Routes` | Every address the Rule Editor, the Practice Lane and the browser's engine ask, each handed to its controller: `answer($method, $path, $body, $contentType, $query)` gives `[status, body]`. For a route of your framework's |
+| `Stores` | Opens what the config names. `$stores->services` is the [`Services`](#what-services-builds) above, its MySQL connector written for you: one connection for each database, opened when first asked for. `cache($part)` is where each part is cached (`rules`, `answers`, `sandbox`, `sources`): see below. `makeFolders()` makes a files store's folder when it is missing |
+| `LogService` | A PSR-3 logger that writes to files, a file for each level. `LogService::fromConfig($settings)` builds it from the config's `log` and `debug`, read alone, so it can log what is wrong with the rest. Use it when your app has no logger of its own |
+| `RedisCache` | A PSR-16 cache in Redis, which `Stores` opens for you when `cache` says so. It needs `composer require predis/predis`; nothing else here does |
+
+### Switch it on
+
+1. From your project's folder, copy the config template and the front file, and link the package's `public/` folder, where the screens are
+   (where a link won't do, copy it, and again after every update). `public` is your web root: use your own name for it.
+
+   <!-- checked: switch-on.sh -->
+   ```bash
+   mkdir -p public/tapcraft
+   cp vendor/hogansdesign/logictapcraft/templates/logictapcraft.config.php.dist logictapcraft.config.php
+   cp vendor/hogansdesign/logictapcraft/backend/index.php.dist public/tapcraft/index.php
+   ln -s ../vendor/hogansdesign/logictapcraft/public public/logictapcraft
+   ```
+
+2. Send every address under `/tapcraft/` to `public/tapcraft/index.php` (the file says how, in Apache and nginx; PHP's own server, below, does it unasked).
+3. In that file, answer **who is signed in**, from your own sign-in: `access: static fn(): string => $yourUser->email`. Tapcraft has no login. Until you
+   do, everyone is refused (`403 NO_USER`). Then list each of them in the config's [`access`](#access), under `users`, with what they may use: one who is
+   not there is refused too (`403 NOT_ALLOWED`).
+4. Point the JS config's [`endpoints`](js-engine.md#tapcraft-configuration) at it (`/tapcraft/editor`, `/tapcraft/practice`, `/tapcraft/tap-rules` and the
+   rest), and mount [the editor](../guides/integrating-a-host.md#7-mount-the-rule-editor) on a page of yours.
+
+**See it on your own machine first,** with PHP alone: no database, no Redis, no internet. For this look only, answer step 3 with the template's own
+administrator, `access: static fn(): string => 'admin@logictapcraft.pkg'`: it lets in whoever opens the page. Save this as `public/rules.html`:
+
+<!-- checked: rules.html -->
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rules</title>
+  <link rel="stylesheet" href="/logictapcraft/editor/editor.css">
+</head>
+<body>
+<main id="rules"></main>
+<script type="module">
+  import { LogicTapcraftEditor } from '/logictapcraft/editor/editor.js';
+  const config = { endpoints: { editor: '/tapcraft/editor' } };
+  new LogicTapcraftEditor(document.getElementById('rules'), { config, heading: 1 }).mount();
+</script>
+</body>
+</html>
+```
+
+Start PHP's own server, and open `http://127.0.0.1:8080/rules.html`:
+
+<!-- checked: serve.sh -->
+```bash
+php -S 127.0.0.1:8080 -t public
+```
+
+A rule you save there is in `storage/rules/logictapcraft-rules.json`. For [the Practice Lane](../guides/practice-lane.md#mounting-it), make a second page
+the same way, with `endpoints: { practice: '/tapcraft/practice' }`.
+
+**It answers `500`, `FAILED`?** The log says why only with [`debug`](#debug) on: set it to `true` in `logictapcraft.config.php`, ask again, and read
+`storage/logs/app_error.log`. A misspelt key, for one, is named there. Set it back to `false` after. **That file says nothing?** Then the config
+could not be read as far as its log: it is missing, holds a mistake in its PHP, or `debug` or `log` is the key misspelt. PHP's own error log
+names it, whether you gave the front door a logger or not (yours is told only that a request failed); with `php -S`, that is the terminal it runs in. An empty `500` is `vendor/` not found, and is named there too.
+
+| Address | Asks your access control for |
+|---|---|
+| `GET /ping` | nothing: it answers `{"pong": true}` |
+| `POST /evaluate`, `/tap-rules`, `/hits`, `/data-source/{name}` | the `demo` section: whoever uses a page your rules run on |
+| `/practice/*` | `practice` |
+| `/editor/*`, `/rules`, `/rule`, `/rule/{id}`, `/operators`, `/health` | `rules` |
+
+`FrontDoor` takes your config as a function that reads the file (`config:`, as the front file has it), so a mistake in it is answered as any failure; or as
+the array it returns. It also takes your own data sources (`sources:`; the config's `dataSources.folder` is made for them when it is missing), what builds the [Tapcraft Sources](#tapcraft-sources) the config
+names (`tapcraftSources:`, as the file has it), your handlers for `call` reactions (`reactionHandlers:`), and a logger or a cache of yours in place of the config's (`logger:`,
+`cache:`); `access:` takes your own `AccessControlInterface` too. Addresses of your own go in `own:`, tried first: a function given the method, the path
+below the prefix, the body, the Content-Type and the query, that answers `[status, body]`, or `null` when the address is not yours. Nothing is asked of
+your access control for them: ask it there.
+
+**A `POST` is JSON:** one not labelled `Content-Type: application/json` is `415`, at every address. Another site can make a signed-in browser send a
+text one, and `/evaluate` runs your handlers.
+
+A failure nothing caught, a fatal PHP error included, is `500`, `error_code: FAILED`, its detail only in your log; whatever PHP printed meanwhile is
+left out of the answer. Tapcraft adds no CORS headers: pages on another origin are your server's to allow.
+
+### In a framework
+
+Build `Routes` once and call it from one route:
+
+```php
+$stores = new Stores(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'));   // LogicTapcraft\Backend\Stores
+$routes = new Routes($stores, $yourLogger, $yourAccessControl, sources: fn(): array => [$lenders]);
+[$status, $body] = $routes->answer($request->getMethod(), $pathBelowYourRoute, $rawBody, $request->getHeaderLine('Content-Type'), $query);
+```
+
+It makes the folders the config names, as `FrontDoor` does. What it can't answer (a database that is down, say) it throws, for your framework to log and
+answer as it does any failure: the `500` above is `FrontDoor`'s.
+
+### Or take the pieces
+
+```php
+use LogicTapcraft\Backend\{LogService, Stores};
+
+$settings = require __DIR__ . '/logictapcraft.config.php';
+$log = LogService::fromConfig($settings);                          // or your own PSR-3 logger
+$stores = new Stores(LogicTapcraftConfig::fromArray($settings));
+$logger = $stores->services->logger($log);
+$stores->makeFolders();                                            // a files store's folder, made when it is missing
+
+$tapRules = $stores->services->tapRules($stores->cache('rules'), $logger);
+$data = $stores->services->dataSources($logger, $stores->cache('answers'));
+```
+
+| The config's `cache` | `$stores->cache($part)` answers |
+|---|---|
+| `files` | a [`FileCache`](#a-cache-kept-as-files) in `<folder>/<part>/`, made when it is missing: for one machine, or a disk your servers share |
+| `redis` | the one `RedisCache`, for every part: for several servers. Without Predis installed it is refused, saying what to install |
+| left out, the rules in files | a `FileCache` in `cache/<part>/`, beside `dataSources.folder` |
+| left out, the rules in MySQL | your own PSR-16 cache, given as `cache($part, $yours)`; with none, refused |
+
+Where the rules are and where the cache is are two choices: rules in MySQL with a cache in files is fine on one server.
+
+`Stores` connects to MySQL with errors thrown as exceptions and rows read by name, as the repositories expect. For other PDO options, hand it your own
+connector: `new Stores($config, connect: $connectMysql)`. For a Redis over TLS, a cluster or a timeout of your own, hand it a function that is given the
+`cache` settings and answers a Predis client: `new Stores($config, redis: $connectRedis)`.
 
 ## The rule store as a file
 
@@ -269,8 +453,8 @@ reads the same from the file as from MySQL ([rule schema](rule-schema.md)).
   "about": "A LogicTapcraft rule store: …",
   "next_id": 8,
   "rows": [
-    { "id": 1, "active": 1, "type": "FORM_LOAD", "area": "TIME_OFF_REQUEST", "sequence": 1,
-      "target": "[\"page.title\"]", "operator_id": 11, "criteria": "[\"Time Off Request\"]",
+    { "id": 1, "active": 1, "type": "FORM_LOAD", "area": "SOLAR_APPLICATION", "sequence": 1,
+      "target": "[\"page.title\"]", "operator_id": 11, "criteria": "[\"Solar Application\"]",
       "sub_rule": "[{…}]", "on_fail": "LOG", "on_pass": "CONTINUE", "reaction": null,
       "pass": "…", "fail": "…", "warn": null, "description": "…",
       "updated_by": "…", "updated_at": "2026-11-22 18:00:00", "created_at": "2026-11-22 18:00:00" }
@@ -288,7 +472,7 @@ reads the same from the file as from MySQL ([rule schema](rule-schema.md)).
 | Failure | A call that throws writes nothing: a `place()` refused after it shifted the set keeps none of it. A file that is not a store, an id held twice or past `next_id`, or a row that is not what its column says is refused, naming it (a history entry by `history()` and a write, the calls that read it); nothing is repaired |
 | Ids | Never given out twice: `next_id` only grows |
 
-Edit the file through the repository (Rule Manager), not by hand.
+Edit the file through the repository (Rule Manager), not by hand: only a save through it is checked first and kept in the rule's history.
 
 ## The rule cache
 
@@ -321,7 +505,8 @@ name asked for once leaves nothing behind.
 
 **Right after a Deploy or Re-Deploy** (or a `ttl` running out), each evaluation in flight that finds its set
 missing reads it from the store once and keeps it: one read of one set per evaluation, until one is kept. The
-old set is never served meanwhile, so the next evaluation reads what is saved, as Deploy promises. An
+old set is never served meanwhile, so the next evaluation reads what is saved, as Deploy promises. (A page already
+open keeps the rules it read until it is loaded again.) An
 evaluation that read the store just before a Deploy keeps what it read under the set's old token, where no
 evaluation looks: it never serves the old rules after the Deploy. Servers starting with an empty cache settle on
 the one generation, and the one token for each set, that the cache keeps.
@@ -370,7 +555,7 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 | What is kept | A run's set, engine, verdict, deciding sequence and time, and a hit per parent rule: never the result, its data or its messages ([Rule Hits › what is kept](../guides/rule-hits.md#what-is-kept-and-for-how-long)) |
 | Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 1,000 at a time (`PURGE_BATCH`), their hits with them. The report's connection needs `DELETE` |
 | Only its own set's rules | A page's run (port `js`) whose hits name a rule outside its `type` and `area` (or no rule) is refused, `InvalidArgumentException`, nothing of it written. The PHP engine's own runs are not asked |
-| One connection more | Each recorder opens its own connection the first time it records |
+| Its connection | Each recorder asks your connector for one the first time it is used ([what `Services` builds](#what-services-builds)) |
 | The report | `new EditorController(…, hitsReport: $services->ruleHitsReport())`: `POST {editor}/hits` answers it, and the starter `LogicTapcraftHitsReport` draws it ([Rule Hits](../guides/rule-hits.md)) |
 | The browser's runs | With the JS config's `hits: true`, each run of the JS engine is sent to `POST /hits`: mount `new HitsController($services->ruleHits(), $services->logger($logger))` there, handed the body and its `Content-Type` ([JS engine › rule hits](js-engine.md#rule-hits)). `ruleHits()` records whatever `hits.php` says: each engine has its own switch |
 

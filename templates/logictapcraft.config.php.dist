@@ -6,52 +6,62 @@
 declare(strict_types=1);
 
 /*
- * LogicTapcraft's PHP configuration for one environment: where the rules are kept and where the
- * data-source files are. What caches the data sources' answers is your own PSR-16 cache, passed to
- * $services->dataSources($logger, $cache). Copy it to logictapcraft.config.php (its name without .dist) beside
- * your app, one copy per environment, and keep the copies out of git. Your app reads it:
+ * LogicTapcraft's PHP configuration for one environment: where the rules are kept, which parts are on, where it caches
+ * and logs. As it is, everything is kept in files under storage/ beside this file: no database, no Redis, no internet.
+ * MySQL and Redis are here too, each in a comment beside the files it replaces.
  *
+ * Copy it to logictapcraft.config.php (its name without .dist) beside your app, one copy per environment, and keep the
+ * copies out of git. Your app reads it:
+ *
+ *   use LogicTapcraft\Backend\{LogService, Stores};
  *   use LogicTapcraft\Config\LogicTapcraftConfig;
- *   use LogicTapcraft\Config\Services;
  *
- *   $services = new Services(LogicTapcraftConfig::fromArray(require __DIR__ . '/logictapcraft.config.php'),
- *       pdo: fn(array $s): PDO => new PDO($s['dsn'], $s['user'], $s['password']));   (only for mysql)
+ *   $settings = require __DIR__ . '/logictapcraft.config.php';
+ *   $log = LogService::fromConfig($settings);
+ *   $stores = new Stores(LogicTapcraftConfig::fromArray($settings));      ($stores->services builds the rest)
+ *
+ * or lets the backend do it all: backend/index.php.dist, one small file for your web server.
  *
  * Every key below is checked: an unknown one, a store that isn't one, or a setting missing or of the
- * wrong kind is refused, naming it. Secrets come from the environment, never from this file.
+ * wrong kind is refused, naming it. Secrets come from the environment, never from this file: one that is not set
+ * reads as false, and is refused.
+ *
+ * Every file and folder this config names is yours to keep where no one outside can fetch it: storage/ beside this
+ * file, never under your web root. A server that serves it hands out your rules and your data.
  */
 
 return [
     /*
-     * Where the rules are kept: one of the two stores below. Keep one open; leave the other in its
-     * comment (a second 'rules' key would replace the first).
-     *
-     * Every file this config names (the rules file, the data-source folder, a practice file) is yours to
-     * keep where no one outside can fetch it: storage/ beside this file, never under your web root. A
-     * server that serves it hands out your rules and your data.
+     * Where the rules are kept. In one JSON file, made by the first save; its folder must exist (Stores::makeFolders()
+     * makes it).
      */
+    'rules' => [
+        'store' => 'files',
+        'file' => __DIR__ . '/storage/rules/logictapcraft-rules.json',
+    ],
 
-    /* MySQL: the tables database/mysql/logictapcraft_mysql_schema_create.sql builds. Needs PHP's pdo_mysql,
-     * and the pdo connector above. The user and password come from the environment: one that is not set
-     * reads as false, and is refused. */
+    /* Or in MySQL: the tables database/mysql/logictapcraft_mysql_schema_create.sql builds. Needs PHP's pdo_mysql.
+     * To use it, open this and delete the files array above.
     'rules' => [
         'store' => 'mysql',
         'dsn' => 'mysql:host=localhost;dbname=app;charset=utf8mb4',
         'user' => getenv('LOGICTAPCRAFT_DB_USER'),
         'password' => getenv('LOGICTAPCRAFT_DB_PASSWORD'),
     ],
-
-    /* One JSON file, for a host that keeps no database. Its folder must exist; the file is created by the
-     * first save. To use it, close the MySQL store's array in a comment and open this.
-    'rules' => [
-        'store' => 'files',
-        'file' => __DIR__ . '/storage/logictapcraft-rules.json',
-    ],
     */
 
-    /* The Practice Lane's store: optional, shaped as rules (mysql or files), its own database or file, never the
-     * rules' (one that is the rules store is refused). Its data source is kept beside it. Left out, there is no
-     * Practice Lane. To use it, open it.
+    /*
+     * The Practice Lane's store, where an author tries a rule before it is real: its own file or database, never the
+     * rules' (one that is the rules store is refused). Its data source is kept beside it. Delete it, and there is no
+     * Practice Lane.
+     */
+    'practice' => [
+        'store' => 'files',
+        'file' => __DIR__ . '/storage/rules/logictapcraft-practice.json',
+    ],
+
+    /* Or in MySQL, in a database of its own, built by the same schema file. To use it, open this and delete the files
+     * array above.
     'practice' => [
         'store' => 'mysql',
         'dsn' => 'mysql:host=localhost;dbname=app_practice;charset=utf8mb4',
@@ -59,6 +69,58 @@ return [
         'password' => getenv('LOGICTAPCRAFT_DB_PASSWORD'),
     ],
     */
+
+    /* The Rule Editor, where your authors change the rules: true or false. false, and the backend answers "not found" for it and for
+     * rule administration: no rule can be changed over HTTP. Left out, true. */
+    'editor' => true,
+
+    /*
+     * Tapcraft Sources, ready-made data for your rules to read (weather alerts, recalls, exchange rates and more). They are a
+     * package of their own (composer require hogansdesign/logictapcraft-sources), and each asks its provider over the internet.
+     * false, or left out: none.
+     */
+    'sources' => false,
+
+    /* Or each you want, by its name with its settings. To use it, open this, keep the ones you want, and delete the line above.
+     * The first four are refreshed by a timer of yours: vendor/bin/logictapcraft-sources refresh logictapcraft.config.php weather
+    'sources' => [
+        'weather' => ['contact' => 'YourApp (you@example.com)', 'counties' => ['TX' => ['Travis', 'Hays', 'Williamson']]],
+        'shortages' => ['medicines' => ['Lorazepam | Injection']],
+        'recalls' => ['cars' => ['Ford | F-150 | 2021']],
+        'exploited' => ['products' => ['php' => ['PHP Group | PHP', 'PHP | PHP']]],
+        'rates' => [],
+        'illness' => [],
+    ],
+    */
+
+    /*
+     * Where the backend caches: the data sources' answers, the rule cache's sets, the Practice Lane's sandboxes, the Tapcraft Sources' copies. In
+     * files, for one machine or a disk your servers share; each part's folder is made when it is missing. Left out, you
+     * give Stores::cache() a PSR-16 cache of your own.
+     */
+    'cache' => [
+        'store' => 'files',
+        'folder' => __DIR__ . '/storage/cache',
+    ],
+
+    /* Or in Redis, for several servers. Needs composer require predis/predis. A Redis with no password takes ''.
+     * To use it, open this and delete the files array above.
+    'cache' => [
+        'store' => 'redis',
+        'host' => 'localhost',
+        'port' => 6379,
+        'database' => 0,
+        'password' => getenv('LOGICTAPCRAFT_REDIS_PASSWORD'),
+    ],
+    */
+
+    /*
+     * Where the log is written: a file for each level, in this folder, made by the first line. Left out, you hand
+     * LogicTapcraft a PSR-3 logger of your own.
+     */
+    'log' => [
+        'folder' => __DIR__ . '/storage/logs',
+    ],
 
     /*
      * Whether this environment may show detail: a foreign exception's own message (a database's, a
@@ -84,8 +146,9 @@ return [
      *
      * levels:   lowest first; each includes those before it (ADMIN may use every section).
      * users:    each user's one level. A user not named here is refused everywhere.
-     * sections: the level each section asks for (AccessControlInterface's DEMO, PRACTICE, RULES, and
-     *           any section of your own you ask the same way). A section not named is refused.
+     * sections: the level each section asks for: demo (a page your rules run on: evaluation, its Tap Rules, its data),
+     *           practice (the Practice Lane), rules (the Rule Editor and rule administration), and
+     *           any section of your own you ask the same way. A section not named is refused.
      */
     'access' => [
         'levels' => ['DEMO', 'PRACTICE', 'ADMIN'],
@@ -120,9 +183,9 @@ return [
      * every set) or its ttl runs out, whichever comes first. A rule file delivered by a release lands in the store
      * the same way: Re-Deploy, or the ttl, brings it in.
      *
-     * Needs a cache that outlives a request and that every server that evaluates shares (Redis, Memcached, or on one
-     * machine the package's DataSources\FileCache): pass it to $services->ruleCache($cache, $logger) for the
-     * editor, and $services->tapRules($cache, $logger) where the evaluations read Tap Rules. Off (or left out), there
+     * Kept in the cache above, which every server that evaluates must share (or your own PSR-16 cache): pass
+     * $stores->cache('rules') to $services->ruleCache($cache, $logger) for the
+     * editor, and to $services->tapRules($cache, $logger) where the evaluations read Tap Rules. Off (or left out), there
      * is no Deploy: a saved rule is read by the next evaluation.
      *
      * enabled: true or false. ttl: whole seconds, 1 or more, that a set is kept before it is read from the store
@@ -140,7 +203,7 @@ return [
      * builds, beside the rules. They show which rules are never met, which are met hardest, and which keep
      * deciding the set. Recording never changes a verdict: when it fails, the evaluation stands and a WARNING is
      * logged. MySQL only: refused when the rules are kept in a file. Left out, nothing is recorded. To use it,
-     * open it.
+     * keep the rules in MySQL and open it.
      *
      * keepDays: whole days, 1 to 3650. Runs older than this are purged by every 100th record and before each
      *           report (a batch at a time), so the tables keep about this many days.

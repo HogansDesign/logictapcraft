@@ -129,13 +129,13 @@ export function severalValues(fields) {
 }
 
 /**
- * A {{ }} reference in a set's criteria that holds anything but a list (text, a number, a boolean, null,
- * ""): no set was provided, so the rule (or sub-rule) drops out naming it, field_not_a_set.
+ * A {{ }} reference in a set's criteria that holds one value, not a list (text, a number, a boolean; one
+ * that holds nothing is blank_reference): no set was provided, so the rule (or sub-rule) drops out naming it, field_not_a_set.
  * LogicTapcraftEngineError::notASet() in the PHP port writes it the same.
  */
 export function notASet(fields) {
     return new LogicTapcraftEngineError(
-        `This check cannot run because "${fields.join(', ')}" is not a list. Send it as a list, [] when it is empty.`,
+        `This check cannot run because "${fields.join(', ')}" is not a list. Send it as a list, even of one value.`,
         { reason: 'field_not_a_set', context: { fields } });
 }
 

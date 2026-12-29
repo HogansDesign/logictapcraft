@@ -31,9 +31,9 @@ namespace LogicTapcraft\Services;
  * quantifier inside can take a matcher exponentially long, so it is refused, and so is one with
  * alternatives inside, which may overlap (`(a|aa)+`). So are two unbounded repeats (`*`, `+`, `{n,}`),
  * each of a single character (a literal, an escape, `.`, a class) or of a group (as every character the
- * group can match), that can match the same character, when both can also match everything between them:
- * each takes a share of the text, and a failing match tries every share. Something between them that
- * either cannot match keeps them apart (`[^@]+\.[a-z]+`); what can be left out between them (`a?`, `(x)*`)
+ * group can match), that can match the same character, when everything between them can match a character
+ * both can (`a+[ab]a+`): each takes a share of the text, and a failing match tries every share. Something between
+ * them with no character that both can match keeps them apart (`[^@]+\.[a-z]+`); what can be left out between them (`a?`, `(x)*`)
  * keeps nothing apart. The check sees through groups and lookaheads: `(.*)(.*)` and `\d*(?:x|\d+)` are
  * refused too. The rule is the strictest both ports keep alike: it refuses some patterns that would run
  * fast, so that both reach the same verdict on the rest. A value is matched only up to VALUE_MAX characters.
@@ -107,8 +107,8 @@ final class Pattern
         $atom = false;     // whether a quantifier may follow
         $closed = null;    // the group the atom is, when it is one just closed
         $set = null;       // the characters the atom matches, when it is a single character
-        // The unbounded single-character runs still open: each {set, between}, its characters and the sets of what
-        // has been read since it that it can match (everything since, or it would be closed). A run that can be
+        // The unbounded single-character runs still open: each {set, between}, its characters and, of each thing
+        // read since it, the characters it can match too (some of each, or it would be closed). A run that can be
         // left out keeps those before it open.
         $run = [];         // the runs open after the last element
         $before = [];      // the same, before the element being read
@@ -238,7 +238,7 @@ final class Pattern
                     $open = $closed === null ? $before : $closed['entry'];
                     if ($unbounded && $repeat !== null) {
                         foreach ($open as $r) {
-                            if (self::overlap($r['set'], $repeat) && array_all($r['between'], static fn(array $b): bool => self::covers($repeat, $b))) {
+                            if (self::overlap($r['set'], $repeat) && array_all($r['between'], static fn(array $b): bool => self::overlap($repeat, $b))) {
                                 return [self::SIDE_BY_SIDE, ''];
                             }
                         }
@@ -349,47 +349,6 @@ final class Pattern
     }
 
     /**
-     * Whether every character of the ranges inside is in the ranges outside.
-     *
-     * @param list<array{int, int}> $inside
-     * @param list<array{int, int}> $outside
-     */
-    private static function within(array $inside, array $outside): bool
-    {
-        usort($outside, static fn(array $x, array $y): int => $x[0] <=> $y[0]);
-        foreach ($inside as [$lo, $hi]) {
-            $at = $lo;
-            foreach ($outside as [$olo, $ohi]) {
-                if ($olo <= $at && $at <= $ohi) {
-                    $at = $ohi + 1;
-                }
-            }
-            if ($at <= $hi) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Whether set $a matches every character set $b matches.
-     *
-     * @param array{neg: bool, r: list<array{int, int}>} $a
-     * @param array{neg: bool, r: list<array{int, int}>} $b
-     */
-    private static function covers(array $a, array $b): bool
-    {
-        if (!$a['neg'] && $b['neg']) {
-            return false;
-        }
-        if ($a['neg'] && !$b['neg']) {
-            return !self::overlap(['neg' => false, 'r' => $a['r']], $b);
-        }
-        // Both list theirs ($b's inside $a's), or both leave theirs out ($a's inside $b's).
-        return $a['neg'] ? self::within($a['r'], $b['r']) : self::within($b['r'], $a['r']);
-    }
-
-    /**
      * A single character of $set read: the runs still open after it, and every open group can match it.
      *
      * @param list<array{set: array, between: list<array>}> $before
@@ -468,6 +427,19 @@ final class Pattern
     }
 
     /**
+     * The characters set $a and set $b both match: all but those either leaves out.
+     *
+     * @param array{neg: bool, r: list<array{int, int}>} $a
+     * @param array{neg: bool, r: list<array{int, int}>} $b
+     * @return array{neg: bool, r: list<array{int, int}>}
+     */
+    private static function shared(array $a, array $b): array
+    {
+        $left = self::union(['neg' => !$a['neg'], 'r' => $a['r']], ['neg' => !$b['neg'], 'r' => $b['r']]);
+        return ['neg' => !$left['neg'], 'r' => $left['r']];
+    }
+
+    /**
      * Each item once, items alike by their JSON.
      *
      * @param list<array<string, mixed>> $items
@@ -483,8 +455,8 @@ final class Pattern
     }
 
     /**
-     * The unbounded runs still open after a single character of $set: each that can match it, the character
-     * added to what lies between it and the next.
+     * The unbounded runs still open after a single character of $set: each that can match one of its
+     * characters, those it can added to what lies between it and the next.
      *
      * @param list<array{set: array, between: list<array>}> $runs
      * @param array{neg: bool, r: list<array{int, int}>} $set
@@ -494,8 +466,8 @@ final class Pattern
     {
         $open = [];
         foreach ($runs as $r) {
-            if (self::covers($r['set'], $set)) {
-                $open[] = ['set' => $r['set'], 'between' => self::unique([...$r['between'], $set])];
+            if (self::overlap($r['set'], $set)) {
+                $open[] = ['set' => $r['set'], 'between' => self::unique([...$r['between'], self::shared($r['set'], $set)])];
             }
         }
         return self::unique($open);

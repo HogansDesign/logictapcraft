@@ -15,14 +15,14 @@ use stdClass;
 /**
  * A data source read from files in one folder: a JSON file, or a CSV (a header row, then one row per
  * record). The pattern names the file from the request's criteria, so a host points a source at a
- * folder with no code: `new FileDataSource('holidays', '/srv/hr/calendars', 'holidays-{office}.json')`.
+ * folder with no code: `new FileDataSource('appraisal', '/srv/data/appraisals', 'appraisal-{application}.json')`.
  *
  * With a record key, the file is the whole source: one JSON object of records, each under its key
  * (`{"diego": {...}, "priya": {...}}`), and the answer is the one record the criteria's value names:
- * `new FileDataSource('employee', '/srv/hr', 'employee.json', recordKey: 'foreign_key')`. The source keeps the
+ * `new FileDataSource('person', '/srv/data', 'person.json', recordKey: 'foreign_key')`. The source keeps the
  * last file of records it decoded, by the hash of its bytes, so a fetch from a file unchanged since reads it
  * but decodes it no more; each answer is a copy of its record. A large set of records reads faster as one file
- * per record, named by the pattern (`employee-{foreign_key}.json`): each fetch reads only its own.
+ * per record, named by the pattern (`person-{foreign_key}.json`): each fetch reads only its own.
  *
  * Each {placeholder}, and the record key, must be in the criteria as a plain name (letters, digits, -
  * and _), so a request can never reach outside the folder: validate() says so, and fetch() and

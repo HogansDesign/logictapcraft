@@ -1,0 +1,17 @@
+{
+  "about": "Acme Solar's own settings, as its application would hold them: who changes what a lender allows, where it sells, what it charges. No Tap Rule reads them.",
+  "manages_lenders": ["morgan"],
+  "places": [
+    { "state": "Westmark", "county": "Alder County", "document_fee": true, "finance_document_fee": true },
+    { "state": "Calder", "county": "Finch County", "document_fee": true, "finance_document_fee": false },
+    { "state": "North Haven", "county": "Pike County", "document_fee": false, "finance_document_fee": false }
+  ],
+  "appraisal_standards": [
+    { "name": "120-day standard", "days": 120, "oldest": -120, "tax_value_up_to": 0 },
+    { "name": "180-day standard", "days": 180, "oldest": -180, "tax_value_up_to": 0 },
+    { "name": "Can follow", "days": 180, "oldest": -180, "tax_value_up_to": 82 }
+  ],
+  "years": 25,
+  "document_fee": 250,
+  "fees": { "our_fee": 3.5, "charge_document_fee": true, "finance_document_fee": false }
+}

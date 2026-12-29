@@ -90,14 +90,14 @@ final class LogicTapcraftEngineError extends RuntimeException implements LogicTa
     }
 
     /**
-     * A {{ }} reference in a set's criteria that holds anything but a list (text, a number, a boolean,
-     * null, ""): no set was provided, field_not_a_set. notASet() in the JS engine writes it the same.
+     * A {{ }} reference in a set's criteria that holds one value, not a list (text, a number, a boolean):
+     * no set was provided, field_not_a_set. One that holds nothing is blank_reference. notASet() in the JS engine writes it the same.
      *
      * @param list<string> $fields
      */
     public static function notASet(array $fields): self
     {
-        return new self('This check cannot run because "' . implode(', ', $fields) . '" is not a list. Send it as a list, [] when it is empty.',
+        return new self('This check cannot run because "' . implode(', ', $fields) . '" is not a list. Send it as a list, even of one value.',
             'field_not_a_set', ['fields' => $fields]);
     }
 

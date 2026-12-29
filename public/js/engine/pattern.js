@@ -18,9 +18,9 @@
  * (`{2}`, `{1,5}`); it is variable when it is `*`, `+`, `?`, `{n,}` or `{n,m}` with m above n.
  * So are two unbounded repeats (`*`, `+`, `{n,}`), each of a single character (a literal, an escape, `.`, a
  * class) or of a group (as every character the group can match), that can match the same character, when
- * both can also match everything between them, as in `.*.*`, `\d*\d+`, `.*@.*`, `.*a?.*` or `(ab)*(ab)*`:
- * each takes a share of the text, and a failing match tries every share. Something between them that
- * either cannot match keeps them apart: `\s*\d+`, `\d+-\d+`, `[^@]*@.*`, `[^@]+\.[a-z]+`. What can be left
+ * everything between them can match a character both can, as in `.*.*`, `\d*\d+`, `.*@.*`, `a+[ab]a+`, `.*a?.*`
+ * or `(ab)*(ab)*`: each takes a share of the text, and a failing match tries every share. Something between
+ * them with no character that both can match keeps them apart: `\d+-\d+`, `[^@]*@.*`, `[^@]+\.[a-z]+`. What can be left
  * out between them (`a?`, `(x)*`) keeps nothing apart. The check sees through groups and lookaheads:
  * `(.*)(.*)` and `\d*(?:x|\d+)` are refused too. The rule is the strictest both ports keep alike: it
  * refuses some patterns that would run fast, so that both reach the same verdict on the rest. A value is
@@ -53,23 +53,6 @@ function overlap(a, b) {
         return at <= hi;
     });
 }
-/** Whether every character of the ranges inside is in the ranges outside. */
-function within(inside, outside) {
-    const sorted = [...outside].sort((x, y) => x[0] - y[0]);
-    return inside.every(([lo, hi]) => {
-        let at = lo;
-        for (const [olo, ohi] of sorted) if (olo <= at && at <= ohi) at = ohi + 1;
-        return at > hi;
-    });
-}
-
-/** Whether set a matches every character set b matches. Pattern::covers(). */
-function covers(a, b) {
-    if (!a.neg && b.neg) return false;
-    if (a.neg && !b.neg) return !overlap({ neg: false, r: a.r }, b);
-    // Both list theirs (b's inside a's), or both leave theirs out (a's inside b's).
-    return a.neg ? within(a.r, b.r) : within(b.r, a.r);
-}
 
 /** The code point ranges in both a and b. */
 function intersect(a, b) {
@@ -96,15 +79,21 @@ function union(a, b) {
     return a.neg ? { neg: true, r: subtract(a.r, b.r) } : { neg: true, r: subtract(b.r, a.r) };
 }
 
+/** The characters set a and set b both match: all but those either leaves out. Pattern::shared(). */
+function shared(a, b) {
+    const { neg, r } = union({ neg: !a.neg, r: a.r }, { neg: !b.neg, r: b.r });
+    return { neg: !neg, r };
+}
+
 /** Each item once, items alike by their JSON. */
 const unique = (items) => [...new Map(items.map((item) => [JSON.stringify(item), item])).values()];
 
 /**
- * The unbounded runs still open after a single character of the set: each that can match it, the character
- * added to what lies between it and the next. Pattern::passOver().
+ * The unbounded runs still open after a single character of the set: each that can match one of its characters,
+ * those it can added to what lies between it and the next. Pattern::passOver().
  */
-const passOver = (runs, set) => unique(runs.filter((r) => covers(r.set, set))
-    .map((r) => ({ set: r.set, between: unique([...r.between, set]) })));
+const passOver = (runs, set) => unique(runs.filter((r) => overlap(r.set, set))
+    .map((r) => ({ set: r.set, between: unique([...r.between, shared(r.set, set)]) })));
 
 /** The longest pattern, in characters: a pattern is typed by an author, never generated. Pattern::LENGTH_MAX. */
 export const PATTERN_LENGTH_MAX = 500;
@@ -121,12 +110,12 @@ export function patternProblem(pattern) {
     let atom = false;    // whether a quantifier may follow
     let closed = null;   // the group the atom is, when it is one just closed
     let set = null;      // the characters the atom matches, when it is a single character
-    // The unbounded single-character runs still open: each {set, between}, its characters and the sets of what
-    // has been read since it that it can match (everything since, or it would be closed). A run that can be
+    // The unbounded single-character runs still open: each {set, between}, its characters and, of each thing
+    // read since it, the characters it can match too (some of each, or it would be closed). A run that can be
     // left out keeps those before it open.
     let run = [];        // the runs open after the last element
     let before = [];     // the same, before the element being read
-    // A single character of the set read: it closes the runs that cannot match it, and every open group can match it.
+    // A single character of the set read: it closes the runs that can match none of it, and every open group can match it.
     const read = (charSet) => {
         set = charSet;
         run = passOver(before, charSet);
@@ -216,7 +205,7 @@ export function patternProblem(pattern) {
                 // The repeat: a single character, or a group as every character it can match; the runs open before it.
                 const repeat = closed === null ? set : closed.chars;
                 const open = closed === null ? before : closed.entry;
-                if (unbounded && repeat !== null && open.some((r) => overlap(r.set, repeat) && r.between.every((b) => covers(repeat, b)))) return SIDE_BY_SIDE;
+                if (unbounded && repeat !== null && open.some((r) => overlap(r.set, repeat) && r.between.every((b) => overlap(repeat, b)))) return SIDE_BY_SIDE;
                 // Left out, the element closes no run; repeated without bound, it opens one. A quantifier on a
                 // group keeps the runs the group ends with, and those before it when it can be left out.
                 if (closed === null) {

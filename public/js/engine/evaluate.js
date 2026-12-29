@@ -28,12 +28,6 @@ export const ANSWERS_NOTHING = new Set(['exists']);
  */
 export const ANSWERS_EMPTY = new Set(['is_empty']);
 
-/**
- * The operators that seek a value in a set. A field that is there and holds nothing is judged: whether
- * nothing is a member is their question. The PHP port's is LogicTapcraftService::SET_OPERATORS.
- */
-export const SET_OPERATORS = new Set(['in_set', 'not_in_set']);
-
 /** The operators that read booleans. The PHP port's is LogicTapcraftService::BOOLEAN_OPERATORS. */
 export const BOOLEAN_OPERATORS = new Set(['is_true', 'is_false']);
 
@@ -50,8 +44,8 @@ export const TEXT_OPERATORS = new Set(['str_=', 'str_!=', 'in_set', 'not_in_set'
 export const MOST_US = 4294967295;
 
 /**
- * 'data source "policy" is unavailable (no_record; loaded with {"foreign_key":"x"}); it reads
- * "policy.max_days"', as LogicTapcraftService::unavailableMessage() writes it.
+ * 'data source "lender" is unavailable (no_record; loaded with {"foreign_key":"x"}); it reads
+ * "lender.max_amount"', as LogicTapcraftService::unavailableMessage() writes it.
  */
 function unavailableMessage(source, { reason, detail = null, criteria = null }, paths) {
     let because = reason + (detail !== null && detail !== undefined ? `: ${detail}` : '');
@@ -142,8 +136,6 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
     let at = null;
     const scoped = {
         debug: (...args) => log.debug(...args),
-        info: (...args) => log.info(...args),
-        warn: (...args) => log.warn(...args),
         error: (...args) => log.error(...args, ...(at ? [{ rule: { ...at } }] : [])),
     };
     const paths = createPaths(sources, scoped);
@@ -293,7 +285,7 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
     }
 
     /**
-     * Every operator but exists (and is_empty and the sets, once their field is in the data) confirms it has a value to
+     * Every operator but exists (and is_empty, once its field is in the data) confirms it has a value to
      * judge before it runs: a rule's target or a
      * sub-rule's depends that names a field not in the data throws LogicTapcraftMissingField, and one whose
      * field holds nothing (isBlank) throws LogicTapcraftBlankField, so the rule drops out naming the field,
@@ -305,7 +297,7 @@ export function evaluateTapRules(rules, { type, area, sources, now, log, debug =
         if (absent.length > 0) throw new LogicTapcraftMissingField(absent);
         if (ANSWERS_EMPTY.has(operator_name)) return;
         const blank = (fields ?? []).filter(f => typeof f === 'string' && isBlank(paths.get([f])));
-        if (blank.length > 0 && !SET_OPERATORS.has(operator_name)) throw new LogicTapcraftBlankField(blank);
+        if (blank.length > 0) throw new LogicTapcraftBlankField(blank);
         refuseObject(fields ?? []);
         refuseSeveral(fields ?? []);
         refuseNotABoolean(operator_name, fields ?? []);

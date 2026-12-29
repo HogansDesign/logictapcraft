@@ -13,8 +13,8 @@ use InvalidArgumentException;
 
 /**
  * The PHP side's configuration for one environment, checked: where the rules are kept and where the
- * data-source files are. (What caches the data sources' answers is the host's PSR-16 cache, passed to
- * Services::dataSources().) The counterpart of logictapcraft.config.js. A host
+ * data-source files are, which parts of the backend are on, where it caches and where it logs (the last four are read by
+ * the starter code in backend/, never by the engine). The counterpart of logictapcraft.config.js. A host
  * keeps one copy per environment, out of git, started from templates/logictapcraft.config.php.dist, and reads
  * it itself (the package includes nothing):
  *
@@ -30,6 +30,10 @@ use InvalidArgumentException;
  * | `reserved`    | optional: `['prefix' => 'LTC_', 'editable' => false]`, both settings. A rule whose type or area starts the prefix is in one of LogicTapcraft's own sets, closed to the Rule Editor and the rule API unless `editable`. Left out: `LTC_`, closed |
  * | `ruleCache`   | optional: `['enabled' => true, 'ttl' => 86400]`, both settings. On, every tap's rules are read from the host's PSR-16 cache first (Repositories\TapRulesCache), kept `ttl` seconds, and the Rule Editor's Deploy and Re-Deploy forget it; a save never does. Left out, off |
  * | `hits`        | optional: `['keepDays' => 90, 'php' => true, 'practice' => true]`, all three settings. Each evaluation recorded, a run and a hit per parent rule, in the rules store's database (Hits\RuleHitRepository); a run is kept `keepDays` days (1 to 3650), the older ones purged by the recorder itself; the result is never kept. `php`: the PHP engine records its evaluations; `practice`: the Practice Lane records too, in its own store's database. MySQL only: refused when `rules`, or with `practice` on the practice store, is files. Left out, nothing is recorded |
+ * | `editor`      | optional: `true` or `false`, whether the backend serves the Rule Editor. Left out, `true` |
+ * | `sources`     | optional: the Tapcraft Sources the backend serves, which ask other services over the internet: each by its name with its settings, `['rates' => [], 'recalls' => ['cars' => […]]]`. Their package checks both, never this one. `false`, or left out: none |
+ * | `cache`       | optional: `['store' => 'files', 'folder' => …]`, or `['store' => 'redis', 'host' => …, 'port' => 6379, 'database' => 0, 'password' => …]`: where the backend caches (Backend\Stores::cache()). Left out, the host gives its own PSR-16 cache |
+ * | `log`         | optional: `['folder' => …]`: where the backend's file log writes (Backend\LogService::fromConfig()). Left out, the host gives its own PSR-3 logger |
  *
  * `access` is STARTER CODE, hard-coded only to show where a host's own ACL plugs in
  * (Access\ConfiguredAccessControl, through Services::access()):
@@ -46,7 +50,7 @@ use InvalidArgumentException;
  */
 final class LogicTapcraftConfig
 {
-    private const array KEYS = ['rules', 'dataSources', 'debug', 'practice', 'access', 'reserved', 'ruleCache', 'hits'];
+    private const array KEYS = ['rules', 'dataSources', 'debug', 'practice', 'access', 'reserved', 'ruleCache', 'hits', 'editor', 'sources', 'cache', 'log'];
 
     /** The most days a record may keep: ten years. */
     public const int MOST_KEEP_DAYS = 3650;
@@ -55,6 +59,12 @@ final class LogicTapcraftConfig
     private const array RULE_STORES = [
         'files' => ['file' => 'path'],
         'mysql' => ['dsn' => 'dsn', 'user' => 'text', 'password' => 'secret'],
+    ];
+
+    /** @var array<string, array<string, string>> where the backend caches => the settings it takes (and their kind) */
+    private const array CACHE_STORES = [
+        'files' => ['folder' => 'path'],
+        'redis' => ['host' => 'text', 'port' => 'port', 'database' => 'index', 'password' => 'secret'],
     ];
 
     /** The PHP extension each store needs. */
@@ -71,6 +81,10 @@ final class LogicTapcraftConfig
      *        none (Services::reserved() then gives the shipped prefix, closed)
      * @param array{enabled: bool, ttl: int}|null $ruleCache the rule cache; null when the config names none (off)
      * @param array{keepDays: int, php: bool, practice: bool}|null $hits the rule hits; null when the config names none (off)
+     * @param bool $editor whether the backend serves the Rule Editor
+     * @param false|array<string, array<array-key, mixed>> $sources the Tapcraft Sources the backend serves, each by its name with its settings, as given; false for none
+     * @param array<string, mixed>|null $cache where the backend caches; null when the config names none
+     * @param array{folder: string}|null $log where the backend's file log writes; null when the config names none
      */
     private function __construct(
         public readonly array $rules,
@@ -81,6 +95,10 @@ final class LogicTapcraftConfig
         public readonly ?array $reserved = null,
         public readonly ?array $ruleCache = null,
         public readonly ?array $hits = null,
+        public readonly bool $editor = true,
+        public readonly false|array $sources = false,
+        public readonly ?array $cache = null,
+        public readonly ?array $log = null,
     ) {
     }
 
@@ -121,7 +139,62 @@ final class LogicTapcraftConfig
 
         $hits = array_key_exists('hits', $config) ? self::hitsSettings($config['hits'], $rules, $practice) : null;
 
-        return new self($rules, $dataSources, $debug, $practice, $access, $reserved, $ruleCache, $hits);
+        $editor = self::switchSetting('editor', $config, true);
+        $sources = self::sourcesSetting($config);
+
+        $cache = array_key_exists('cache', $config) ? self::store('cache', $config['cache'], self::CACHE_STORES, $loaded) : null;
+
+        return new self($rules, $dataSources, $debug, $practice, $access, $reserved, $ruleCache, $hits, $editor, $sources, $cache, self::logSetting($config));
+    }
+
+    /**
+     * A part of the backend, on or off: the config's key, or $leftOut when it has none.
+     *
+     * @param array<string, mixed> $config
+     */
+    private static function switchSetting(string $key, array $config, bool $leftOut): bool
+    {
+        $given = array_key_exists($key, $config) ? $config[$key] : $leftOut;
+        if (!is_bool($given)) {
+            throw new InvalidArgumentException("Invalid LogicTapcraft config $key: " . self::show($given) . ' (true or false)');
+        }
+        return $given;
+    }
+
+    /**
+     * The config's sources key: false, or each source by its name with its settings. Which there are and what each takes is
+     * the sources package's to check: it is another package, and may not be installed.
+     *
+     * @param array<string, mixed> $config
+     * @return false|array<string, array<array-key, mixed>>
+     */
+    private static function sourcesSetting(array $config): false|array
+    {
+        $given = array_key_exists('sources', $config) ? $config['sources'] : false;
+        if ($given === false) {
+            return false;
+        }
+        if (!is_array($given) || ($given !== [] && array_is_list($given))) {
+            throw new InvalidArgumentException('Invalid LogicTapcraft config sources: ' . self::show($given) . " (false, or each source by its name with its settings, such as ['rates' => []])");
+        }
+        foreach ($given as $name => $settings) {
+            if (!is_array($settings)) {
+                throw new InvalidArgumentException("Invalid LogicTapcraft config sources.$name: " . self::show($settings) . ' (an array of its settings, [] for none)');
+            }
+        }
+        return $given;
+    }
+
+    /**
+     * The config's log key alone, checked as fromArray() checks it, or null when there is none: for a log built
+     * before the rest of the config is read, so that it can say what is wrong with it (Backend\LogService::fromConfig()).
+     *
+     * @return array{folder: string}|null
+     * @throws InvalidArgumentException naming what is wrong
+     */
+    public static function logSetting(mixed $config): ?array
+    {
+        return is_array($config) && array_key_exists('log', $config) ? self::settings('log', $config['log'], ['folder' => 'path']) : null;
     }
 
     /**
@@ -366,10 +439,13 @@ final class LogicTapcraftConfig
                 'path', 'text' => is_string($v) && trim($v) !== '' && !str_contains($v, "\0"),
                 'dsn' => is_string($v) && str_starts_with($v, 'mysql:') && strlen($v) > strlen('mysql:'),
                 'secret' => is_string($v),
+                'port' => is_int($v) && $v >= 1 && $v <= 65535,
+                'index' => is_int($v) && $v >= 0,
             };
             if (!$ok) {
                 $want = match ($kind) {
                     'path' => 'a path', 'text' => 'text', 'dsn' => "a PDO DSN that starts 'mysql:'", 'secret' => 'text (it may be empty)',
+                    'port' => 'a whole number, 1 to 65535', 'index' => 'a whole number, 0 or more',
                 };
                 // A secret's value is never written into a message.
                 throw new InvalidArgumentException("Invalid LogicTapcraft config $key.$name: " . ($kind === 'secret' ? 'a ' . get_debug_type($v) : self::show($v)) . " ($want)");

@@ -1,12 +1,12 @@
 {
-  "about": "The rule store check's rules (LogicTapcraft\\Testing\\RuleStoreContractTestCase): rows in stored form, each the awkward text or shape a store must keep exactly (apostrophes and quotes, backslashes, accents, emoji, newlines, two data paths, data references, sub-rules, reactions, a bare reaction object, messages at their full length, criteria at its full length, a switched-off rule, tags with that same awkward text). All in KIT \u00b7 STORE; probes are (type, area) pairs that must match nothing, since a set is matched exactly. Never production rules: load them into a test store only.",
+  "about": "The rule store check's rules (public/testing/backendContract.js): rows in stored form, each the awkward text or shape a store must keep exactly (apostrophes and quotes, backslashes, accents, emoji, newlines, two data paths, data references, sub-rules, reactions, a bare reaction object, messages at their full length, criteria at its full length, a switched-off rule, tags with that same awkward text). All in KIT \u00b7 STORE; probes are (type, area) pairs that must match nothing, since a set is matched exactly. Never production rules: load them into a test store only.",
   "rules": [
     {
       "active": 1,
       "type": "KIT",
       "area": "STORE",
       "sequence": 1,
-      "target": "[\"employee.surname\"]",
+      "target": "[\"person.surname\"]",
       "operator_name": "str_=",
       "criteria": "[\"O'Hogan\"]",
       "sub_rule": null,
@@ -41,7 +41,7 @@
       "type": "KIT",
       "area": "STORE",
       "sequence": 3,
-      "target": "[\"office.city\"]",
+      "target": "[\"lender.city\"]",
       "operator_name": "in_set",
       "criteria": "[\"caf\u00e9\",\"na\u00efve\",\"Z\u00fcrich\",\"S\u00e3o Paulo\"]",
       "sub_rule": null,
@@ -49,10 +49,10 @@
       "on_pass": "CONTINUE",
       "reaction": null,
       "pass": "The city is on the list",
-      "fail": "The office's city is not one of caf\u00e9, na\u00efve, Z\u00fcrich or S\u00e3o Paulo",
+      "fail": "The lender's city is not one of caf\u00e9, na\u00efve, Z\u00fcrich or S\u00e3o Paulo",
       "warn": "",
       "description": "Accents, as set members and in the messages: compared as text, byte for byte.",
-      "tags": "[\"Caf\u00e9\",\"Z\u00fcrich office\",\"\ud83c\udf89 launch\",\"HR\"]"
+      "tags": "[\"Caf\u00e9\",\"Z\u00fcrich lender\",\"\ud83c\udf89 launch\",\"Closing\"]"
     },
     {
       "active": 1,
@@ -95,15 +95,15 @@
       "sequence": 6,
       "target": "[\"request.start\",\"request.end\"]",
       "operator_name": "date_tolerance",
-      "criteria": "[0,\"{{ policy.max_days }}\"]",
+      "criteria": "[0,\"{{ lender.max_amount }}\"]",
       "sub_rule": null,
       "on_fail": "RESTRICT",
       "on_pass": "CONTINUE",
       "reaction": null,
-      "pass": "Within the office's limit",
-      "fail": "More days at once than your office allows",
+      "pass": "Within the lender's limit",
+      "fail": "More than the lender allows",
       "warn": "",
-      "description": "Two data paths, and criteria that mixes a number with a data reference: {{ policy.max_days }} is text the engine resolves, never the store."
+      "description": "Two data paths, and criteria that mixes a number with a data reference: {{ lender.max_amount }} is text the engine resolves, never the store."
     },
     {
       "active": 1,
@@ -113,7 +113,7 @@
       "target": "[\"request.start\"]",
       "operator_name": "exists",
       "criteria": null,
-      "sub_rule": "[{\"active\":1,\"sequence\":7.1,\"depends\":[\"request.days\"],\"operator_name\":\"num_>\",\"criteria\":[0],\"on_fail\":\"RESTRICT\",\"on_pass\":\"CONTINUE\",\"fail\":\"At least one day\",\"pass\":\"Days given\",\"warn\":\"\"},{\"active\":0,\"sequence\":7.2,\"depends\":[\"request.days\"],\"operator_name\":\"between\",\"criteria\":[1,30],\"on_fail\":\"WARN\",\"on_pass\":\"CONTINUE\",\"fail\":\"Between 1 and 30 days\",\"pass\":\"A usual length\",\"warn\":\"An unusual length\"}]",
+      "sub_rule": "[{\"active\":1,\"sequence\":7.1,\"depends\":[\"request.amount\"],\"operator_name\":\"num_>\",\"criteria\":[0],\"on_fail\":\"RESTRICT\",\"on_pass\":\"CONTINUE\",\"fail\":\"Above zero\",\"pass\":\"Amount given\",\"warn\":\"\"},{\"active\":0,\"sequence\":7.2,\"depends\":[\"request.amount\"],\"operator_name\":\"between\",\"criteria\":[1,30],\"on_fail\":\"WARN\",\"on_pass\":\"CONTINUE\",\"fail\":\"Between 1 and 30 thousand\",\"pass\":\"A usual length\",\"warn\":\"An unusual length\"}]",
       "on_fail": "RESTRICT",
       "on_pass": "CONTINUE",
       "reaction": null,
@@ -129,13 +129,13 @@
       "sequence": 8,
       "target": "[\"request.kind\"]",
       "operator_name": "in_set",
-      "criteria": "[\"SICK\",\"VACATION\"]",
+      "criteria": "[\"LEASED\",\"FINANCED\"]",
       "sub_rule": null,
       "on_fail": "RESTRICT",
       "on_pass": "CONTINUE",
       "reaction": "[{\"action\":\"readonly\",\"scope\":\"self\",\"on_condition\":\"on_pass\",\"ids\":[\"kind\",\"start_date\"]},{\"action\":\"call\",\"on_condition\":\"on_fail\",\"ids\":[\"flagForReview\"]}]",
       "pass": "A known kind",
-      "fail": "Choose sick leave or vacation",
+      "fail": "Choose leased or financed",
       "warn": "",
       "description": "Reactions: a list of two, one with a scope and one a call."
     },
@@ -185,8 +185,8 @@
       "on_fail": "RESTRICT",
       "on_pass": "CONTINUE",
       "reaction": null,
-      "pass": "A known office",
-      "fail": "Not a known office",
+      "pass": "A known lender",
+      "fail": "Not a known lender",
       "warn": "",
       "description": "Criteria at its full length, 65,535 bytes as stored: a set of 8,191 codes, the rule's and its sub-rule's alike, so the sub-rules hold more than 64 KB in all."
     },

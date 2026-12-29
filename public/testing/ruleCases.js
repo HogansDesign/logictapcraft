@@ -3,13 +3,13 @@
 
 /**
  * The rule cases check: holds your rules to the cases you wrote for them, end to end, through the JS
- * engine: the same rules folder, cases and recorded results the PHP kit's RuleCasesTestCase checks
+ * engine: the same rules folder, cases and recorded results vendor/bin/logictapcraft-cases checks
  * (LogicTapcraft\Cases\RuleCases says what the folder holds). Run it in the browser's console or from any
  * test runner; hand it the folder's files, parsed (a browser cannot list a folder):
  *
  *     import { checkCases, formatReport } from '/logictapcraft/testing/ruleCases.js';
  *     const report = await checkCases({
- *         folders: { 'APPROVED-01-max-days': ruleDefinition, … },           // each rule folder's rule_definition.json
+ *         folders: { 'APPROVED-01-max-amount': ruleDefinition, … },           // each rule folder's rule_definition.json
  *         cases:   { 'STATUS/APPROVED': casesFile, … },                      // cases/<TYPE>/<AREA>.json
  *         results: { 'STATUS/APPROVED': resultsFile, … },                    // results/<TYPE>/<AREA>.json, as recorded
  *     });
@@ -33,7 +33,8 @@ export const CASE_KEYS = Object.freeze(['name', 'rule', 'scenario', 'today', 'da
 /** What a case's expect holds, in this order. RuleCases::EXPECT_KEYS. */
 export const EXPECT_KEYS = Object.freeze(['success', 'conclusion_by', 'passed', 'dropped', 'reactions']);
 
-const QUIET = Object.freeze({ debug() {}, info() {}, warn() {}, error() {}, setLevel() {} });
+const nothing = () => {};
+const QUIET = Object.freeze({ debug: nothing, info: nothing, warn: nothing, error: nothing, setLevel: nothing });
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isName = (v) => typeof v === 'string' && v !== '' && v.trim() === v && !v.includes('/');
