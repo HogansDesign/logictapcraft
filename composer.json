@@ -1,6 +1,6 @@
 {
   "name": "hogansdesign/logictapcraft",
-  "description": "Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion. A rules engine for PHP and JavaScript.",
+  "description": "A rules engine for PHP and JavaScript. Tap your code once, where something gets decided. From then on, what gets checked there is a list you can read, test, count and change.",
   "type": "library",
   "license": "Apache-2.0",
   "keywords": [

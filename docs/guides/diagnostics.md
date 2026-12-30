@@ -2,15 +2,15 @@
 <!-- summary: Why a rule didn't fire: configuration hazards, caches, comparing environments -->
 # Diagnostics
 
-_Last updated: 2026-12-28 20:38:33 CST_
+_Last updated: 2026-12-29 14:34:33 CST_
 
 Rules are configuration, read from a store any tool can write to, so the engine has to survive whatever a
 rule store holds. Each hazard on this page
 is a stored rule that **isn't doing its job**. Some are refused when the rule is read, and are
 reported in `engine_error` ([failure semantics](../reference/results-and-failure-semantics.md)); some
 evaluate without complaint, or never run, and nothing reports them. Either way the data has to be
-fixed. The mistakes an author makes that way, and what to write instead, are in [rule authoring › silent
-mistakes](rule-authoring.md#silent-mistakes).
+fixed. The mistakes an author makes that way, and what to write instead, are in
+[rule authoring › silent mistakes](rule-authoring.md#silent-mistakes).
 
 **Before reporting a bug in the application, ask whether a rule is causing it.** A rule
 acts out of sight of the application's code: a block, a warning, a hidden or read-only field, or a

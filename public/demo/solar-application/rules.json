@@ -6,18 +6,36 @@
       "area": "SOLAR_APPLICATION",
       "sequence": 1,
       "target": [
-        "application.borrower.phone"
+        "application.install.price"
       ],
-      "operator_name": "exists",
-      "criteria": null,
-      "sub_rule": null,
-      "on_fail": "RESTRICT",
+      "operator_name": "num_>",
+      "criteria": [
+        "{{ lender.job_confirmed_over }}"
+      ],
+      "sub_rule": [
+        {
+          "active": 1,
+          "sequence": 1.1,
+          "depends": [
+            "application.borrower.job_confirmed_by"
+          ],
+          "operator_name": "exists",
+          "criteria": null,
+          "on_fail": "RESTRICT",
+          "on_pass": "CONTINUE",
+          "reaction": null,
+          "pass": "Someone at the borrower's work has confirmed the job",
+          "fail": "Call the borrower's employer, and add <a href=\"#borrower\">who confirmed the job</a>. This lender wants that for solar at this price.",
+          "warn": ""
+        }
+      ],
+      "on_fail": "LOG",
       "on_pass": "CONTINUE",
       "reaction": null,
-      "pass": "There is a number to call",
-      "fail": "Add the borrower's <a href=\"#borrower\">phone number</a>.",
+      "pass": "The solar costs enough that this lender wants the job confirmed",
+      "fail": "LOG: this lender does not ask for the job to be confirmed at this price; check skipped",
       "warn": "",
-      "description": "The contract carries a number to call the borrower on.\nClosing sends the application back when it is missing."
+      "description": "Over a price each lender sets, someone at the borrower's work confirms the job.\nThe sales manager changes that price as the lender does, and the next pick answers by it."
     },
     {
       "active": 1,
@@ -312,6 +330,27 @@
       "fail": "LOG: the loan is not going to Closing yet; check skipped",
       "warn": "",
       "description": "Closing draws up the contract, so moving a loan there before its certified appraisal is a sales manager's call.\nWho may move what comes from the staff directory, so a promotion there needs no change here."
+    },
+    {
+      "active": 1,
+      "type": "LTC_DEMO_LENDER_SELECTED",
+      "area": "SOLAR_APPLICATION",
+      "sequence": 8,
+      "target": [
+        "application.days_waiting"
+      ],
+      "operator_name": "num_<=",
+      "criteria": [
+        3
+      ],
+      "sub_rule": null,
+      "on_fail": "WARN",
+      "on_pass": "CONTINUE",
+      "reaction": null,
+      "pass": "The deal has not waited too long",
+      "fail": "This deal has waited longer than the sales manager allows. Let them know what is holding it up.",
+      "warn": "This deal has waited longer than the sales manager allows. Let them know what is holding it up.",
+      "description": "A deal that sits goes quiet, and nobody notices.\nHow many days is too many is the sales manager's to set. It is the one rule here that is theirs: IT keeps the rest."
     }
   ]
 }

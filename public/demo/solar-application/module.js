@@ -27,7 +27,7 @@ import { createDevLogger, createFileRuleSource, createLogicTapcraft } from '../.
 import { createDashboard } from './dashboard.js';
 import { createDesk, money, percent } from './desk.js';
 import { createMessages } from './evaluation-message.js';
-import { createEvaluationNotice, noticeLines } from './evaluation-notice.js';
+import { createEvaluationNotice, createRuleLines, noticeLines, tapcraftBadge } from './evaluation-notice.js';
 
 const HERE = new URL('./', import.meta.url);
 const TABS = ['borrower', 'home', 'install', 'loan'];
@@ -40,6 +40,7 @@ const LENDER_FIELDS = [
     ['lowest_credit_score', 'Lowest credit score', 10],
     ['highest_debt_to_income', 'Highest debt-to-income (%)', 1],
     ['highest_loan_to_value', 'Highest loan-to-value (%)', 5],
+    ['job_confirmed_over', 'Wants the job confirmed on solar over ($)', 1000],
     ['battery_promotion.off', 'Takes off a battery bank ($)', 500],
     ['battery_promotion.days_left', 'Days left of that promotion', 1],
 ];
@@ -91,7 +92,7 @@ export const rules = () => file('rules.json').then(json => json.rules);
  * @param {object}  [host.logicTapcraft]  the host's engine (createLogicTapcraft), with its own rules. Unless given, one
  *                                     over this module's rules.json, with no backend
  * @param {object[]} [host.rules]       the rule definitions that engine reads, for the dashboard's and Closing's answers.
- *                                     Unless given, this module's rules.json
+ *                                     Unless given, this module's rules.json. The sales manager's own limit is changed in them
  * @param {function} [host.onResult]   ({ result, sources, moment }) => void, after each evaluation: moment is what ran
  *                                     it, 'pick', 'save' or 'handoff'; null once Tapcraft is
  *                                     switched on or off, which starts again from no lender
@@ -112,7 +113,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
     const desk = createDesk({ application: records.application[def.page.application], lenders: records.lender, batteries: records.battery, settings, now });
     const { application, lenders, batteries, fees } = desk;
     const people = records.person;   // the company's staff directory: this application reads it, and never changes it
-    const state = { person: def.page.user, tab: 'loan', editing: false, lender: null, asked: null, open: null, tap: true, sent: null, view: 'application', agent: def.page.user };
+    const state = { person: def.page.user, tab: 'loan', editing: false, lender: null, asked: null, stopped: null, open: null, tap: true, sent: null, view: 'application', agent: def.page.user };
     const person = () => ({ ...people[state.person], manages: settings.manages_lenders.includes(state.person) });
 
     const doc = el.ownerDocument;
@@ -120,6 +121,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
     const template = doc.createElement('template');
     template.innerHTML = markup;
     el.replaceChildren(template.content.cloneNode(true));
+    const waitRule = set.find(rule => rule?.sequence === sample.waiting);   // the one rule the sales manager sets
     const $ = (id) => el.querySelector(`#${id}`);
     const root = el.querySelector('.sol');
 
@@ -174,7 +176,8 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
                 answer('Contact', borrower.name || 'No name', borrower.street || 'No street address', borrower.phone.trim() || 'No phone number', borrower.email || 'No email'),
                 answer('Credit and income', `${borrower.credit_score || 'No'} credit score`,
                     `${desk.debtToIncome(state.lender)}% debt-to-income ${state.lender ? 'with' : 'before'} this loan`,
-                    `${money(borrower.monthly_income)} a month in, ${money(borrower.monthly_debts)} of it owed`),
+                    `${money(borrower.monthly_income)} a month in, ${money(borrower.monthly_debts)} of it owed`,
+                    borrower.job_confirmed_by.trim() ? `Job confirmed by ${borrower.job_confirmed_by.trim()}` : 'Job not confirmed yet'),
             ];
         },
         home: () => [answer('Home', application.borrower.street || 'No street address', placeName(application.home), OWNS[application.home.owns]), answer('Tax appraisal', ...taxAppraisal()), answer('Home equity', ...equity()), answer('Certified appraisal', ...certified())],
@@ -257,7 +260,8 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         const two = (big, small) => make('td', {}, big === null ? null : [make('strong', {}, big), make('br')], hint(small));
         return [
             make('td', {}, pick),
-            make('th', { scope: 'row' }, name),
+            // The last stop, by the lender it was about, until the next try: a rule's doing, so it wears the badge.
+            make('th', { scope: 'row' }, name, id === state.stopped ? tapcraftBadge(doc, 'stopped this pick', 'p') : null),
             two(money(l.left_this_month), 'left this month'),
             two(`${money(desk.payment(id))} a month`, desk.offer(id)),
             two(money(desk.total(id) * l.highest_fee / 100), `up to ${l.highest_fee}% of the loan`),
@@ -313,12 +317,14 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         if (!state.sent) return [];
         const { by, checked, result, sources } = state.sent;
         const messages = createMessages(doc, () => sources);
+        const ruleLine = createRuleLines(doc, { data: () => sources, rules: set });
         const lines = noticeLines(result);
         const stops = lines.filter(line => line.kind === 'stopped');
         const others = lines.filter(line => line.kind !== 'stopped');
         const step = (days, what, says, found = [], stopped = false) => make('li', { class: stopped ? 'is-stopped' : false }, hint(day(desk.dayAfter(days))),
             make('p', {}, make('strong', {}, what)), make('p', {}, says),
-            found.length ? make('ul', {}, found.map(({ text }) => { const li = make('li'); li.append(messages.render(text)); return li; })) : null);
+            // With Tapcraft on, its rules found these; off, they stand in for a person at Closing, so nothing is marked as theirs.
+            found.length ? make('ul', {}, found.map((line) => { if (checked) return ruleLine(line, result); const li = make('li'); li.append(messages.render(line.text)); return li; })) : null);
         const things = (n, more) => `${n} ${n === 1 ? 'thing is' : 'things are'} missing${more ? `, and ${more} more ${more === 1 ? 'is' : 'are'} worth a look` : ''}`;
         if (stops.length) {
             return [step(0, `${by} hands it over`, `${things(stops.length, others.length)}. Nobody notices.`, [], true),
@@ -327,7 +333,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         }
         const these = others.length === 1 ? 'this' : 'these';
         const known = checked ? `Sales already knew of ${these}, and so does Closing:` : `Nobody had mentioned ${these}:`;
-        return [step(0, `${by} hands it over`, checked ? 'The checklist found nothing missing.' : 'Nobody checked it. Nothing is missing, this time.'),
+        return [step(0, `${by} hands it over`, checked ? [tapcraftBadge(doc, 'checked this'), ' The checklist found nothing missing.'] : 'Nobody checked it. Nothing is missing, this time.'),
             step(3, 'Closing draws up the contract', `Nothing holds it up. They collect what the lender's approval depends on, then set the signing.${others.length ? ` ${known}` : ''}`, others)];
     }
 
@@ -355,7 +361,9 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         $('sol-back').hidden = !me.manages || boss;
         for (const id of ['sol-back-to', 'sol-dash-title']) $(id).textContent = `${me.name}'s Dashboard`;
         $('sol-dashboard').hidden = !boss;
+        $('sol-form-name').hidden = boss;   // the dashboard is no application
         $('sol-record').hidden = boss;
+        $('sol-status').textContent = state.sent ? 'Handed to Closing' : 'In Progress';
         $('sol-name').textContent = borrower.name || 'No name';
         $('sol-reach').textContent = [borrower.street || 'no street address', borrower.phone.trim() || 'no phone number', borrower.email || 'no email'].join(' · ');
         $('sol-amount').textContent = money(desk.total(id));
@@ -419,7 +427,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         ask: (id, who, to) => quiet.evaluate(def.tap.type, def.tap.area, sourcesWith(id, who, to)),
     });
     let shown = {};
-    const showEvaluation = createEvaluationNotice({ within: root, data: () => shown });
+    const showEvaluation = createEvaluationNotice({ within: root, data: () => shown, rules: set });
     let latest = 0;
 
     /** The Tap Rules over the application as it stands and this lender: their result, or null when a newer run has replaced it. */
@@ -458,12 +466,14 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
     async function pickLender(id) {
         state.asked = id;
         state.sent = null;
+        state.stopped = null;
         const checked = state.tap;   // as it was when picked: it may be switched while the rules run
         const result = checked ? await runRules(id, 'pick') : null;
         if (checked && !result) return;
         const stopped = result?.success === false;
         const kept = stopped ? state.lender : null;   // a stop leaves the one picked before it, and a save is then about that one
         if (!stopped) state.lender = id;
+        else state.stopped = id;
         state.asked = kept ?? id;
         show();
         say();
@@ -482,6 +492,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
      */
     async function savedApplication() {
         state.sent = null;
+        state.stopped = null;
         show();
         if (!state.tap) return;
         const id = state.asked;
@@ -490,6 +501,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         const stopped = !result.success;
         const lost = stopped && state.lender !== null;
         if (lost) state.lender = null;
+        if (stopped) state.stopped = id;   // null when no lender was asked for
         show();
         say();
         const name = lenders[id]?.name;
@@ -504,7 +516,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         // With no lender asked for, the intro has said why a lender's settings can't be checked: Behind the scenes names each check.
         const told = id ? result : withoutLenderChecks(result);
         const lenderNext = !stopped && !state.lender && state.tab !== 'loan' ? toTheLenders(id) : [];
-        await showEvaluation(told, { title, intro, close: stopped ? 'Close' : 'OK', actions: [...lenderNext, ...toTheRules(told)] });
+        await showEvaluation(told, { title, intro, did: lost ? 'took the lender off' : 'checked this', close: stopped ? 'Close' : 'OK', actions: [...lenderNext, ...toTheRules(told)] });
     }
 
     /**
@@ -541,6 +553,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         state.lender = null;
         state.asked = null;
         state.sent = null;
+        state.stopped = null;
         before = { total: desk.total(), lender: null };
         $('sol-said').textContent = '';
         onResult(null);
@@ -585,6 +598,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
     function changeLender(id, { name, value, checked, dataset }) {
         const l = lenders[id];
         state.sent = null;
+        state.stopped = null;
         if (name === 'standard') l.appraisal_standard = { ...settings.appraisal_standards.find(s => s.name === value) };
         else if (name === 'lends_in') l.lends_in = settings.places.map(p => p.state).filter(s => (s === dataset.state ? checked : l.lends_in.includes(s)));
         else {
@@ -597,11 +611,15 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
         const { id, name, type, value, checked, dataset } = target;
         if (id === 'sol-person') {
             state.person = value;
+            state.stopped = null;   // it was the other person's pick
             state.editing = false;
             const { manages } = person();
             state.view = manages ? 'dashboard' : 'application';
             if (!manages) state.agent = value;
             showSettings();
+        } else if (id === 'sol-wait-limit') {
+            if (!waitRule || !/^\d{1,4}$/.test(value)) return;   // half typed, or no number of days: the rule stays as it was
+            waitRule.criteria = [Number(value)];
         } else if (id === 'sol-place') {
             const { state: inState, county } = settings.places.find(p => placeName(p) === value);
             Object.assign(application.home, { state: inState, county });
@@ -663,6 +681,7 @@ export async function mount(el, { data = null, now = () => new Date(), logicTapc
 
     // The page as it opens: the choices filled in, each box holding what the application holds.
 
+    $('sol-wait-limit').value = waitRule?.criteria[0] ?? '';
     $('sol-person').append(...Object.entries(people).map(([key, p]) => option(key, `${p.name}, ${p.title}`)));
     $('sol-person').value = state.person;
     $('sol-place').append(...settings.places.map(p => option(placeName(p))));

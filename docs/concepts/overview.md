@@ -2,9 +2,9 @@
 <!-- summary: What Tapcraft is, its two packages, what it is for, what sets it apart, who does what, its principles, the two ports -->
 # Logic Tapcraft — Overview
 
-_Last updated: 2026-12-28 22:55:33 CST_
+_Last updated: 2026-12-29 22:28:28 CST_
 
-Tap any execution path once; then change its rules without a release: what they read, what they decide, what they set in motion.
+**Nothing stays the same. That's why we have a job.** Tap your code once, where something gets decided. From then on, what gets checked there is a list you can read, test, count and change.
 
 **You bring the words. Tapcraft brings the structure.** Logic is logic, whatever language your software is written in. Tapcraft gives you
 one way to write down what must be true, and turns it into control over your business.
@@ -22,13 +22,13 @@ Its rules run in sequence, a rule's sub-rules only when it holds, each reading t
 supplied; together they reach one verdict, block, warn or proceed, with the reactions that follow, on
 the page or in a handler of the host's on the server, which can reach any system the host connects.
 
-![The demo, Acme Solar's loan application: Luis, a sales agent, has just picked First Westmark Bank for Rosa Whitaker's $42,000 loan. Tapcraft's answer is up: First Westmark Bank can't be picked yet, and the application still needs the borrower's phone number and a certified appraisal, each a link to its place on the page.](../images/demo-form.png)
+![The demo, Acme Solar's loan application: Luis, a sales agent, has just picked First Westmark Bank for Rosa Whitaker's $42,000 loan. Tapcraft's answer is up, under a purple badge, Logic Tapcraft stopped this: First Westmark Bank can't be picked yet, and the application still needs someone at the borrower's work to confirm the job, and a certified appraisal, each a link to its place on the page, with the rule that asks for it under it.](../images/demo-form.png)
 
 *The demo that ships: the application is the app's, the list is the rules'. Everything still needed, at once, by that lender's own settings.*
 
 **Why it exists.** What a point in a running process should accept changes more often than the code
-around it. IT taps the point once; after that a rule is added, changed or switched off as configuration, tried
-against cases first, with no release. The core is one package (both engines, the Rule Editor, templates, samples and
+around it: a discount for paying by ACH, but only in Texas, and next month Ohio. IT taps the point once; after that a rule is added, changed
+or switched off as configuration, tried against cases first, and the code stays as it is. The core is one package (both engines, the Rule Editor, templates, samples and
 documentation) that runs inside the host's own application, not a hosted service. Each tap does one bounded
 job: [when not to use Logic Tapcraft](when-not-to-use.md).
 
@@ -40,7 +40,7 @@ job: [when not to use Logic Tapcraft](when-not-to-use.md).
 
 ## What it is for
 
-**You may already have one of these. Tap it, and its rules can change without waiting for a release.**
+**You may already have one of these. Tap it, and its rules can change without touching the code.**
 
 | You already have | Now a rule on it can ask | Ready to tap |
 |---|---|---|
@@ -113,7 +113,7 @@ holds, never waited for ([scripts](../reference/reactions.md#scripts)).
 |---|---|
 | **The answer explains itself** | Every result lists each rule's outcome (`evaluations`) and names the rule that decided (`conclusion_by`); a rule that could not be evaluated is named in `engine_error`, never silent ([results](../reference/results-and-failure-semantics.md)). In the browser, the [DevLogger](../guides/dev-logger.md) shows the run step by step |
 | **An editor and a place to practise** | The [Rule Editor](../guides/rule-manager.md), starter code the host takes and adapts, and the [Practice Lane](../guides/practice-lane.md), where an author imports a copy of a rule, runs it in both engines on data of their own, and exports it back |
-| **Two engines, one verdict** | PHP on the server and JavaScript in the browser, one package, reading every value alike and refusing a malformed rule in the same words ([two engines, one verdict](two-engines.md)) |
+| **Two engines, one verdict** | PHP on the server, JavaScript in the browser or [on Node](../getting-started/node.md), one package, reading every value alike and refusing a malformed rule in the same words ([two engines, one verdict](two-engines.md)) |
 
 Rule authors edit bounded rules at the checkpoints IT has wired, on the data IT supplies. They do not
 write arbitrary logic: that stays code.
@@ -171,6 +171,9 @@ words, and both pass one shared set of cases before every release: [two engines,
 **Take what you need.** Either port works on its own: the JS engine needs no PHP or database. The
 MySQL rule store, the HTTP controllers and the Rule Editor are optional extras for a PHP host; nothing
 in them runs or is served unless the host mounts it.
+
+**Working in Python?** Your model's answers can be a data source, your code can ask over HTTP, and there is a contract for an engine of your own:
+[Tapcraft and Python](../guides/python.md), [the engine contract](../reference/engine-contract.md).
 
 ## Next
 

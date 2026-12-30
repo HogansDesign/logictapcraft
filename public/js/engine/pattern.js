@@ -2,253 +2,220 @@
 // Copyright 2026 James F. Hogan, Jr.
 
 /**
- * The regex syntax both ports share. A `regex` pattern is matched by JavaScript's engine (with its u
- * flag) here and by PCRE on the server; the two read the same pattern alike only inside this syntax,
- * so a pattern outside it is refused when its rule is read, in both ports, with the same words.
- * Mirrors the PHP port's Services/Pattern (which also rewrites `.` and `\s` for PCRE).
+ * The `regex` operator's patterns: the syntax both ports share, and the matching. Both ports read a pattern with this
+ * parser and match it with this matcher, never with the language's own, so they answer alike and no pattern can run away.
+ * Mirrors the PHP port's Services/Pattern.
  *
  * Shared: literal characters, `.`, `^`, `$`, `|`; the escapes `\d \D \w \W \s \S \b \B \n \r \t` and
  * `\` before `^ $ \ . * + ? ( ) [ ] { } | /`; classes `[a-z]`, `[^…]`; groups `(…)`, `(?:…)`, `(?=…)`,
- * `(?!…)`; quantifiers `* + ? {n} {n,} {n,m}`, each optionally lazy, a count at most 65535 (PCRE's
- * limit). `\S`, `\D` and `\W` are refused inside a class. `\d`, `\w` and `\b` are ASCII, as they are here.
+ * `(?!…)`; quantifiers `* + ? {n} {n,} {n,m}`, each optionally lazy, a count at most 65535. `\S`, `\D` and `\W` are
+ * refused inside a class. `\d`, `\w` and `\b` are ASCII. Each means what it means to JavaScript, with its u flag. A pattern
+ * outside this is refused when its rule is read, in both ports, with the same words.
  *
- * A repeated group with a variable quantifier inside, such as `(a+)+`, is refused: it can take a
- * matcher exponentially long. So is one with alternatives inside, which may overlap, such as `(a|aa)+`
- * or `(a|b){2}`: repeat a class for one of several characters, `[ab]+`. A quantifier repeats when it is `*`, `+`, `{n,}` or a count above 1
- * (`{2}`, `{1,5}`); it is variable when it is `*`, `+`, `?`, `{n,}` or `{n,m}` with m above n.
- * So are two unbounded repeats (`*`, `+`, `{n,}`), each of a single character (a literal, an escape, `.`, a
- * class) or of a group (as every character the group can match), that can match the same character, when
- * everything between them can match a character both can, as in `.*.*`, `\d*\d+`, `.*@.*`, `a+[ab]a+`, `.*a?.*`
- * or `(ab)*(ab)*`: each takes a share of the text, and a failing match tries every share. Something between
- * them with no character that both can match keeps them apart: `\d+-\d+`, `[^@]*@.*`, `[^@]+\.[a-z]+`. What can be left
- * out between them (`a?`, `(x)*`) keeps nothing apart. The check sees through groups and lookaheads:
- * `(.*)(.*)` and `\d*(?:x|\d+)` are refused too. The rule is the strictest both ports keep alike: it
- * refuses some patterns that would run fast, so that both reach the same verdict on the rest. A value is
- * matched only up to PATTERN_VALUE_MAX characters. A pattern is at most 500 characters.
+ * **Why our own matcher.** The languages' matchers try one way through the text, and go back to try another when it fails.
+ * Some patterns have more ways than could ever be tried, and no look at a pattern's shape finds them all. This one never
+ * goes back. It asks each piece of the pattern once, last piece first: of all the places in the text, from which can you
+ * start and end where the rest can carry on? Each answer is one pass over the text, whatever the counts, so a match costs
+ * at most the pattern's pieces times the text's characters: 500 and 10000 at most.
+ *
+ * A repeated group with a variable quantifier inside, `(a+)+`, or with alternatives inside, `(a|aa)+`, is refused: what is
+ * left always has one length, which is what lets a repeat be answered in one pass. A quantifier repeats when it is `*`, `+`,
+ * `{n,}` or a count above 1; it is variable when it is `*`, `+`, `?`, `{n,}` or `{n,m}` with m above n.
  */
 const SYNTAX = '^$\\.*+?()[]{}|/';
 const COUNT_MAX = 65535;
 
-/** The characters \s, \d, \w and . match (as code point ranges), for the side-by-side check. Pattern's SET_*. */
+/** The characters \s, \d, \w and (left out) . match, as code point ranges. Pattern's SET_*. */
 const SET_SPACES = [[9, 13], [32, 32], [0xA0, 0xA0], [0x1680, 0x1680], [0x2000, 0x200A], [0x2028, 0x2029], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000], [0xFEFF, 0xFEFF]];
 const SET_DIGITS = [[48, 57]];
 const SET_WORD = [[48, 57], [65, 90], [95, 95], [97, 122]];
 const SET_LINE_ENDS = [[10, 10], [13, 13], [0x2028, 0x2029]];
-/** The refusal of alternatives in a repeated group, which may overlap and take a matcher exponentially long. Pattern::ALTERNATIVES. */
+/** The two refusals of a repeated group whose length can vary. Pattern::ALTERNATIVES, Pattern::VARIABLE. */
 const ALTERNATIVES = 'a repeated group with alternatives inside, as in (a|aa)+ (for one of several characters, repeat a class: [ab]+)';
-/** The longest value a pattern is matched against, in characters: past it the rule drops out, never hangs. Pattern::VALUE_MAX. */
+const VARIABLE = 'a repeated group with a variable quantifier inside, as in (a+)+';
+/** The longest value a pattern is matched against, in characters: past it the rule drops out. Pattern::VALUE_MAX. */
 export const PATTERN_VALUE_MAX = 10000;
-const SIDE_BY_SIDE = 'two unbounded repeats that can match the same text, nothing between them keeping them apart, as in .*.* or .*@.* (leave the character out of the first: [^@]*@.*)';
-
-/** Whether two character sets share a character: { neg, r }, the ranges r, or every character but them when neg. */
-function overlap(a, b) {
-    if (a.neg && b.neg) return true;
-    if (!a.neg && !b.neg) return a.r.some(([lo, hi]) => b.r.some(([lo2, hi2]) => lo <= hi2 && lo2 <= hi));
-    // One leaves out its ranges: they share a character when the other lists one outside them.
-    const [out, inside] = a.neg ? [a.r, b.r] : [b.r, a.r];
-    const sorted = [...out].sort((x, y) => x[0] - y[0]);
-    return inside.some(([lo, hi]) => {
-        let at = lo;
-        for (const [olo, ohi] of sorted) if (olo <= at && at <= ohi) at = ohi + 1;
-        return at <= hi;
-    });
-}
-
-/** The code point ranges in both a and b. */
-function intersect(a, b) {
-    const both = [];
-    for (const [lo, hi] of a) {
-        for (const [lo2, hi2] of b) if (Math.max(lo, lo2) <= Math.min(hi, hi2)) both.push([Math.max(lo, lo2), Math.min(hi, hi2)]);
-    }
-    return both;
-}
-
-/** The code point ranges in a and not in b. */
-function subtract(a, b) {
-    let left = a;
-    for (const [blo, bhi] of b) {
-        left = left.flatMap(([lo, hi]) => [[lo, Math.min(hi, blo - 1)], [Math.max(lo, bhi + 1), hi]].filter(([l, h]) => l <= h));
-    }
-    return left;
-}
-
-/** The characters set a or set b matches. Pattern::union(). */
-function union(a, b) {
-    if (!a.neg && !b.neg) return { neg: false, r: [...a.r, ...b.r] };
-    if (a.neg && b.neg) return { neg: true, r: intersect(a.r, b.r) };
-    return a.neg ? { neg: true, r: subtract(a.r, b.r) } : { neg: true, r: subtract(b.r, a.r) };
-}
-
-/** The characters set a and set b both match: all but those either leaves out. Pattern::shared(). */
-function shared(a, b) {
-    const { neg, r } = union({ neg: !a.neg, r: a.r }, { neg: !b.neg, r: b.r });
-    return { neg: !neg, r };
-}
-
-/** Each item once, items alike by their JSON. */
-const unique = (items) => [...new Map(items.map((item) => [JSON.stringify(item), item])).values()];
-
-/**
- * The unbounded runs still open after a single character of the set: each that can match one of its characters,
- * those it can added to what lies between it and the next. Pattern::passOver().
- */
-const passOver = (runs, set) => unique(runs.filter((r) => overlap(r.set, set))
-    .map((r) => ({ set: r.set, between: unique([...r.between, shared(r.set, set)]) })));
-
 /** The longest pattern, in characters: a pattern is typed by an author, never generated. Pattern::LENGTH_MAX. */
 export const PATTERN_LENGTH_MAX = 500;
 
 /** What in the pattern is outside the shared syntax, or null when it is all inside. */
-export function patternProblem(pattern) {
+export const patternProblem = (pattern) => parse(pattern)[0];
+
+/** Whether the whole value matches the pattern, which is inside the shared syntax (patternProblem() found nothing). */
+export function patternMatches(pattern, value) {
+    const text = Array.from(value, (ch) => ch.codePointAt(0));
+    const end = new Uint8Array(text.length + 1);
+    end[text.length] = 1;
+    return startsOfAny(parse(pattern)[1], end, text)[0] === 1;
+}
+
+/**
+ * The pattern read: [problem, its ways]. The ways are a list of alternatives, each a list of pieces:
+ *   { is: 'set', neg, r, length }         one character, in the ranges r (or in none of them, neg)
+ *   { is: 'at', what, length }            ^ $ b B: a place, no character
+ *   { is: 'look', not, ways, length }     a lookahead
+ *   { is: 'group', ways, length }
+ *   { is: 'repeat', of, low, high, length }
+ * A length is how many characters the piece takes; it means something only where it cannot vary, inside a repeat.
+ */
+function parse(pattern) {
     const c = Array.from(pattern);
     const n = c.length;
-    if (n > PATTERN_LENGTH_MAX) return `a pattern of ${n} characters (at most ${PATTERN_LENGTH_MAX})`;
-    // A stack of open groups: { lookahead, variable: a variable quantifier is inside, alternatives: a |
-    // is inside, entry: the runs just before the group, ends: the runs that end its alternatives so far,
-    // chars: every character it can match so far, or null }.
-    const groups = [];
-    let atom = false;    // whether a quantifier may follow
-    let closed = null;   // the group the atom is, when it is one just closed
-    let set = null;      // the characters the atom matches, when it is a single character
-    // The unbounded single-character runs still open: each {set, between}, its characters and, of each thing
-    // read since it, the characters it can match too (some of each, or it would be closed). A run that can be
-    // left out keeps those before it open.
-    let run = [];        // the runs open after the last element
-    let before = [];     // the same, before the element being read
-    // A single character of the set read: it closes the runs that can match none of it, and every open group can match it.
-    const read = (charSet) => {
-        set = charSet;
-        run = passOver(before, charSet);
-        for (const group of groups) group.chars = group.chars === null ? charSet : union(group.chars, charSet);
+    if (n > PATTERN_LENGTH_MAX) return [`a pattern of ${n} characters (at most ${PATTERN_LENGTH_MAX})`, []];
+    // The groups open here, the whole pattern first: the piece each becomes, whether a variable quantifier or a | is
+    // inside it, and its ways so far.
+    const open = [{ piece: null, variable: false, alternatives: false, ways: [[]] }];
+    let last = null;   // the piece a quantifier may follow, and its group when it is one
+    const add = (piece, group = null) => {
+        open.at(-1).ways.at(-1).push(piece);
+        last = { piece, group };
     };
+    const place = (piece) => { add(piece); last = null; };
+    const character = (cp) => add({ is: 'set', neg: false, r: [[cp, cp]], length: 1 });
     for (let i = 0; i < n; i++) {
         const ch = c[i];
-        // A new element: the one before it is now the one before.
-        if (!['*', '+', '?', '{'].includes(ch)) [before, run, set] = [run, [], null];
         switch (ch) {
             case '\\': {
-                const next = c[i + 1];
-                if (next === undefined) return 'a trailing backslash';
-                i++;
-                if (next === 'b' || next === 'B') {
-                    atom = false;
-                    run = before;  // it matches no character
-                } else if ('dDwWsS'.includes(next)) {
-                    atom = true;
-                    read({ neg: next === next.toUpperCase(), r: { d: SET_DIGITS, w: SET_WORD, s: SET_SPACES }[next.toLowerCase()] });
-                } else if ('nrt'.includes(next) || SYNTAX.includes(next)) {
-                    atom = true;
-                    const cp = { n: 10, r: 13, t: 9 }[next] ?? next.codePointAt(0);
-                    read({ neg: false, r: [[cp, cp]] });
-                } else return `the escape \\${next}`;
+                const next = c[++i];
+                if (next === undefined) return ['a trailing backslash', []];
+                if (next === 'b' || next === 'B') place({ is: 'at', what: next, length: 0 });
+                else if ('dDwWsS'.includes(next)) {
+                    add({ is: 'set', neg: next === next.toUpperCase(), r: { d: SET_DIGITS, w: SET_WORD, s: SET_SPACES }[next.toLowerCase()], length: 1 });
+                } else if ('nrt'.includes(next) || SYNTAX.includes(next)) character({ n: 10, r: 13, t: 9 }[next] ?? next.codePointAt(0));
+                else return [`the escape \\${next}`, []];
                 break;
             }
             case '.':
-                atom = true;
-                read({ neg: true, r: SET_LINE_ENDS });
+                add({ is: 'set', neg: true, r: SET_LINE_ENDS, length: 1 });
                 break;
             case '[': {
-                const [problem, end, classSet] = scanClass(c, i);
-                if (problem !== null) return problem;
+                const [problem, end, set] = scanClass(c, i);
+                if (problem !== null) return [problem, []];
                 i = end;
-                atom = true;
-                read(classSet);
+                add({ is: 'set', ...set, length: 1 });
                 break;
             }
-            case '(':
+            case '(': {
+                let piece = { is: 'group' };
                 if (c[i + 1] === '?') {
                     const kind = c[i + 2] ?? '';
-                    if (![':', '=', '!'].includes(kind)) return `the group (?${kind}`;
-                    groups.push({ lookahead: kind !== ':', variable: false, alternatives: false, entry: before, ends: [], chars: null });
+                    if (![':', '=', '!'].includes(kind)) return [`the group (?${kind}`, []];
+                    if (kind !== ':') piece = { is: 'look', not: kind === '!' };
                     i += 2;
-                } else {
-                    groups.push({ lookahead: false, variable: false, alternatives: false, entry: before, ends: [], chars: null });
                 }
-                // A group's first element follows what came before the group; a lookahead's reads ahead.
-                if (!groups.at(-1).lookahead) run = before;
-                atom = false;
-                closed = null;
+                open.push({ piece, variable: false, alternatives: false, ways: [[]] });
+                last = null;
                 break;
+            }
             case ')': {
-                if (groups.length === 0) return 'an unmatched )';
-                const group = groups.pop();
-                atom = !group.lookahead;
-                closed = group;
-                // What follows a group follows each of its alternatives; a lookahead consumes nothing.
-                run = group.lookahead ? group.entry : unique([...group.ends, ...before]);
-                continue;
+                if (open.length === 1) return ['an unmatched )', []];
+                const group = open.pop();
+                const piece = { ...group.piece, ways: group.ways, length: 0 };
+                if (piece.is === 'look') place(piece);
+                else {
+                    piece.length = group.ways[0].reduce((sum, inside) => sum + inside.length, 0);
+                    add(piece, group);
+                }
+                break;
             }
             case '*':
             case '+':
             case '?':
             case '{': {
-                let repeats = ch !== '?';
-                let variable = true;
-                let unbounded = ch === '*' || ch === '+';
-                let least = ch === '+' ? 1 : 0;
+                let [low, high] = { '*': [0, Infinity], '+': [1, Infinity], '?': [0, 1] }[ch] ?? [0, 0];
                 if (ch === '{') {
                     const m = /^\{(\d+)(,(\d*))?\}/.exec(c.slice(i, i + 24).join(''));
-                    if (m === null) return "a { that doesn't start a count {3}, {2,} or {2,5}";
-                    const low = Number(m[1]);
-                    const high = m[2] === undefined ? low : (m[3] === '' ? Infinity : Number(m[3]));
-                    if (low > COUNT_MAX || (high !== Infinity && high > COUNT_MAX)) return `the count ${m[0]} (at most ${COUNT_MAX})`;
-                    if (high < low) return `the count ${m[0]}`;
-                    least = low;
-                    repeats = high > 1;
-                    variable = high > low;
-                    unbounded = high === Infinity;
+                    if (m === null) return ["a { that doesn't start a count {3}, {2,} or {2,5}", []];
+                    low = Number(m[1]);
+                    high = m[2] === undefined ? low : (m[3] === '' ? Infinity : Number(m[3]));
+                    if (low > COUNT_MAX || (high !== Infinity && high > COUNT_MAX)) return [`the count ${m[0]} (at most ${COUNT_MAX})`, []];
+                    if (high < low) return [`the count ${m[0]}`, []];
                     i += m[0].length - 1;
                 }
-                if (!atom) return 'a quantifier with nothing to repeat';
-                if (repeats && closed !== null && closed.variable) return 'a repeated group with a variable quantifier inside, as in (a+)+';
-                if (repeats && closed !== null && closed.alternatives) return ALTERNATIVES;
-                // The repeat: a single character, or a group as every character it can match; the runs open before it.
-                const repeat = closed === null ? set : closed.chars;
-                const open = closed === null ? before : closed.entry;
-                if (unbounded && repeat !== null && open.some((r) => overlap(r.set, repeat) && r.between.every((b) => overlap(repeat, b)))) return SIDE_BY_SIDE;
-                // Left out, the element closes no run; repeated without bound, it opens one. A quantifier on a
-                // group keeps the runs the group ends with, and those before it when it can be left out.
-                if (closed === null) {
-                    if (least === 0) run = before;
-                    if (unbounded && set !== null) run = unique([...run, { set, between: [] }]);
-                } else {
-                    if (unbounded && repeat !== null) run = unique([...run, { set: repeat, between: [] }]);
-                    if (least === 0) run = unique([...run, ...closed.entry]);
-                }
-                if (variable) for (const group of groups) group.variable = true;
-                if (c[i + 1] === '?') i++;
-                atom = false;
+                if (last === null) return ['a quantifier with nothing to repeat', []];
+                if (high > 1 && last.group?.variable) return [VARIABLE, []];
+                if (high > 1 && last.group?.alternatives) return [ALTERNATIVES, []];
+                open.at(-1).ways.at(-1).splice(-1, 1, { is: 'repeat', of: last.piece, low, high, length: low * last.piece.length });
+                if (high > low) for (const group of open) group.variable = true;
+                if (c[i + 1] === '?') i++;   // lazy: which way is tried first, and here every way is
+                last = null;
                 break;
             }
             case ']':
             case '}':
-                return `a lone ${ch}`;
-            case '|': {
-                atom = false;
-                // Every group open here holds alternatives: repeated, any of them may overlap.
-                for (const open of groups) open.alternatives = true;
-                // The next alternative starts where its group did.
-                const group = groups.at(-1);
-                if (group !== undefined && !group.lookahead) {
-                    group.ends.push(...before);
-                    run = group.entry;
-                }
+                return [`a lone ${ch}`, []];
+            case '|':
+                for (const group of open) group.alternatives = true;
+                open.at(-1).ways.push([]);
+                last = null;
                 break;
-            }
             case '^':
             case '$':
-                atom = false;
-                run = before;  // it matches no character
+                place({ is: 'at', what: ch, length: 0 });
                 break;
-            default: {
-                atom = true;
-                const cp = ch.codePointAt(0);
-                read({ neg: false, r: [[cp, cp]] });
-            }
+            default:
+                character(ch.codePointAt(0));
         }
-        closed = null;
     }
-    return groups.length > 0 ? 'an unclosed (' : null;
+    return open.length > 1 ? ['an unclosed (', []] : [null, open[0].ways];
+}
+
+/** Whether a set holds the character. */
+const holds = (set, cp) => set.r.some(([low, high]) => low <= cp && cp <= high) !== set.neg;
+
+/**
+ * The places in the text from which one of the ways can start and end at a place in `ends`. A list of places is a flag
+ * for each, 0 before the first character to text.length after the last.
+ */
+function startsOfAny(ways, ends, text) {
+    const starts = ways.map((way) => way.reduceRight((to, piece) => startsOf(piece, to, text), ends));
+    return starts.length === 1 ? starts[0] : ends.map((_, i) => (starts.some((from) => from[i]) ? 1 : 0));
+}
+
+/** The places from which the piece can start and end at a place in `ends`: one pass over the text. */
+function startsOf(piece, ends, text) {
+    const n = text.length;
+    switch (piece.is) {
+        case 'set':
+            return ends.map((_, i) => (i < n && ends[i + 1] && holds(piece, text[i]) ? 1 : 0));
+        case 'group':
+            return startsOfAny(piece.ways, ends, text);
+        case 'look': {
+            const ahead = startsOfAny(piece.ways, new Uint8Array(n + 1).fill(1), text);
+            return ends.map((to, i) => (to && (ahead[i] === 1) !== piece.not ? 1 : 0));
+        }
+        case 'at': {
+            const word = (i) => i >= 0 && i < n && holds({ neg: false, r: SET_WORD }, text[i]);
+            const here = { '^': (i) => i === 0, $: (i) => i === n, b: (i) => word(i - 1) !== word(i), B: (i) => word(i - 1) === word(i) }[piece.what];
+            return ends.map((to, i) => (to && here(i) ? 1 : 0));
+        }
+        default:
+            return startsOfRepeat(piece, ends, text);
+    }
+}
+
+function startsOfRepeat({ of, low, high }, ends, text) {
+    if (high === 0) return ends;
+    if (high === 1) {
+        const once = startsOf(of, ends, text);
+        return low === 1 ? once : ends.map((to, i) => to | once[i]);
+    }
+    // What repeats has one length, so where it starts says where it ends, and steps of that length are all there is.
+    const n = text.length;
+    const step = of.length;
+    const starts = startsOf(of, new Uint8Array(n + 1).fill(1), text);
+    if (step === 0) return low === 0 ? ends : ends.map((to, i) => to & starts[i]);
+    const fits = new Float64Array(n + 1);     // how many repeats, one after another, start here
+    const nearest = new Float64Array(n + 1);  // how many steps from here to the nearest place in ends
+    const found = new Uint8Array(n + 1);
+    for (let i = n; i >= 0; i--) {
+        fits[i] = starts[i] ? 1 + fits[i + step] : 0;
+        nearest[i] = ends[i] ? 0 : (i + step <= n ? 1 + nearest[i + step] : Infinity);
+        if (fits[i] < low) continue;
+        const count = low + nearest[i + low * step];   // the fewest repeats that end at a place in ends
+        if (count <= high && count <= fits[i]) found[i] = 1;
+    }
+    return found;
 }
 
 /** One class, from the [ at `at`: [problem, the index of its ], the characters it matches]. */

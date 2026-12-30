@@ -2,7 +2,7 @@
 <!-- summary: The Rule Editor as shipped: its features, deploying, export and import, sequences, validation on save -->
 # Rule Manager
 
-_Last updated: 2026-12-28 20:38:33 CST_
+_Last updated: 2026-12-29 21:50:08 CST_
 
 Rule Manager (the Rule Editor) is where rules are entered, changed, tried, switched on and retired.
 It ships in the package as starter code: an example to lift and shift into your own host (leave it in
@@ -16,7 +16,7 @@ of its own, is the same.
 > that run in users' browsers. Let only IT write `script` and `call` reactions
 > ([who writes reactions](../reference/reactions.md#who-writes-reactions)).
 
-![Rule Manager's list of the demo's rules, LTC_DEMO_LENDER_SELECTED · SOLAR_APPLICATION, in the order they run. Rule 1 reads: The contract carries a number to call the borrower on; it checks that application.borrower.phone has a value, marked RESTRICT. Under rule 2, on the county's tax appraisal, are two sub-rules, one marked RESTRICT and one WARN. Each rule and sub-rule has an on/off switch.](../images/rule-manager.png)
+![Rule Manager's list of the demo's rules, LTC_DEMO_LENDER_SELECTED · SOLAR_APPLICATION, in the order they run. Rule 1 reads: Over a price each lender sets, someone at the borrower's work confirms the job; it checks the price of the solar against the lender's own, and its one sub-rule, marked RESTRICT, checks that someone has confirmed the job. Under rule 2, on the county's tax appraisal, are two sub-rules, one marked RESTRICT and one WARN. Each rule and sub-rule has an on/off switch.](../images/rule-manager.png)
 
 *The demo's rules in the list. Each says what it is for, what it checks and what happens when it fails, and each has its own switch.*
 
@@ -68,8 +68,8 @@ Each asks first, says what was deployed, and changes no rule, so a rule in a res
 too. Deploy is hidden while you step through a rule's history: an earlier version on show is never what is
 deployed. Unsaved changes are never deployed: Deploy says so when the form holds some. A set no one deploys is
 read as saved once its time in the cache runs out (the config's `ttl`). With the rule cache off, neither
-button is shown, and every save is read by the next evaluation ([delivering rules › you decide when a
-rule is deployed](delivering-rules.md#you-decide-when-a-rule-is-deployed)).
+button is shown, and every save is read by the next evaluation (
+[delivering rules › you decide when a rule is deployed](delivering-rules.md#you-decide-when-a-rule-is-deployed)).
 
 ## Sequences
 
