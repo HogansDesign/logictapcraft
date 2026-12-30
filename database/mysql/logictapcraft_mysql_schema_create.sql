@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS `logictapcraft_rule_runs` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `type` varchar(64) NOT NULL COMMENT 'The tap''s type',
   `area` varchar(128) NOT NULL COMMENT 'The tap''s area',
-  `port` enum('php','js') NOT NULL COMMENT 'The engine that decided',
+  `port` varchar(20) NOT NULL COMMENT 'The engine that decided: php, js, or the name an engine of your own goes by',
   `success` tinyint NOT NULL COMMENT 'The result''s verdict: 1 passed, 0 blocked',
   `conclusion_by` decimal(6,3) DEFAULT NULL COMMENT 'The sequence that decided it (5, or a sub-rule''s 5.3); NULL when the set passed, or could not be evaluated at all',
   `elapsed_us` int unsigned NOT NULL COMMENT 'The whole evaluation in microseconds, its data sources'' loading included where the caller timed it',

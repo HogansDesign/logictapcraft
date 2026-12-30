@@ -123,7 +123,7 @@ export const VIEWS = [
     },
     {
         key: 'slowest', title: 'Slowest',
-        about: 'Rules ranked by their average time: a rule with its sub-rules, timed by the engine that ran it (PHP or JS), in this runtime. Fetching data is not in it. Met hard and slow is the first to refine.',
+        about: 'Rules ranked by their average time: a rule with its sub-rules, timed by the engine that ran it, in this runtime. Fetching data is not in it. Met hard and slow is the first to refine.',
         tone: 'slow',
         card: (report) => leader(report.slowest, (r) => ({ value: micros(r.avg_us), caption: `on average, the slowest: ${named(r)}` })),
         rows: (report) => report.slowest,

@@ -16,14 +16,17 @@ use LogicTapcraft\Models\Rule;
  * and never kept: a run holds no data, no message and no engine_error, only what the rules did. The times are never
  * part of the result: a result is the same every time its rules and data are, a time never is.
  *
- * The hits are computed from the result alone, the one place a result becomes hits; both engines' results are
+ * The hits are computed from the result alone, the one place a result becomes hits; every engine's results are
  * alike, so their hits are too. A result the engine could not evaluate at all (conclusion_by "engine") is no run:
- * neither engine records one.
+ * no engine records one.
  */
 final readonly class Run
 {
-    /** The engines that record. */
-    public const array PORTS = ['php', 'js'];
+    /**
+     * What an engine may call itself: php and js are ours; one built to the engine contract names itself (python, go), and
+     * the tables' port column holds exactly this.
+     */
+    public const string PORT = '/^[a-z][a-z0-9_-]{0,19}$/D';
 
     /** The most microseconds a time may hold: the columns' int unsigned (about 71 minutes). */
     public const int MOST_US = 4294967295;
@@ -40,7 +43,7 @@ final readonly class Run
     /**
      * @param string $type the tap's type
      * @param string $area the tap's area
-     * @param 'php'|'js' $port the engine that decided
+     * @param string $port the engine that decided: php, js, or the name an engine of the host's own goes by (PORT)
      * @param array<mixed> $result the evaluation's result, as returned (decoded as arrays: an object is read as nothing)
      * @param int $elapsedUs the whole evaluation, in whole microseconds (its data sources' loading included when the caller timed it)
      * @param array<int, int> $ruleElapsedUs each parent rule's sequence => its time with its sub-rules, in whole microseconds
@@ -59,8 +62,8 @@ final readonly class Run
                 throw new InvalidArgumentException("Invalid run $name: " . self::show($value) . " (text, 1 to $most characters)");
             }
         }
-        if (!in_array($port, self::PORTS, true)) {
-            throw new InvalidArgumentException('Invalid run port: ' . self::show($port) . ' (php or js)');
+        if (preg_match(self::PORT, $port) !== 1) {
+            throw new InvalidArgumentException('Invalid run port: ' . self::show($port) . ' (a lower-case letter, then lower-case letters, digits, _ or -, at most 20 characters)');
         }
         if (!is_bool($result['success'] ?? null) || !is_array($result['evaluations'] ?? null) || !array_is_list($result['evaluations'])) {
             throw new InvalidArgumentException('Invalid run result: it is not an evaluation\'s result (no success true or false, or no list of evaluations)');

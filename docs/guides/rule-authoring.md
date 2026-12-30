@@ -2,7 +2,7 @@
 <!-- summary: Does it belong in a rule, stating it, the syntax and its mistakes, silent ones too, severity, a test run -->
 # Rule Authoring
 
-_Last updated: 2026-12-28 20:38:33 CST_
+_Last updated: 2026-12-29 22:28:28 CST_
 
 This guide covers how to decide whether something belongs in a rule, how to state it as a
 rule in the rule's own syntax, and how to run it against data. Delivering the rule is covered in [delivering rules](delivering-rules.md). The engine's
@@ -22,7 +22,8 @@ wired area. It may:
 | Limit | Why |
 |---|---|
 | Change data beyond the workflow step it exists for | A rule checks, warns, blocks and annotates. A reaction may change data only when that change *is* the rule's purpose, and the description says so |
-| Carry tenant-specific behaviour keyed on an id | That belongs in tenant configuration, and ids differ in every environment. *Example:* behaviour keyed on an office id is office configuration |
+| Name a customer, a lender or an office by its database id | Ids differ in every environment: compare a code that is the same in all of them, `["{{ lender.code }}"]` or `["FWB"]` |
+| Be the last home of one customer's special case | It is a good first one: out in the open, with who asked and why in its description, where an `if` in the code is found by accident. When the same request keeps coming, make it configuration and retire the rules |
 | Need a check no existing operator expresses | That is evidence the check is not a rule. A new operator is a separate, vetted engine change |
 | Parse a compound value, or compare against provider-formatted values | That is business logic, and it belongs in the host |
 | Target an area no caller evaluates | The rule would never run |

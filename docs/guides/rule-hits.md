@@ -2,16 +2,16 @@
 <!-- summary: What each rule does at runtime: switch rule hits on, read the report, ask the tables your own questions -->
 # Rule Hits
 
-_Last updated: 2026-12-28 20:48:12 CST_
+_Last updated: 2026-12-29 20:28:09 CST_
 
-A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation either engine makes,
+A tap's rules are only worth what they do in your runtime. Rule hits record it: every evaluation an engine makes,
 as a **run** (its verdict, the time it took) and a **hit** for each parent rule in it (passed, failed or dropped out,
 whether it decided the set, the first of its sub-rules that did not pass, its own time). Read together, they say
 which rules are never met, which are met hardest, which keep saying no, where a rule's sub-rules miss, and what each
 rule costs, measured in your system on your traffic, not ours.
 
 ```text
-an evaluation (PHP or JS) ──▶ its result, as always
+an evaluation (any engine) ──▶ its result, as always
         │
         └──▶ recorder ──▶ logictapcraft_rule_runs   one row per evaluation: the set, the engine, the verdict, the time
                      └──▶ logictapcraft_rule_hits   one row per parent rule: outcome, blocked, the sub-rule that missed, its time
@@ -37,6 +37,7 @@ Each engine has its own switch, so you choose which runtime you measure.
 | Your PHP wiring | `hits: $services->phpHits()` to `EvaluationController` | The PHP engine's runs reach the recorder |
 | `logictapcraft.config.js` | `hits: true`, and `endpoints.hits` | The JS engine sends each run to `POST /hits` ([JS engine › rule hits](../reference/js-engine.md#rule-hits)) |
 | Your routes | `new HitsController($services->ruleHits(), …)` at `POST /hits` | The browser's runs are recorded ([HTTP API › data](../reference/http-api.md#data)) |
+| An engine of your own | `POST /hits`, with its name as `port` | Its runs are counted beside ours ([the engine contract](../reference/engine-contract.md#its-runs-in-rule-hits)) |
 | The report | `hitsReport: $services->ruleHitsReport()` to your `EditorController` | `POST {editor}/hits` answers the report |
 
 Recording never changes a verdict: a run that can't be recorded is a `WARNING` (PHP) or a `WARN` (JS), and the

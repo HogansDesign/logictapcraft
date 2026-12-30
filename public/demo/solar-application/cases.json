@@ -7,9 +7,9 @@
       "changes": {},
       "expect": {
         "success": false,
-        "conclusion_by": 1,
+        "conclusion_by": 1.1,
         "stops": [
-          1,
+          1.1,
           2.1
         ],
         "warns": []
@@ -21,9 +21,9 @@
       "changes": {},
       "expect": {
         "success": false,
-        "conclusion_by": 1,
+        "conclusion_by": 1.1,
         "stops": [
-          1
+          1.1
         ],
         "warns": [
           2.2
@@ -34,7 +34,7 @@
       "label": "Everything is there for First Westmark Bank",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -53,7 +53,7 @@
       "label": "Copperleaf starts on the tax appraisal, while the certified one is on its way",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142"
+        "application.borrower.job_confirmed_by": "Nadia, payroll"
       },
       "expect": {
         "success": true,
@@ -68,7 +68,7 @@
       "label": "A Comfort battery bank goes on, and the tax appraisal no longer covers it for Copperleaf",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.install.battery": "comfort",
         "application.loan.percent_of_tax_value": 87.5
       },
@@ -85,7 +85,7 @@
       "label": "With a certified appraisal, Copperleaf takes that loan too",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -106,7 +106,7 @@
       "label": "What is owed is 82% of the tax appraisal, the most Copperleaf allows",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.home.mortgage_payoff": 254020,
         "application.loan.percent_of_tax_value": 82
       },
@@ -123,7 +123,7 @@
       "label": "What is owed is 82.1% of the tax appraisal, a little over",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.home.mortgage_payoff": 254500,
         "application.loan.percent_of_tax_value": 82.1
       },
@@ -137,10 +137,10 @@
       }
     },
     {
-      "label": "Everything but the phone number",
+      "label": "Everything but someone to confirm the job",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "",
+        "application.borrower.job_confirmed_by": "",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -150,10 +150,50 @@
       },
       "expect": {
         "success": false,
-        "conclusion_by": 1,
+        "conclusion_by": 1.1,
         "stops": [
-          1
+          1.1
         ],
+        "warns": []
+      }
+    },
+    {
+      "label": "Harborlight asks for that only over $50,000, so nobody has to call",
+      "lender": "harborlight",
+      "user": "morgan",
+      "changes": {
+        "application.borrower.job_confirmed_by": "",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310"
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "First Westmark Bank stops asking at $42,000 and under, and nothing else changes",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.job_confirmed_by": "",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "lender.job_confirmed_over": 42000
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
         "warns": []
       }
     },
@@ -161,7 +201,7 @@
       "label": "The certified appraisal has no date, so it is not one yet",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.amount": 410000,
         "application.appraisal.certificate_id": "WA-20418",
         "application.appraisal.issuer_license_id": "WM-55310"
@@ -179,7 +219,7 @@
       "label": "The appraisal is dated tomorrow",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": -1
         },
@@ -200,7 +240,7 @@
       "label": "The appraisal is 120 days old, the last day First Westmark Bank takes it",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 120
         },
@@ -219,7 +259,7 @@
       "label": "The appraisal is 121 days old, a day too old for First Westmark Bank",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 121
         },
@@ -241,7 +281,7 @@
       "lender": "harborlight",
       "user": "morgan",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 121
         },
@@ -261,7 +301,7 @@
       "lender": "harborlight",
       "user": "morgan",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 181
         },
@@ -282,7 +322,7 @@
       "label": "The appraisal is dated, and nothing else of it is filled in",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         }
@@ -302,7 +342,7 @@
       "label": "The appraised amount is zero",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -323,7 +363,7 @@
       "label": "A Comfort battery bank goes on, while First Westmark Bank has money off",
       "lender": "first-westmark",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -347,7 +387,7 @@
       "lender": "harborlight",
       "user": "morgan",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -369,7 +409,7 @@
       "lender": "first-westmark",
       "user": "priya",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -391,7 +431,7 @@
       "lender": "first-westmark",
       "user": "morgan",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -411,7 +451,7 @@
       "lender": "first-westmark",
       "user": "priya",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -432,7 +472,7 @@
       "lender": "first-westmark",
       "user": "priya",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.appraisal.date": {
           "days_ago": 45
         },
@@ -454,7 +494,7 @@
       "label": "Luis moves the loan to Closing while it is still on the tax appraisal",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.loan.going_to": "closing"
       },
       "expect": {
@@ -473,7 +513,7 @@
       "lender": "copperleaf",
       "user": "morgan",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.loan.going_to": "closing"
       },
       "expect": {
@@ -489,7 +529,7 @@
       "label": "With the certified appraisal in, Luis moves it to Closing",
       "lender": "copperleaf",
       "changes": {
-        "application.borrower.phone": "555-0142",
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
         "application.loan.going_to": "closing",
         "application.loan.starts_on": "certified appraisal",
         "application.appraisal.date": {
@@ -504,6 +544,48 @@
         "conclusion_by": null,
         "stops": [],
         "warns": []
+      }
+    },
+    {
+      "label": "The deal has waited 3 days, the most the sales manager allows",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "application.days_waiting": 3
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": []
+      }
+    },
+    {
+      "label": "The deal has waited 4 days, and the lender is picked with a word about it",
+      "lender": "first-westmark",
+      "changes": {
+        "application.borrower.job_confirmed_by": "Nadia, payroll",
+        "application.appraisal.date": {
+          "days_ago": 45
+        },
+        "application.appraisal.amount": 410000,
+        "application.appraisal.certificate_id": "WA-20418",
+        "application.appraisal.issuer_license_id": "WM-55310",
+        "application.days_waiting": 4
+      },
+      "expect": {
+        "success": true,
+        "conclusion_by": null,
+        "stops": [],
+        "warns": [
+          8
+        ]
       }
     }
   ]

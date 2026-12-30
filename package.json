@@ -1,0 +1,20 @@
+{
+  "name": "@hogansdesign/logictapcraft",
+  "description": "A rules engine for PHP and JavaScript. Tap your code once, where something gets decided. From then on, what gets checked there is a list you can read, test, count and change.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "keywords": ["rules-engine", "rule-engine", "business-rules", "decision-engine", "rules", "javascript"],
+  "homepage": "https://hogansdesign.net",
+  "repository": "github:HogansDesign/logictapcraft",
+  "bugs": {
+    "url": "https://github.com/HogansDesign/logictapcraft/issues",
+    "email": "support@hogansdesign.net"
+  },
+  "exports": {
+    ".": "./public/js/logictapcraft.js",
+    "./js/*": "./public/js/*",
+    "./testing/*": "./public/testing/*"
+  },
+  "files": ["public/js/", "public/testing/", "CHANGELOG.md", "NOTICE", "SECURITY.md"]
+}

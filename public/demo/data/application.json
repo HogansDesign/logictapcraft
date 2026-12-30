@@ -1,13 +1,15 @@
 {
   "rosa-whitaker": {
+    "days_waiting": 2,
     "borrower": {
       "name": "Rosa Whitaker",
       "street": "18 Larkspur Lane",
       "email": "rosa@whitaker.example",
-      "phone": "",
+      "phone": "555-0142",
       "credit_score": 712,
       "monthly_income": 7800,
-      "monthly_debts": 2450
+      "monthly_debts": 2450,
+      "job_confirmed_by": ""
     },
     "home": {
       "state": "Westmark",

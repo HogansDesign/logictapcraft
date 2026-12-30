@@ -6,7 +6,7 @@
  * Rule.OPERATOR_ENUM lists exactly these names. The PHP port's are in Services/EvaluationMethod.
  */
 import { LogicTapcraftError, LogicTapcraftMissingField, LogicTapcraftUnreadableBound, notAPattern, notASet, notAValue, numberOutOfRange, rangeReversed, severalValues as severalValuesError } from './errors.js';
-import { patternProblem, PATTERN_VALUE_MAX } from './pattern.js';
+import { patternMatches, patternProblem, PATTERN_VALUE_MAX } from './pattern.js';
 import { DAY_MS, firstScalar, holdsNumberOutOfTextRange, includes, isBlank, oneValue, severalValues, referencePath, dateEpoch, toFlatList, toNumber, toText, utcDayEpoch } from './values.js';
 
 /**
@@ -216,32 +216,23 @@ export function createOperators({ paths, now, log }) {
             const value = toText(firstScalar(values) ?? "");
             const entry = Array.isArray(criteria) ? criteria[0] : criteria;
             // A pattern read from the data is read as a text reference is (blank, several values, an
-            // object drop the rule), then held to the shared syntax and its guard here, as Rule holds a
+            // object drop the rule), then held to the shared syntax here, as Rule holds a
             // typed one when the rule is read: one outside drops the rule, naming the reference.
             const path = referencePath(entry);
             const pattern = path === null ? entry : toText(firstScalar(entryValue(entry)));
 
-            try {
-                // In the regex syntax both ports share, read with the u flag so it means what it means
-                // on the server. The whole value must match.
-                const outside = patternProblem(String(pattern));
-                if (outside !== null && path !== null) throw notAPattern([path]);
-                if (outside !== null) {
-                    log.debug("regex() - The pattern is outside the shared regex syntax:", { outside, pattern });
-                    log.error("regex() - The pattern is outside the shared regex syntax.");
-                    return false;
-                }
-                // A value past the most a pattern is matched against drops the rule out: a match never runs long.
-                const length = Array.from(value).length;
-                if (length > PATTERN_VALUE_MAX) throw new LogicTapcraftError(`the value is ${length} characters, too long to match (at most ${PATTERN_VALUE_MAX})`);
-                const result = new RegExp(`^(?:${pattern})$`, 'u').test(value);
-                return result;
-            } catch (err) {
-                if (err instanceof LogicTapcraftError) throw err;
-                // The engine could not run the match: the check never ran, so the rule drops out
-                // rather than failing as if the value had not matched (as PCRE giving up does in PHP).
-                throw new LogicTapcraftError(`the pattern could not be matched (${err.message})`);
+            // In the regex syntax both ports share, matched by their one matcher. The whole value must match.
+            const outside = patternProblem(String(pattern));
+            if (outside !== null && path !== null) throw notAPattern([path]);
+            if (outside !== null) {
+                log.debug("regex() - The pattern is outside the shared regex syntax:", { outside, pattern });
+                log.error("regex() - The pattern is outside the shared regex syntax.");
+                return false;
             }
+            // A value past the most a pattern is matched against drops the rule out.
+            const length = Array.from(value).length;
+            if (length > PATTERN_VALUE_MAX) throw new LogicTapcraftError(`the value is ${length} characters, too long to match (at most ${PATTERN_VALUE_MAX})`);
+            return patternMatches(String(pattern), value);
         },
         // Numeric comparisons
         "num_>":  (values, criteria) => numBinary(values, criteria, "num_>",  (a, b) => a > b),

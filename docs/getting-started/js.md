@@ -2,12 +2,12 @@
 <!-- summary: Serve `public/`, a first rule in the browser, wire it into a page, the Rule Editor -->
 # Getting Started: JavaScript
 
-_Last updated: 2026-12-28 09:13:42 CST_
+_Last updated: 2026-12-29 15:17:44 CST_
 
 The JavaScript engine runs rules in the browser, with no round trip, and fires the rules'
 **reactions** on the page (hide, remove, make read-only, run a script). It ships inside the Composer
 package as plain ES modules: no npm install, no build step and no dependencies. Rules are JSON, and your
-store holds them as you choose.
+store holds them as you choose. On a server with no PHP, the same engine runs [on Node](node.md).
 
 ---
 
@@ -125,4 +125,4 @@ and the keyboard ([accessibility](../guides/accessibility.md)).
 
 - [Be careful: this is real power](../concepts/real-power.md): read it before your first rule goes live
 - [Rule authoring](../guides/rule-authoring.md) and the [operators](../reference/operators.md)
-- [Getting Started: PHP](php.md): the same rules on the server
+- [Getting Started: PHP](php.md): the same rules on the server, or [on Node](node.md)
