@@ -7,6 +7,56 @@ rely on, and says so here.
 
 ## [Unreleased]
 
+## [0.2.0-beta.11] - 2026-12-29
+
+### Added
+
+- **Logic Tapcraft and Python,** a page for whoever trains models: make a model's answer a data source a rule can read, ask your rules from Python, or start an engine of your
+  own from working code. With it, **the engine contract**: what an engine in any language must do, in what order, what it can reach over HTTP, and when it is done.
+- **Rule Hits counts an engine of your own.** `POST /hits` takes the engine's name as `port` (`"python"`), and the report counts its runs beside PHP's and JavaScript's. A
+  run with no `port` is the JavaScript engine's, as before. **With a database you already have,** let the column hold a name first:
+
+  ```sql
+  ALTER TABLE logictapcraft_rule_runs
+    MODIFY `port` varchar(20) NOT NULL COMMENT 'The engine that decided: php, js, or the name an engine of your own goes by';
+  ```
+
+  Until you do, PHP's and JavaScript's runs are recorded as ever, and only another engine's is not (`503 HITS_UNAVAILABLE`).
+- **The demo shows what a rule did, and what it didn't.** Everything a rule caused wears one purple badge, *Logic Tapcraft stopped this*, and nothing else does: the
+  pop-up, the lender whose pick was stopped, Closing's list, the manager's dashboard. Each line of the pop-up names its rule and opens in place to what the rule
+  read, compared and decided. To do the same on your own page, take `evaluation-notice.js` and its `.css`: `tapcraftBadge()` and `createRuleLines()` are new.
+- **Don't take our word for it,** a section of the README and a page of its own on GitHub: what Tapcraft depends on, how it is tested, what we build it with,
+  and how to check each yourself.
+- **Getting Started: Node.js.** The JavaScript engine runs on a Node server as it is, with no PHP and nothing from the npm registry: how to get it, a first decision, why each
+  request takes a new engine, how to run a rule's `call`, and how to try it in a container that can reach nothing.
+- **Install on Node straight from GitHub:** `npm install --ignore-scripts github:HogansDesign/logictapcraft`, then `import` from `@hogansdesign/logictapcraft`. It brings the
+  engine and the check for your rule cases (`@hogansdesign/logictapcraft/testing/ruleCases.js`), no other package, and no install script. It is still not on the npm registry.
+
+### Changed
+
+- **No `regex` pattern can run away, and both engines answer every one alike.** Both now match with a small matcher of our own in place of their language's. Before,
+  some patterns we accepted could hold a browser page for minutes, and in PHP dropped their rule instead. Every pattern you could write before gives the same
+  answer, but one PHP gave up on now reaches a verdict, so a `RESTRICT` that dropped out can block.
+- **More patterns are accepted:** repeats that can match the same text, `.*@.*` or `\d*\d+`, were refused only because they might be slow. A repeated group with a variable
+  quantifier or alternatives inside is still refused.
+- **The README opens with why you might want this,** in place of what it is: the workaround that needs somewhere to live, the work sent on to the next desk, and how to tell whether
+  any of it is helping.
+- **The demo's first rule is one a form can't check by itself.** It asked for a phone number, which a box marked required does for free. Now a lender wants the borrower's job
+  confirmed on solar over a price of its own: two of the three ask on the demo's $42,000, one doesn't, and the sales manager changes that price on the page.
+- **The demo shows a rule a manager may be given.** How many days a deal may wait before the sales manager hears of it is a rule, and its number is the manager's to change, from one
+  box on the dashboard. IT keeps the other seven.
+- **Keep your rules in check,** a new section of *When Not to Use Logic Tapcraft*: which rules to delegate and which to keep, and what you have to hold them with, a store and an editor
+  for managers alone among them.
+- **The demo's form says it is one:** *DEMO* in its title, a soft caution stripe around it, and a status over the applicant's name.
+- **`evaluation-notice.js` puts each message in a `.ltc-by-said` of its list item,** its rule beside it, and `ltc-notice-stopped` is gone: a pop-up's top edge is purple, not red. If you
+  copied the file and style or read its `li`, look at those lines.
+
+### Removed
+
+- **`Run::PORTS`,** the list of the two engines that recorded. `Run::PORT` is the pattern an engine's name is held to. A recorder of your own that treats port `js` apart
+  should now treat every port but `php` so: such a run was sent to you, not computed by you.
+- **`Pattern::pcre()`,** which wrote a pattern for PHP's own matcher. Ask `Pattern::matches($pattern, $value)` instead.
+
 ## [0.2.0-beta.9] - 2026-12-29
 
 ### Added
@@ -577,7 +627,8 @@ rely on, and says so here.
 - **The documentation**, in `docs/`: Getting Started for PHP and for JavaScript, then the concepts, the reference and
   the guides, for developers and for rule authors.
 
-[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.9...HEAD
+[Unreleased]: https://github.com/HogansDesign/logictapcraft/compare/v0.2.0-beta.11...HEAD
+[0.2.0-beta.11]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.11
 [0.2.0-beta.9]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.9
 [0.2.0-beta.6]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.6
 [0.2.0-beta.4]: https://github.com/HogansDesign/logictapcraft/releases/tag/v0.2.0-beta.4

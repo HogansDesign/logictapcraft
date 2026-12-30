@@ -2,7 +2,7 @@
 <!-- summary: The catalog, criteria notation, text and data, ranges, sets, numbers, regex, dates, bounds -->
 # Operators
 
-_Last updated: 2026-12-28 23:44:21 CST_
+_Last updated: 2026-12-29 15:42:48 CST_
 
 The operator catalog is the engine's contract. Every rule is written against it, and that fixed
 vocabulary is what lets someone review a rule by reading its configuration instead of code. Adding an
@@ -281,18 +281,16 @@ A number outside the range in a set's criteria is refused when the rule is read:
 
 A pattern is matched against the whole value, so `ABC|DEF` matches `ABC` and not `ABC-junk`.
 
-> ⚠ **Limitation: only the regex syntax both engines share.** The PHP port matches with PCRE and the
-> browser with JavaScript's engine, and the two read many patterns differently. So a pattern is held
-> to the syntax they read alike, and a rule whose pattern uses anything else is **refused when it is
+> ⚠ **Limitation: only the regex syntax both engines share.** Both engines match with a small matcher
+> of our own, one in each language, so they answer alike and no pattern can run away. It reads the syntax below, a part of
+> JavaScript's, and a rule whose pattern uses anything else is **refused when it is
 > read**, in both ports and in the Rule Editor, with a message naming what is outside.
 
 **A pattern read from the data** (`["{{ lender.code_pattern }}"]`) is read as a text reference is (blank,
-several values or an object drop the rule) and held to the same syntax, and the same guard, **when the
+several values or an object drop the rule) and held to the same syntax **when the
 rule is evaluated**: one outside drops the rule (or sub-rule) out, naming the reference,
 `reason: "field_not_a_pattern"`, *This check cannot run because "lender.code_pattern" is not a pattern in
-the regex syntax both engines share.* The guard is the protection against a pattern that would take too
-long to match: the browser's engine has no time limit, so a pattern a data source supplies is held to it
-on every evaluation. A number is matched as its text.
+the regex syntax both engines share.* A number is matched as its text.
 
 | Shared (accepted) | Refused, for example |
 |---|---|
@@ -303,49 +301,25 @@ on every evaluation. A number is matched as its text.
 | `\n` `\r` `\t`, and `\` before `^ $ \ . * + ? ( ) [ ] { } \| /` | |
 | Classes `[A-Z]`, `[^0-9]`, `[\w.-]`, `[:;]`; `\d \w \s` and escaped symbols inside | `[]`, `[[:alpha:]]`, `[z-a]`, `[\d-z]`; `\D \W \S \b` inside a class |
 | Groups `( )`, `(?: )`, lookaheads `(?= )`, `(?! )` | `(?<name> )`, lookbehinds `(?<= )` `(?<! )`, flags `(?i)` |
-| `*` `+` `?` `{3}` `{2,}` `{2,5}`, each optionally lazy (`+?`); a count at most 65535 | `a++`, `{,3}`, `{5,2}`, `{65536}` (PCRE's limit), a count on `^`, `$`, `\b` or a lookahead |
+| `*` `+` `?` `{3}` `{2,}` `{2,5}`, each optionally lazy (`+?`); a count at most 65535 | `a++`, `{,3}`, `{5,2}`, `{65536}`, a count on `^`, `$`, `\b` or a lookahead |
 | A repeated group with nothing variable inside: `(ab)+`, `(\d{3}-)+`; a variable group that does not repeat: `(\d+-)?` | A repeated group with a variable quantifier inside: `(a+)+`, `(a*)*`, `(\d+-)*`, `(.*a){20}` |
 | Alternatives in a group that does not repeat: `(a\|b)`, `(cat\|dog)?`; one of several characters repeated as a class: `[ab]+` | A repeated group with alternatives inside, at any depth: `(a\|aa)+`, `(a\|b)*`, `(?:\w\|\d)+`, `(a\|b){2}`, `((a\|b)c)+` |
-| Unbounded repeats kept apart: `\s*\d+`, `[a-z]*[0-9]*`, `.*\n*`, `\d{2,}\D+`; or by something between them with no character both can match: `\d+-\d+`, `[^@]*@.*`, `[^@]+@[^@]+\.[a-z]+`, `(ab)*c(ab)*` | Two unbounded repeats that can match the same text, nothing between them keeping them apart: `.*.*`, `\d*\d+`, `[a-z]+\w*`, `\S+.*`, `a*?a*`, `.*@.*`, `.*-.*x`, `a+[ab]a+`, `\d+[\d-]\d+`, `.*a?.*`; across groups: `(.*)(.*)`, `\d*(?:x\|\d+)`, `(.*)?.*`, `(ab)*(ab)*`, `.*(ab)*` |
+| Repeats side by side, whatever they can match: `.*@.*`, `\d*\d+`, `(.*)(.*)`, `a{0,999}a{0,999}` | |
 | `^` `$` `\|` | Flags: matching is always case-sensitive |
 | A pattern of at most 500 characters | A longer one |
 
-A **repeated group with a variable quantifier inside** is refused because it can take a matcher
-exponentially long, hanging a browser tab. A quantifier *repeats* when it is `*`, `+`, `{n,}` or a count
+A **repeated group must always take the same number of characters,** so one with a variable quantifier or alternatives inside is
+refused: that is what lets a repeat of any count be answered in one look. A quantifier *repeats* when it is `*`, `+`, `{n,}` or a count
 above 1 (`{2}`, `{1,5}`); `?`, `{0,1}` and `{1}` do not. It is *variable* when it is `*`, `+`, `?`,
 `{n,}` or `{n,m}` with m above n; a fixed `{3}` is not. The check is on the group and everything
-inside it, at any depth. So is a **repeated group with alternatives inside** (`|`, at any depth):
-alternatives can overlap (`(a|aa)+`), and a failing match then tries every way of splitting the text
-between them. For one of several characters, repeat a class instead: `[ab]+`, not `(a|b)+`.
+inside it, at any depth. For one of several characters, repeat a class instead: `[ab]+`, not `(a|b)+`.
 
-**Two unbounded repeats that can match the same text, with nothing between them keeping them apart,**
-are refused for the same reason: each takes a share of the text, and a match that fails tries every
-share. `.*@.*\.[a-z]` on a long line of `@.` gives up in PHP and never finishes in a browser. A repeat is
-a single character (a literal, an escape, `.`, a class) or a group, as every character the group can
-match, repeated without bound (`*`, `+`, `{n,}`, lazy or not). Two that can match no character in
-common, such as `\s*\d+`, are fine. So are two kept apart by something between them that holds no character
-they both can match: in `[^@]*@.*` the first stops at the `@`, and in `[^@]+\.[a-z]+` the second stops at the
-`.`. One character all three can match is enough to refuse it: in `a+[ab]a+` the middle can be an `a`, so on a long run
-of `a` it could stand anywhere. Something that can be left out keeps nothing apart: `.*a?.*` is `.*.*`. The check sees through
-groups: a group's first element follows what comes before the group, in each alternative, and what
-follows the group follows the element each alternative ends with, so `(.*)(.*)` is `.*.*`. A lookahead
-consumes no text, so `.*(?=x).*` is refused too.
-
-The rule is deliberately strict: it refuses some patterns that would run fast, so that both engines reach
-the same verdict on every pattern it lets through. To stop at a character, leave it out of the repeat
-before it: `[^@]*@.*`, not `.*@.*`. Keep one unbounded repeat where one will do.
+**No pattern runs away.** Most regex engines try one way through the text and go back to try another, and some patterns have more ways than
+could ever be tried. Ours never goes back: it looks over the text once for each piece of the pattern. The slowest we could build within the
+limits here, 249 repeats over 10000 characters, took under a third of a second in PHP and a tenth of one in JavaScript; an ordinary one takes microseconds.
 
 **A value is matched up to 10000 characters.** A longer one drops its rule (or sub-rule) out as
 `evaluation_failed`, in both ports: `the value is 10001 characters, too long to match (at most 10000)`.
-The match never runs, so it can never run long.
-
-A match the engine **cannot finish** drops its rule (or sub-rule) out of the set as
-`evaluation_failed`, naming the engine's own error: `the pattern could not be matched (Backtrack limit
-exhausted)` when PCRE reaches its backtrack limit (`pcre.backtrack_limit`), and `(Internal error)` when the
-pattern is too large for PCRE. PCRE writes a counted group out once for each count, so a large count of a group
-(`(\d-){2000}`) can be too large; a count of 1000 of so short a group is not. It never fails the rule as
-if the value had not matched. JavaScript has neither limit, so in the browser the same rule reaches a
-verdict, slowly on some texts: a known difference between the ports, `regex-limits`.
 
 Characters are counted, not bytes: `.{4}` matches `José` and four emoji alike.
 

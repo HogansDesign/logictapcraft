@@ -7,13 +7,29 @@
  */
 .ltc-notice {
     box-sizing: border-box; width: min(40rem, 94vw); max-height: 90vh; padding: 1.25rem 1.5rem 1.4rem; overflow: auto;
-    border: 1px solid var(--ltc-border, #e0ded8); border-radius: .6rem; background: var(--ltc-surface, #fdfcfa); color: var(--ltc-text, #2b2d31); font: inherit;
+    border: 1px solid var(--ltc-border, #e0ded8); border-top: .5rem solid var(--ltc-purple, #6a5a96); border-radius: .6rem; background: var(--ltc-surface, #fdfcfa); color: var(--ltc-text, #2b2d31); font: inherit;
 }
 .ltc-notice::backdrop { background: var(--ltc-backdrop); }
-.ltc-notice.ltc-notice-stopped { border-top: .5rem solid var(--ltc-stop, #b23f33); }
 dialog.ltc-notice h2 { margin: 0 0 .3rem; font-size: 1.4rem; }
 dialog.ltc-notice h3 { margin: 1rem 0 .3rem; font-size: 1rem; }
-dialog.ltc-notice ul { margin: 0; padding-left: 1.4rem; }
-dialog.ltc-notice li { margin: .35rem 0; overflow-wrap: anywhere; }
+dialog.ltc-notice ul { margin: 0; padding: 0; list-style: none; }
 dialog.ltc-notice a { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 dialog.ltc-notice .ltc-notice-foot { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }
+
+/*
+ * What a rule caused, wherever it shows: one colour, on nothing else of the page. The badge names Logic Tapcraft; a line's
+ * own mark names its rule, and opens to what it read, compared and decided.
+ */
+.ltc-by {
+    display: inline-block; width: fit-content; padding: .1rem .65rem; border-radius: 1rem; font-size: .9rem; font-weight: 700;
+    background: var(--ltc-purple, #6a5a96); color: var(--ltc-on-stop, #fdfcfa);   /* paper in the light, charcoal in the dark */
+}
+dialog.ltc-notice .ltc-by { margin: 0 0 .6rem; font-size: 1rem; }
+.ltc-by-line { margin: .6rem 0; padding: .15rem 0 .15rem .8rem; border-left: 4px solid var(--ltc-purple, #6a5a96); overflow-wrap: anywhere; list-style: none; }
+.ltc-by-rule { margin-top: .3rem; }
+.ltc-by-rule > summary { width: fit-content; min-height: 1.5rem; padding: 0 .6rem; border: 1px solid; border-radius: 1rem; color: var(--ltc-purple, #6a5a96); font-size: .85rem; font-weight: 700; cursor: pointer; }
+.ltc-by-rule dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .9rem; margin: .5rem 0 .3rem; font-size: .9rem; }
+.ltc-by-rule dt { color: var(--ltc-muted, #62656b); }
+.ltc-by-rule dd { margin: 0; }
+.ltc-by-rule code { font: .82em var(--ltc-font-mono, monospace); color: var(--ltc-muted, #62656b); }
+@media (max-width: 30rem) { .ltc-by-rule dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .ltc-by-rule dd { margin-bottom: .4rem; } }

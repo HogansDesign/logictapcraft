@@ -14,7 +14,7 @@
 .sol *, .sol *::before, .sol *::after { box-sizing: border-box; }
 .sol [hidden] { display: none !important; }   /* over any display an id sets */
 .sol h1, .sol h2, .sol h3, .sol p { margin: 0; }
-.sol h1 { font-size: 1.5rem; }
+.sol h1 { margin: .5rem 0 .75rem; font-size: 1.75rem; line-height: 1.25; text-align: center; }
 .sol h2 { font-size: 1.2rem; }
 .sol h3 { font-size: 1rem; }
 .sol-hint { color: var(--sol-soft); font-size: .9rem; }
@@ -41,10 +41,20 @@
 #sol-tap[aria-checked=true] .sol-knob::after { margin-left: 1.4rem; }
 @media (prefers-reduced-motion: no-preference) { .sol-knob::after { transition: margin-left .2s; } }
 
+/* The sample form, all of it, inside soft caution tape: its title says it is a demonstration. Never in the colour that marks what a rule did. */
+.sol-form {
+    margin-bottom: 1.25rem; padding: .5rem; border: .5rem solid transparent; border-radius: .6rem;
+    background: linear-gradient(var(--ltc-page, #f3f2ee), var(--ltc-page, #f3f2ee)) padding-box, var(--ltc-hazard-soft, linear-gradient(var(--sol-picked), var(--sol-picked))) border-box;
+}
+.sol-form > :last-child, .sol-form > section:not(:has(~ section:not([hidden]))) { margin-bottom: 0; }
+.sol th .ltc-by { display: block; margin-top: .4rem; padding: .1rem .5rem; font-size: .75rem; }   /* on a line of its own, no wider than a lender's name */
+
 .sol-panel { margin-bottom: 1.25rem; padding: 1.1rem; background: var(--sol-panel); border: 1px solid var(--sol-line); border-radius: .5rem; }
 .sol-record { border-top: 5px solid var(--sol-sun); }
 .sol-hero { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-end; justify-content: space-between; }
 .sol-hero h2 { font-size: 1.9rem; line-height: 1.25; }
+/* Where the application stands: Acme's own word, so never in the colour of what a rule did. */
+.sol .sol-status { width: fit-content; margin-bottom: .35rem; padding: .05rem .7rem; border: 1px solid var(--sol-edge); border-radius: 1rem; background: var(--sol-sunk); font-size: .9rem; font-weight: 600; }
 .sol-loan { text-align: right; }
 .sol .sol-loan #sol-amount { font-size: 2.6rem; font-weight: 700; line-height: 1.15; }
 
@@ -113,6 +123,7 @@
 .sol-days a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 
 @media (max-width: 480px) {
+    .sol-form { padding: .25rem; border-width: .5rem; }
     .sol-who, .sol-field { grid-template-columns: minmax(0, 1fr); }
     .sol-field { gap: .15rem; }
     .sol-loan { text-align: left; }

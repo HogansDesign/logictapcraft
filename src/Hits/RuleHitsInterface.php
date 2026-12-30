@@ -36,9 +36,10 @@ interface RuleHitsInterface
     public const int PURGE_BATCH = 1000;
 
     /**
-     * Records one run and its hits (Run::hits()). A page's run (port js) names only rules of its own set.
+     * Records one run and its hits (Run::hits()). A run sent to the host (any port but php: a page's, or another
+     * engine's) names only rules of its own set.
      *
-     * @throws \InvalidArgumentException naming the rule, when a page's run has a hit naming a rule that is not of the
+     * @throws \InvalidArgumentException naming the rule, when such a run has a hit naming a rule that is not of the
      *         run's type and area (or no rule at all): nothing is recorded
      * @throws PurgeFailedException when the run was recorded and the purge after it failed
      */

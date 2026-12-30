@@ -47,8 +47,8 @@
   ],
   "data_fields": [
     {
-      "path": "application.borrower.phone",
-      "label": "The borrower's phone number"
+      "path": "application.borrower.job_confirmed_by",
+      "label": "Who confirmed the borrower's job"
     },
     {
       "path": "application.loan.percent_of_tax_value",
@@ -77,6 +77,10 @@
     {
       "path": "application.appraisal.issuer_license_id",
       "label": "The appraisal issuer's license ID"
+    },
+    {
+      "path": "lender.job_confirmed_over",
+      "label": "The price of solar over which the lender wants the job confirmed ($)"
     },
     {
       "path": "lender.appraisal_standard.oldest",
@@ -109,6 +113,10 @@
     {
       "path": "person.moves_to_closing",
       "label": "What the signed-in person may move to Closing"
+    },
+    {
+      "path": "application.days_waiting",
+      "label": "Days the application has waited"
     }
   ]
 }

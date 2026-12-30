@@ -211,7 +211,7 @@ final class EvaluationMethod
         return $this->left($values) !== $this->stringCriteria($criteria);
     }
 
-    /** @throws LogicTapcraftEngineError when PCRE cannot finish the match */
+    /** @throws LogicTapcraftEngineError when the value is too long to match, or a referenced pattern is outside the shared syntax */
     private function regex(mixed $values, mixed $criteria): bool
     {
         // A sub-rule hands over its depends values as a list: the first is the one checked. The
@@ -220,9 +220,8 @@ final class EvaluationMethod
         $value = $this->left($values);
         // criteria is [pattern]: the pattern typed, or read from the data by a {{ }} reference, read as a
         // text reference is (blank, several values, an object drop the rule), then held to the regex
-        // syntax both ports share and its guard here, as Rule holds a typed one when the rule is read:
-        // one outside drops the rule, naming the reference. Written for PCRE so it means what it means
-        // in the browser. The whole value must match: an alternation is anchored as a group.
+        // syntax both ports share here, as Rule holds a typed one when the rule is read:
+        // one outside drops the rule, naming the reference. The whole value must match.
         $entry = is_array($criteria) ? ($criteria[0] ?? '') : $criteria;
         $path = Values::reference($entry);
         $source = Values::string($path === null ? $entry : (Values::firstScalar($this->entryValue($entry)) ?? ''));
@@ -236,23 +235,12 @@ final class EvaluationMethod
             $this->error('regex() - The pattern is outside the shared regex syntax.');
             return false;
         }
-        // A value past the most a pattern is matched against drops the rule out: a match never runs long.
+        // A value past the most a pattern is matched against drops the rule out.
         $length = (int) preg_match_all('/./su', $value);
         if ($length > Pattern::VALUE_MAX) {
             throw new LogicTapcraftEngineError("the value is $length characters, too long to match (at most " . Pattern::VALUE_MAX . ')');
         }
-        $pattern = '^(?:' . Pattern::pcre($source) . ')$~Du';
-        $result = @preg_match("~$pattern", $value);
-        if ($result === false && preg_last_error() === PREG_JIT_STACKLIMIT_ERROR) {
-            // The stack of PCRE's JIT, a small one of its own, ran out on a long value; matched without the JIT it isn't used.
-            $result = @preg_match("~(*NO_JIT)$pattern", $value);
-        }
-        if ($result === false) {
-            // PCRE gave up (its backtrack limit, or a pattern too large for it): the check never ran, so the rule drops out
-            // rather than failing as if the value had not matched.
-            throw new LogicTapcraftEngineError('the pattern could not be matched (' . preg_last_error_msg() . ')');
-        }
-        return $result === 1;
+        return Pattern::matches($source, $value);
     }
 
     /* ------------------------------------------------------------ numbers */

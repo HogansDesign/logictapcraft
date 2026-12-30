@@ -2,7 +2,7 @@
 <!-- summary: The result shape, `engine_error`, what fails open or closed and why, and what a caller must do -->
 # Results and Failure Semantics
 
-_Last updated: 2026-12-28 23:51:40 CST_
+_Last updated: 2026-12-29 15:42:48 CST_
 
 ---
 
@@ -84,7 +84,7 @@ engine_error: {
 | `field_missing` | Its target, or a sub-rule's `depends`, names a field that is not in the data (not for `exists`, for which that is the answer) | `fields`: the ones not there |
 | `field_blank` | Its target, or a sub-rule's `depends`, names a field that holds nothing: `null`, `""`, blank text, `[]` or a list of only those ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists` or `is_empty`) | `fields`: the ones that hold nothing |
 | `field_not_a_value` | Its target, or a sub-rule's `depends`, names a field that holds an object, or a list with one in it ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists` or `is_empty`) | `fields`: the ones that hold an object |
-| `field_not_a_pattern` | A `regex` pattern read from a `{{ }}` reference is outside the regex syntax both ports share, or the shared guard refuses it ([operators](operators.md#regex-patterns)) | `fields`: the reference's path |
+| `field_not_a_pattern` | A `regex` pattern read from a `{{ }}` reference is outside the regex syntax both ports share ([operators](operators.md#regex-patterns)) | `fields`: the reference's path |
 | `range_reversed` | A `between`, `outside` or `date_tolerance` range read from `{{ }}` references puts its lower limit above its upper: never swapped ([operators](operators.md#ranges)) | `fields`: the references the range reads |
 | `field_not_a_boolean` | An `is_true` or `is_false` target, or a sub-rule's `depends`, names a field that is not a boolean: anything but `true`, `false`, `1`, `0`, `"true"`, `"false"`, `"1"`, `"0"` ([operators](operators.md#booleans)) | `fields`: the ones that are not booleans |
 | `field_several_values` | Its target, a sub-rule's `depends`, or a `{{ }}` reference read as one value, holds a list of more than one ([operators](operators.md#a-field-not-in-the-data-or-holding-nothing); not for `exists` or `is_empty`) | `fields`: the fields, or the reference's path |
@@ -97,7 +97,7 @@ engine_error: {
 | `blank_reference` | A `{{ }}` reference resolved to nothing, an empty list in a set included ([operators](operators.md#a-reference-that-resolves-to-nothing)) | `path` |
 | `unsupported_operator` | The operator is not in the engine | `operator` |
 | `target_not_array` | The JS engine's alone: its target is not a list | `target` |
-| `evaluation_failed` | Anything else it threw, a `regex` match the engine could not finish among them ([operators](operators.md#regex-patterns)) | — |
+| `evaluation_failed` | Anything else it threw, a value too long for `regex` among them ([operators](operators.md#regex-patterns)) | — |
 
 An entry's `message` is the engine's own words; `context` is `{}` when there is nothing more to say.
 The two ports build the same entries, `target_not_array` apart.

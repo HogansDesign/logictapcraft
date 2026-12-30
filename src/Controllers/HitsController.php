@@ -17,16 +17,17 @@ use LogicTapcraft\Logging\DebugGate;
 use Throwable;
 
 /**
- * POST /hits: one run of the JS engine in the browser, recorded (the shipped httpTransport sends it to
+ * POST /hits: one run of an engine outside PHP, recorded: the JS engine's in the browser (the shipped httpTransport sends it to
  * endpoints.hits when the JS config's hits is on). The body is the run as the engine finished it, as JSON
  * (Content-Type: application/json, so another site cannot send it without a CORS preflight):
  *
  *   {"type": "FORM_LOAD", "area": "SOLAR_APPLICATION", "result": {…the result, as returned…},
  *    "elapsed_us": 1250, "rule_elapsed_us": {"1": 40, "2": 300}}
  *
- * recorded as a Run of port js (its hits; the result itself is never kept). The host's route checks who is asking
- * first, as for the Tap Rules (the demo section, in the starter code). A run is only as true as the page that sent
- * it: what the browser says it decided is what is recorded, but only against rules of the set it names.
+ * recorded as a Run of port js (its hits; the result itself is never kept). Another engine, built to the engine
+ * contract, sends the same with its own name, "port": "python"; never php, whose engine records its own runs. The host's route checks who is asking
+ * first, as for the Tap Rules (the demo section, in the starter code). A run is only as true as whoever sent
+ * it: what it says it decided is what is recorded, but only against rules of the set it names.
  *
  * The answer is the standard envelope {success, data, error, error_code}: data {"hits": n}, the hits recorded. With
  * no recorder (the config has no hits) it is 404 HITS_OFF, so the page stops sending; a body not labelled JSON is
@@ -73,6 +74,13 @@ final class HitsController
         if (!is_string($body->type) || !is_string($body->area) || !$body->result instanceof stdClass || !$body->rule_elapsed_us instanceof stdClass) {
             return [422, self::envelope(null, 'The run\'s type and area are text, and its result and rule_elapsed_us are objects.', 'VALIDATION_ERROR')];
         }
+        $port = property_exists($body, 'port') ? $body->port : 'js';
+        if (!is_string($port)) {
+            return [422, self::envelope(null, 'Invalid run port: ' . json_encode($port) . ' is not text.', 'VALIDATION_ERROR')];
+        }
+        if ($port === 'php') {
+            return [422, self::envelope(null, 'Invalid run port: "php" is the PHP engine\'s, which records its own runs. Send your engine\'s name, or leave it out for the JavaScript engine\'s.', 'VALIDATION_ERROR')];
+        }
         $times = [];
         foreach (get_object_vars($body->rule_elapsed_us) as $sequence => $us) {
             if (preg_match('/^[1-9][0-9]{0,2}$/D', (string) $sequence) !== 1) {
@@ -89,14 +97,14 @@ final class HitsController
         try {
             /** @var array<mixed> $result every object an array: the run reads the result, never keeps it */
             $result = self::arrays($body->result);
-            $run = new Run($body->type, $body->area, 'js', $result, $body->elapsed_us, $times);
+            $run = new Run($body->type, $body->area, $port, $result, $body->elapsed_us, $times);
             $this->hits->record($run);
         } catch (InvalidArgumentException $e) {
             return [422, self::envelope(null, $e->getMessage(), 'VALIDATION_ERROR')];
         } catch (PurgeFailedException $e) {
-            $this->logger->warning('Old rule hits could not be cleared; the run was recorded, and the next purge tries again.', ['type' => $body->type, 'area' => $body->area, 'port' => 'js', 'exception' => $e]);
+            $this->logger->warning('Old rule hits could not be cleared; the run was recorded, and the next purge tries again.', ['type' => $body->type, 'area' => $body->area, 'port' => $port, 'exception' => $e]);
         } catch (Throwable $e) {
-            $this->logger->warning('Rule hits could not be recorded; the verdict stands.', ['type' => $body->type, 'area' => $body->area, 'port' => 'js', 'exception' => $e]);
+            $this->logger->warning('Rule hits could not be recorded; the verdict stands.', ['type' => $body->type, 'area' => $body->area, 'port' => $port, 'exception' => $e]);
             return [503, self::envelope(null, 'The run could not be recorded; the cause is in the server log.', 'HITS_UNAVAILABLE')];
         }
         return [200, self::envelope(['hits' => count($run->hits())])];

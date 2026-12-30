@@ -18,8 +18,8 @@ use Throwable;
  * Rule hits over PDO (MySQL 8.4): the logictapcraft_rule_runs and logictapcraft_rule_hits tables the schema file builds,
  * in the database of the rules they count (each hit points at its rule, ON DELETE CASCADE).
  *
- * record() first holds a page's run (port js) to its own set (one indexed read of the rules its hits name; a run the
- * server computed itself is trusted), then writes the run and its hits in one transaction. A run keeps its set, engine, verdict, deciding sequence and time; never the result.
+ * record() first holds a run sent to it (any port but php) to its own set (one indexed read of the rules its hits name; a run the
+ * PHP engine computed itself is trusted), then writes the run and its hits in one transaction. A run keeps its set, engine, verdict, deciding sequence and time; never the result.
  * Runs are kept $keepDays days: a record whose run id is a multiple of PURGE_EVERY (ids counted by 1, MySQL's
  * auto_increment_increment; otherwise only reports purge), and every report(), first purges the older ones, at most PURGE_BATCH, oldest first, in a statement of its own (MySQL deletes their hits with them).
  * Every time is MySQL's own clock: a hit's hit_at is its run's ran_at, and the purge compares with NOW(3).
@@ -86,7 +86,7 @@ final class RuleHitRepository implements StudentHitsInterface, RuleHitsReportInt
     public function record(Run $run): void
     {
         $hits = $run->hits();
-        if ($hits !== [] && $run->port === 'js') {
+        if ($hits !== [] && $run->port !== 'php') {
             $this->refuseStrangers($run, $hits);
         }
         $by = $run->conclusionBy();

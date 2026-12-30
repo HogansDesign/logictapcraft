@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Logic Tapcraft HTTP API",
-    "version": "0.2.0-beta.9",
+    "version": "0.2.0-beta.11",
     "summary": "The routes the package's controllers answer: the Rule Editor, the Practice Lane, the data and tap-rules endpoints, evaluation and rule administration.",
     "description": "Starter code, as the config templates are: copy it, set `servers` to your host, and change a path where you mount a controller elsewhere. The paths are written as the docs write them: the Rule Editor at `/editor`, the Practice Lane at `/practice`, rule administration, evaluation and the data endpoints at the root. Tapcraft has no login: every route sits behind your own authentication, and the Rule Editor's, the Practice Lane's and rule administration's ask your `AccessControlInterface` first (`NO_USER`, `USER_TOO_LONG`, `NOT_ALLOWED`). The package's backend (`backend/index.php.dist`) answers every path here: it asks it for evaluation and the data endpoints too, refusing with `403` in the envelope, and answers `404`, `{\"error\": \"Not Found\"}`, for a part your config switches off. Import this file into Postman, Insomnia or Bruno for a ready collection.",
     "license": {
@@ -95,8 +95,8 @@
       "post": {
         "tags": ["Data"],
         "operationId": "recordHits",
-        "summary": "Record one run of the JS engine",
-        "description": "The run as the engine finished it, sent by the shipped transport when the JS config's `hits` is on: recorded as a run of port `js` and a hit per parent rule, kept the days the config's `hits.keepDays` gives; the result itself is never kept. Sent as JSON only. What the browser says it decided is what is recorded, but only against rules of the set it names: a run naming any other rule is refused, and nothing is recorded.",
+        "summary": "Record one run of the JS engine, or of an engine of your own",
+        "description": "The run as the engine finished it, sent by the shipped transport when the JS config's `hits` is on: recorded as a run of port `js` (or of the `port` it names, an engine of your own; never `php`) and a hit per parent rule, kept the days the config's `hits.keepDays` gives; the result itself is never kept. Sent as JSON only. What the browser says it decided is what is recorded, but only against rules of the set it names: a run naming any other rule is refused, and nothing is recorded.",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HitsRun" } } }
@@ -1156,10 +1156,11 @@
         }
       },
       "HitsRun": {
-        "description": "One run of the JS engine: its Tap Rules, its result as returned, and its times in whole microseconds",
+        "description": "One run of an engine outside PHP: its Tap Rules, its result as returned, and its times in whole microseconds",
         "type": "object",
         "required": ["type", "area", "result", "elapsed_us", "rule_elapsed_us"],
         "properties": {
+          "port": { "type": "string", "pattern": "^(?!php$)[a-z][a-z0-9_-]{0,19}$", "description": "The engine that decided, by its own name (python); left out, js" },
           "type": { "type": "string", "minLength": 1, "maxLength": 64 },
           "area": { "type": "string", "minLength": 1, "maxLength": 128 },
           "result": { "$ref": "#/components/schemas/Result" },

@@ -2,10 +2,12 @@
 <!-- summary: `createLogicTapcraft`, its configuration and transport, `Rule`, `RuleManager`, `DataLoader`, rules from a file -->
 # JavaScript Engine
 
-_Last updated: 2026-12-28 20:45:22 CST_
+_Last updated: 2026-12-29 15:42:48 CST_
 
-The browser engine implements the [evaluation model](../concepts/evaluation-model.md), as the PHP engine does: both
+The JavaScript engine implements the [evaluation model](../concepts/evaluation-model.md), as the PHP engine does: both
 reach the same verdict on the same rules and data ([two engines](../concepts/two-engines.md)). It evaluates rules in the page, with no round trip, and dispatches reactions directly.
+
+It runs [on a Node server](../getting-started/node.md) too, from the same files, with no page to react on.
 
 Plain ES modules behind one entry point and a host adapter: no load order, no build
 step, and nothing added to `window`. "Today" is the UTC calendar date; there is no timezone setting.
@@ -23,7 +25,7 @@ public/js/
 │   ├── operators.js       the 21 operators                                          Services/EvaluationMethod
 │   ├── values.js          nothing / number / list / date rules                      Services/Values
 │   ├── paths.js           data paths and bounds                                     EvaluationMethod
-│   ├── pattern.js         the regex syntax both ports share                         Services/Pattern
+│   ├── pattern.js         the regex syntax both ports share, and its matcher        Services/Pattern
 │   └── errors.js          LogicTapcraftError and its kin (EngineError, UnreadableBound,   Exceptions/
 │                          MissingField, BlankField), notAValue() … notAPattern(), failureDetail()
 ├── browser/               the only code that touches the page or the network
@@ -109,6 +111,8 @@ so the same pages run in every environment.
 | `timeout` | Milliseconds a backend request may take, a whole number above 0: Tap Rules or a data source with no answer by then fails as `fetch_failed` ([Transport](#httptransport), below) | `10000` |
 | `endpoints` | Where the host's backend answers, each address `https://…`, `http://…` or a path on the page's own site (`/…`), no spaces. `dataSource`: where a data source is fetched, holding `{name}` once (the source's name, encoded), as `'https://api.example.com/data-source/{name}'`; read by [`httpTransport`](#httptransport). `tapRules`: where a tap's rules are fetched, one address with no `{}`, as `'https://api.example.com/tap-rules'`, answered by the backend's `TapRulesController` ([HTTP API](http-api.md#data)); read by `httpTransport`. `editor`: the address the Rule Editor's routes follow (`{editor}/rules`, `/operators`, `/save`, `/history`, `/delete`, `/deploy`, `/redeploy`, `/hits`), no `{}`, no trailing `/`; read by `LogicTapcraftEditor`. `practice`: [the Practice Lane](../guides/practice-lane.md)'s, the editor's routes over the practice store (`{practice}/rules`, `/operators`, `/save`, `/history`, `/delete`), its data source (`/data`, `/import`), Reset All (`/reset`), its Tapcraft Sources (`/sources`, `/source`), its sandbox (`/sandbox`, `/sandbox_data`, `/sandbox_evaluate`, `/sandbox_transfer`), Run it (`/evaluate`) and, with `hits` on, its runs (`/record_hits`), written as `editor` is; read by `PracticeLane`. `hits`: where each run is recorded when `hits` is on, one address with no `{}`, answered by the backend's `HitsController` ([HTTP API](http-api.md#data)); read by `httpTransport`. Any may be left out | No addresses: pass a `transport` and the editor's `endpoint` in code |
 
+- **One engine to a page, or to a request.** It keeps the data sources it is given, and `evaluate()` adds to them. A server makes a new one for each request, so
+  that no request is judged by another's data ([on a server](../getting-started/node.md#3-on-a-server)).
 - **Read once.** `createLogicTapcraft()` applies it and freezes it; another configuration is another
   instance. The host's own code may still call `devLogger.setLevel()` at any time.
 - **Strict.** Anything but an object, an unknown key, a level that isn't one, a `debug` that is not

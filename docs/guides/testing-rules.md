@@ -2,7 +2,7 @@
 <!-- summary: Console runs, and scenarios kept as cases your CI runs end to end on the whole set, in both engines -->
 # Testing Rules
 
-_Last updated: 2026-12-28 20:38:33 CST_
+_Last updated: 2026-12-29 16:33:22 CST_
 
 Test a rule two ways: run it in the console against live rules with mock data (§1), and keep its
 scenarios (§2) as cases your CI runs on all of a tap's rules, in both engines. To check your own data
@@ -185,5 +185,7 @@ const report = await checkCases({ folders, cases: byPair('rules/cases'), results
 console.log(formatReport(report));
 process.exitCode = report.ok ? 0 : 1;
 ```
+
+Installed by npm ([Getting Started: Node.js](../getting-started/node.md#1-get-it)), import it from `@hogansdesign/logictapcraft/testing/ruleCases.js` instead.
 
 Each of the [Tapcraft Sources](https://github.com/HogansDesign/logictapcraft-sources#the-sources) ships its rules in a folder laid out so.

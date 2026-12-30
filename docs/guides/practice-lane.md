@@ -2,7 +2,7 @@
 <!-- summary: Try a rule before it is real: import a copy, change it, and run it in both engines on your own data -->
 # The Practice Lane
 
-_Last updated: 2026-12-28 23:51:40 CST_
+_Last updated: 2026-12-29 21:37:10 CST_
 
 A page of its own, beside Rule Manager, where a rule author tries a rule before it is real:
 
@@ -49,7 +49,7 @@ Each round trip puts the rule record in your hands, field by field: that is what
 
 **Import a rule from JSON** opens the Import dialog, the same one Rule Manager's **Import** opens: one rule as JSON, as
 Export writes it, pasted or from a file. Text that is not one rule is refused in the dialog, by name.
-**Quick Start**, the demo's picked, reads the demo's Tap Rules (Acme Solar's, seven rules) and imports
+**Quick Start**, the demo's picked, reads the demo's Tap Rules (Acme Solar's, eight rules) and imports
 them all, in their order, with the demo's own data: Rosa Whitaker's application, on its way to a lender (a Tapcraft Source picked is [below](#a-tapcraft-source)). Either way, one request, `POST {practice}/import {rules, data}`, all or nothing:
 
 ```
@@ -188,8 +188,8 @@ waits until none is.
 
 **Run it**, shown once the practice store holds a rule, runs the Tap Rules picked under it on the saved data
 source, in both engines at once, and shows the two results side by side. One run at a time: while a run is in flight the button is disabled, so a double click runs
-once. What a pass can still hide, and what to write instead, is in [rule authoring ›
-silent mistakes](rule-authoring.md#silent-mistakes).
+once. What a pass can still hide, and what to write instead, is in
+[rule authoring › silent mistakes](rule-authoring.md#silent-mistakes).
 
 ```
 Run it ─┬─ GET  {practice}/data  ─► the saved data source, read as Run it is clicked

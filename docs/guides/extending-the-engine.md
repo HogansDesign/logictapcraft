@@ -25,7 +25,7 @@ something else.
 - **The operators that ship are a fixed set,** with no setting to plug in another. What a host extends without touching the engine is
   the data the rules read: a data source, or a derived key. The code is yours, though: in a copy of your own, add any operator you
   like, to both engines, and keep that copy up yourself. One worth sharing with everyone is welcome as a pull request, or ask for it
-  as an issue ([what is not planned](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.9/about/maintenance.md#what-is-not-planned)).
+  as an issue ([what is not planned](https://github.com/HogansDesign/logictapcraft/blob/v0.2.0-beta.11/about/maintenance.md#what-is-not-planned)).
 
 ## Adding a data source
 

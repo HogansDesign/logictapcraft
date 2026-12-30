@@ -2,7 +2,7 @@
 <!-- summary: Your data source tested: a fixture, a contract test and a unit test, with an example to copy -->
 # Testing Your Implementation
 
-_Last updated: 2026-12-28 20:38:33 CST_
+_Last updated: 2026-12-29 14:34:33 CST_
 
 **A data source is the one piece of code Logic Tapcraft asks you to write.** Three small files test it, and the package's
 `testing/data-source/` holds an example of each to copy:
@@ -75,8 +75,8 @@ trust. `validate()` must throw `DataSourceException` with the reason `not_author
 so that is where a source establishes trust. A source that trusts every caller (a `FileDataSource`)
 extends `DataSourceContractTestCase` alone.
 
-**A source that answers from the Shelf** ([a source on someone else's
-service](../reference/data-sources.md#a-source-on-someone-elses-service)) extends `ShelvedSourceContractTestCase`
+**A source that answers from the Shelf** (
+[a source on someone else's service](../reference/data-sources.md#a-source-on-someone-elses-service)) extends `ShelvedSourceContractTestCase`
 instead. It gives the same four requests, and in place of `source()` the two pieces, which the check refreshes first:
 
 | You give | | It checks |

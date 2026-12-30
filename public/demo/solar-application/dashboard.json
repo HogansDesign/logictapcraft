@@ -1,11 +1,12 @@
 {
-  "about": "Sample numbers for the sales manager's dashboard, made up: what held the team's applications up, the most first, and the days each usually waited. sequence is the rule in rules.json behind it, and approval the rules on what a person may approve. A real page counts them from the company's own records. No Tap Rule reads them.",
+  "about": "Sample numbers for the sales manager's dashboard, made up: what held the team's applications up, the most first, and the days each usually waited. sequence is the rule in rules.json behind it, approval the rules on what a person may approve, and waiting the one rule the sales manager sets: how long a deal may wait. A real page counts them from the company's own records. No Tap Rule reads them.",
   "days": 30,
   "applications": 64,
   "approval": [6, 6.1],
+  "waiting": 8,
   "holds": [
     { "sequence": 2.1, "name": "No certified appraisal yet", "applications": 27, "days": 8 },
-    { "sequence": 1, "name": "No phone number for the borrower", "applications": 14, "days": 1 },
+    { "sequence": 1.1, "name": "The job is not confirmed", "applications": 14, "days": 3 },
     { "sequence": 6.1, "name": "More than the agent may approve", "applications": 11, "days": 2 },
     { "sequence": 3.2, "name": "The appraisal is too old", "applications": 7, "days": 9 }
   ]

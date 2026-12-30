@@ -2,7 +2,7 @@
 <!-- summary: The PHP configuration: its keys, the parts on or off, debug, access, the rule store, the cache, the log, rule hits -->
 # PHP Configuration
 
-_Last updated: 2026-12-28 23:51:40 CST_
+_Last updated: 2026-12-29 18:08:04 CST_
 The PHP side's settings for one environment: where the rules and the data-source files are kept, which parts are on, where it
 caches and where it logs. The last two may be your own [PSR-16](https://www.php-fig.org/psr/psr-16/)
 cache and PSR-3 logger instead. It is the counterpart of the JS engine's
@@ -156,10 +156,10 @@ so read it as either. A `debug` key is dropped; DEBUG lines are written only wit
 | DEBUG | `Rule is inactive and was skipped: an inactive rule never runs.`, `sub_rule is inactive: presented as a pass, never evaluated.` | `rule` | Each one switched off |
 | DEBUG | `The rule dropped, in full:` | the `engine_error.dropped` entry | Beside each SKIPPED line |
 | DEBUG | `A data source could not be loaded: what it was asked with.` | `type`, `area`, `source`, `criteria`, `detail`, `exception` | Beside its ERROR line |
-| DEBUG | `regex() - The pattern is outside the shared regex syntax:` | `outside`, `pattern`, `rule` | A pattern only PCRE reads |
+| DEBUG | `regex() - The pattern is outside the shared regex syntax:` | `outside`, `pattern`, `rule` | A pattern with an escape we don't share |
 
-The JavaScript engine writes the same lines where it has the same event, in the same words ([the
-DevLogger](../guides/dev-logger.md#reading-a-run)).
+The JavaScript engine writes the same lines where it has the same event, in the same words (
+[the DevLogger](../guides/dev-logger.md#reading-a-run)).
 
 The engine and the controllers know the switch from the logger they are handed (`DebugGate::on()`): a
 logger handed in directly, not through `logger()`, is debug off, and each puts it behind a gate with
@@ -495,8 +495,8 @@ set's `ttl` runs out, whichever comes first.
 | `ttl` | whole seconds, 1 or more | How long a set is kept before it is read from the store again |
 
 Hand `$services->tapRules($cache, $logger)` to `EvaluationController` and `TapRulesController`, and
-`$services->ruleCache($cache, $logger)` to `EditorController` ([PHP engine › the rule
-cache](php-engine.md#the-rule-cache)). The cache must outlive a request and be shared by every server that
+`$services->ruleCache($cache, $logger)` to `EditorController` (
+[PHP engine › the rule cache](php-engine.md#the-rule-cache)). The cache must outlive a request and be shared by every server that
 evaluates (Redis, Memcached, or on one machine a [`FileCache`](#a-cache-kept-as-files)); a `MemoryCache` is refused. Tap Rules are kept under `ltc_rules_`, a
 generation, the set's token and a hash of the type and area; Re-Deploy writes a new generation
 (`ltc_rules_generation`), and Deploy writes the set a new token (`ltc_rules_set_` and the hash), so nothing else you
@@ -554,7 +554,7 @@ $evaluation = new EvaluationController($sets, $dataSources, $services->logger($l
 | Timed, never in the result | The run from before its data sources load (`EvaluationController` times it; your own call times it from then) and each parent rule with its sub-rules (`timed: true`, read back by `ruleElapsedUs()`), in microseconds. Off, nothing is timed. The engine records nothing itself: its caller records once the result is computed, before it answers (within the request's time). A set it could not evaluate at all is no run |
 | What is kept | A run's set, engine, verdict, deciding sequence and time, and a hit per parent rule: never the result, its data or its messages ([Rule Hits › what is kept](../guides/rule-hits.md#what-is-kept-and-for-how-long)) |
 | Self-pruning | Runs older than `keepDays` are cleared on one record in 100 (`RuleHitsInterface::PURGE_EVERY`, by run id: a MySQL whose `auto_increment_increment` is not 1 clears on reports alone) and before each report, at most 1,000 at a time (`PURGE_BATCH`), their hits with them. The report's connection needs `DELETE` |
-| Only its own set's rules | A page's run (port `js`) whose hits name a rule outside its `type` and `area` (or no rule) is refused, `InvalidArgumentException`, nothing of it written. The PHP engine's own runs are not asked |
+| Only its own set's rules | A run sent to `POST /hits` (a page's, port `js`, or [another engine's](engine-contract.md#its-runs-in-rule-hits)) whose hits name a rule outside its `type` and `area` (or no rule) is refused, `InvalidArgumentException`, nothing of it written. The PHP engine's own runs are not asked |
 | Its connection | Each recorder asks your connector for one the first time it is used ([what `Services` builds](#what-services-builds)) |
 | The report | `new EditorController(…, hitsReport: $services->ruleHitsReport())`: `POST {editor}/hits` answers it, and the starter `LogicTapcraftHitsReport` draws it ([Rule Hits](../guides/rule-hits.md)) |
 | The browser's runs | With the JS config's `hits: true`, each run of the JS engine is sent to `POST /hits`: mount `new HitsController($services->ruleHits(), $services->logger($logger))` there, handed the body and its `Content-Type` ([JS engine › rule hits](js-engine.md#rule-hits)). `ruleHits()` records whatever `hits.php` says: each engine has its own switch |

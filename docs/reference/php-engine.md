@@ -2,7 +2,7 @@
 <!-- summary: Structure, the rule stores and the rule cache, `DataSourceInterface`, exceptions, server-side evaluation -->
 # PHP Engine
 
-_Last updated: 2026-12-28 23:51:40 CST_
+_Last updated: 2026-12-29 15:42:48 CST_
 The PHP port serves three jobs:
 - rule CRUD for Rule Manager;
 - data-source fetches for the JS `DataLoader`;
@@ -22,7 +22,7 @@ The package's `src/` (namespace `LogicTapcraft\`, PSR-4), with the JS semantics.
 |---|---|
 | `Services/LogicTapcraftService` | Final. One tap's rules: `runEvaluation()` returns the [result shape](results-and-failure-semantics.md#result-shape) as an array and never throws. Its `unavailable` argument (source name → `DataSourceException::unavailable()`) names the sources that could not be had; a source handed to it that is not [JSON](data-sources.md#a-data-source-is-json) joins them. The rules that read one drop out, each named in `engine_error`, and the rest still apply ([a source that can't be had](data-sources.md#a-source-that-cant-be-had)); `engineUnevaluated($reason)` builds the `engine_error` result for a host that fails before evaluating |
 | `Services/EvaluationMethod` | Final. The 21 operators ([operators](operators.md)), each writing one ERROR line when it can't read what it was given, the same as the JS engine's, naming the rule. Its constructor takes the logger and an optional `DateTimeImmutable $now` for the date operators; "today" is the UTC calendar date |
-| `Services/Pattern` | The regex syntax both ports share ([regex patterns](operators.md#regex-patterns)) |
+| `Services/Pattern` | The regex syntax both ports share, and the matcher both use in place of their language's own ([regex patterns](operators.md#regex-patterns)) |
 | `Services/Values` | Logic Tapcraft's value rules: how a value reads as a number, text, nothing or a date, and set membership. Both ports follow them |
 | `Models/Rule` | The rule row, mirroring `Rule.js`: free-text `type` and `area`, JSON columns normalized, sub-rules and reactions validated |
 | `Controllers/DataSourceController` | One data source's data for a host to mount at `POST /data-source/{name}` (`handle($name, $body)`), for the JS `DataLoader`: `DataSourceService::load()`, answered in the envelope. A refusal is only a `DataSourceException`'s message, reason (`DataSourceException::REASONS`) and `httpStatus()`; anything else is `fetch_failed`, its cause only in the log |

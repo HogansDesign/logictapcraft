@@ -2,7 +2,7 @@
 <!-- summary: The stored row, the operator catalog, the triggers, the rule hits tables, the schema file, `rule_definition.json` -->
 # Rule Schema
 
-_Last updated: 2026-12-28 23:51:40 CST_
+_Last updated: 2026-12-29 18:08:04 CST_
 A rule is kept in two shapes, which this page defines: the **stored row**, in the `logictapcraft_rule`
 table, and the **delivered file**, `rule_definition.json`. The `Rule` class in each port reads either by
 the same rules, with the same refusals.
@@ -105,7 +105,7 @@ hand-typed SQL does: the file has no triggers.
 What each rule did at runtime, written by `Hits\RuleHitRepository` when the config's `hits` key turns it on
 ([PHP configuration › rule hits](php-config.md#rule-hits)); left out, both tables stay empty. Each evaluation is a
 **run**; each parent rule in it a **hit**, its fields computed from the run's result as it is written; the result itself
-is never kept. A page's run names only rules of its own set: one naming any other is refused, nothing of it written.
+is never kept. A run sent to `POST /hits` names only rules of its own set: one naming any other is refused, nothing of it written.
 Runs older than the config's `keepDays` are cleared on one record in 100 (by run id) and before each report, a batch of at most
 1,000 at a time, so the tables keep about that many days.
 
@@ -114,7 +114,7 @@ Runs older than the config's `keepDays` are cleared on one record in 100 (by run
 | Column | Holds |
 |---|---|
 | `type`, `area` | The Tap Rules |
-| `port` | `php` or `js`: the engine that decided |
+| `port` | The engine that decided: `php`, `js`, or the name [an engine of your own](engine-contract.md#its-runs-in-rule-hits) goes by |
 | `success` | The verdict: `1` passed, `0` blocked |
 | `conclusion_by` | `decimal(6,3)`: the sequence that decided it (`5`, or a sub-rule's `5.3`); `NULL` when the set passed (a set the engine could not evaluate at all is never a run) |
 | `elapsed_us` | The whole evaluation in microseconds, its data sources' loading included where the caller timed it (`EvaluationController` does) |
